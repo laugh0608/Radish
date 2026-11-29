@@ -93,6 +93,7 @@
 - 验证和留痕区分开发中、准备合并到 `master`、发布部署三种粒度，具体命令以验证基线为准。
 - 真实 Smoke 只在专题、阶段性任务或成组功能准备验收时，或用户明确要求时执行；执行前必须确认本任务已授权并启动所需服务，默认同时覆盖 PC 与 mobile。
 - 修改架构、接口、流程、视觉或项目规则时同步更新对应 `Docs/` 真相源；历史流水和证据进入 records、changelog 或 archive，不堆入入口文档。
+- 模块或进度变化时，同批更新[项目架构与进度图](Docs/architecture/architecture-map.html)。有开发活动的周，在该周最后一次收工时按[同步细则](Docs/guide/agent-collaboration.md#architecture-map-sync)复核。
 
 ## Git 约束
 

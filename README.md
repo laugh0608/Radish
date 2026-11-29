@@ -160,6 +160,7 @@ Radish/
 ### 核心文档
 - 📘 [**开发规范**](Docs/architecture/specifications.md) - 目录职责、分层依赖、代码约定
 - 📗 [**架构设计**](Docs/architecture/framework.md) - 技术选型、分层架构、数据持久化
+- [**项目架构与进度图**](Docs/architecture/architecture-map.html) - 在本地浏览器展开模块、查看交付阶段和上下游
 - 📙 [**开发路线图**](Docs/development-plan.md) - 当前阶段主线、下一顺位与维护线
 - 📒 [**第三开发阶段总纲**](Docs/planning/phase-three-real-usage-contract-governance.md) - 真实使用增长、契约治理与 P3-12 阶段边界
 - 📓 [**P3-12-E8 发布工程收口**](Docs/planning/p3-12-e8-release-engineering-maturity-security-closure.md) - Q0、F 内 Release Go 与持续维护的分层门禁
