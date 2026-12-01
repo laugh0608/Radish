@@ -160,9 +160,9 @@ public sealed class NotificationService : INotificationService
         ArgumentNullException.ThrowIfNull(query);
         await ApplyInteractionReadBarrierAsync(tenantId, userId);
         ValidateCategory(query.Category, allowEmpty: true);
-        var currentSummary = await _inboxRepository.GetSummaryAsync(tenantId, userId);
+        var currentRevision = await _inboxRepository.GetRevisionAsync(tenantId, userId);
         var cursor = DecodeCursor(query.Cursor);
-        if (cursor != null && cursor.Revision != currentSummary.Revision)
+        if (cursor != null && cursor.Revision != currentRevision)
         {
             throw CursorExpired();
         }
@@ -176,7 +176,7 @@ public sealed class NotificationService : INotificationService
             cursor?.GroupId,
             0,
             Math.Clamp(query.PageSize, 1, 50));
-        if (result.Summary.Revision != currentSummary.Revision)
+        if (result.Summary.Revision != currentRevision)
         {
             throw CursorExpired();
         }

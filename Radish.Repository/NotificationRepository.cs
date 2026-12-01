@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using Radish.Common;
@@ -7,6 +8,7 @@ using Radish.Model;
 using Radish.Repository.Base;
 using Radish.Repository.UnitOfWorks;
 using SqlSugar;
+using DbType = SqlSugar.DbType;
 
 namespace Radish.Repository;
 
@@ -146,6 +148,14 @@ public sealed class NotificationRepository : BaseRepository<Notification>, INoti
     public Task<NotificationInboxSummarySnapshot> GetSummaryAsync(long tenantId, long userId)
     {
         return ReadSummaryAsync(tenantId, userId);
+    }
+
+    public Task<long> GetRevisionAsync(long tenantId, long userId)
+    {
+        return DbProtectedClient.Queryable<NotificationInboxState>()
+            .Where(state => state.TenantId == tenantId && state.UserId == userId)
+            .Select(state => state.Revision)
+            .FirstAsync();
     }
 
     public async Task<IReadOnlyList<long>> GetGroupIdsByNotificationIdsAsync(
@@ -909,27 +919,61 @@ public sealed class NotificationRepository : BaseRepository<Notification>, INoti
 
     private async Task<NotificationInboxSummarySnapshot> ReadSummaryAsync(long tenantId, long userId)
     {
-        var state = await DbProtectedClient.Queryable<NotificationInboxState>()
-            .Where(item => item.TenantId == tenantId && item.UserId == userId)
-            .FirstAsync();
-        var unreadGroups = await DbProtectedClient.Queryable<NotificationInboxGroup>()
-            .Where(group =>
-                group.TenantId == tenantId &&
-                group.UserId == userId &&
-                !group.IsDeleted &&
-                group.UnreadOccurrenceCount > 0)
-            .ToListAsync();
-        if (state == null)
-        {
-            return new NotificationInboxSummarySnapshot(
-                0,
-                unreadGroups.Count,
-                unreadGroups.Sum(group => group.UnreadOccurrenceCount),
-                CountUnreadGroupsByCategory(unreadGroups),
-                DateTime.UnixEpoch);
-        }
+        var db = DbProtectedClient;
+        var stateEntity = db.EntityMaintenance.GetEntityInfo<NotificationInboxState>();
+        var groupEntity = db.EntityMaintenance.GetEntityInfo<NotificationInboxGroup>();
+        var stateTable = RepositorySqlHelper.GetTableIdentifier(db, stateEntity);
+        var stateTenant = RepositorySqlHelper.GetColumnIdentifier(db, stateEntity, nameof(NotificationInboxState.TenantId));
+        var stateUser = RepositorySqlHelper.GetColumnIdentifier(db, stateEntity, nameof(NotificationInboxState.UserId));
+        var revision = RepositorySqlHelper.GetColumnIdentifier(db, stateEntity, nameof(NotificationInboxState.Revision));
+        var unreadGroupCount = RepositorySqlHelper.GetColumnIdentifier(db, stateEntity, nameof(NotificationInboxState.UnreadGroupCount));
+        var unreadOccurrenceCount = RepositorySqlHelper.GetColumnIdentifier(db, stateEntity, nameof(NotificationInboxState.UnreadOccurrenceCount));
+        var lastChangedAt = RepositorySqlHelper.GetColumnIdentifier(db, stateEntity, nameof(NotificationInboxState.LastChangedAtUtc));
+        var groupTable = RepositorySqlHelper.GetTableIdentifier(db, groupEntity);
+        var groupTenant = RepositorySqlHelper.GetColumnIdentifier(db, groupEntity, nameof(NotificationInboxGroup.TenantId));
+        var groupUser = RepositorySqlHelper.GetColumnIdentifier(db, groupEntity, nameof(NotificationInboxGroup.UserId));
+        var category = RepositorySqlHelper.GetColumnIdentifier(db, groupEntity, nameof(NotificationInboxGroup.Category));
+        var isDeleted = RepositorySqlHelper.GetColumnIdentifier(db, groupEntity, nameof(NotificationInboxGroup.IsDeleted));
+        var groupUnreadOccurrences = RepositorySqlHelper.GetColumnIdentifier(db, groupEntity, nameof(NotificationInboxGroup.UnreadOccurrenceCount));
 
-        return ToSummary(state, unreadGroups);
+        // 同一语句读取状态和分类计数。常量行保留空收件箱与缺失状态行的兼容语义。
+        var sql = $"""
+            SELECT s.{revision} AS "Revision",
+                   s.{unreadGroupCount} AS "UnreadGroupCount",
+                   s.{unreadOccurrenceCount} AS "UnreadOccurrenceCount",
+                   s.{lastChangedAt} AS "LastChangedAtUtc",
+                   c."Category",
+                   COALESCE(c."CategoryGroupCount", 0) AS "CategoryGroupCount",
+                   COALESCE(c."CategoryOccurrenceCount", 0) AS "CategoryOccurrenceCount"
+            FROM (SELECT 1) AS anchor
+            LEFT JOIN {stateTable} AS s
+              ON s.{stateTenant} = @tenantId AND s.{stateUser} = @userId
+            LEFT JOIN (
+                SELECT {category} AS "Category",
+                       COUNT(*) AS "CategoryGroupCount",
+                       CAST(SUM({groupUnreadOccurrences}) AS BIGINT) AS "CategoryOccurrenceCount"
+                FROM {groupTable}
+                WHERE {groupTenant} = @tenantId AND {groupUser} = @userId
+                  AND {isDeleted} = @isDeleted AND {groupUnreadOccurrences} > 0
+                GROUP BY {category}
+            ) AS c ON 1 = 1
+            """;
+        using var result = await db.Ado.GetDataTableAsync(sql,
+            new SugarParameter("@tenantId", tenantId),
+            new SugarParameter("@userId", userId),
+            new SugarParameter("@isDeleted", false));
+        var state = result.Rows[0];
+        var categories = result.Rows.Cast<DataRow>().Where(row => !row.IsNull("Category"));
+        var countsByCategory = categories.ToDictionary(
+            row => row.Field<string>("Category")!,
+            row => row.Field<long>("CategoryGroupCount"),
+            StringComparer.Ordinal);
+        return new NotificationInboxSummarySnapshot(
+            state.Field<long?>("Revision") ?? 0,
+            state.Field<long?>("UnreadGroupCount") ?? countsByCategory.Values.Sum(),
+            state.Field<long?>("UnreadOccurrenceCount") ?? categories.Sum(row => row.Field<long>("CategoryOccurrenceCount")),
+            countsByCategory,
+            state.Field<DateTime?>("LastChangedAtUtc") ?? DateTime.UnixEpoch);
     }
 
     private async Task AcquireTransactionLockAsync(string identity)
