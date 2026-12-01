@@ -31,7 +31,7 @@
 
 ## 接下来的事项
 
-1. **建议下次先做软删除查询基线**。从论坛帖子分页和通知收件箱各选一条真实查询，记录 SqlSugar 生成的 SQL、参数和排序。在 SQLite 与隔离 PostgreSQL 上用同一组合成数据对照低、高软删比例，记录查询计划、扫描与排序开销及 P95。第一份交付是两条查询的双库对照表，据此决定是否值得调整索引。需要启动隔离 PostgreSQL 时单独申请授权。[软删除查询提案](./community-platform-next-proposals.md#soft-delete) · [帖子分页](../../Radish.Repository/PostRepository.cs) · [通知收件箱](../../Radish.Repository/NotificationRepository.cs)
+1. **软删除查询基线先完成 SQLite，接续隔离 PostgreSQL**。已用 5% 和 80% 软删合成样本记录默认论坛分页与通知收件箱的 SQL、执行计划和 P95。SQLite 中论坛总数查询与通知未读摘要取行是各自较重的语句。隔离 PostgreSQL 启动需单独授权，补齐对照后再决定是否调整取数或索引。[查询基线记录](../records/soft-delete-query-baseline-2026-12-01.md) · [软删除查询提案](./community-platform-next-proposals.md#soft-delete)
 2. **客户端恢复后按原顺位推进**。P8-C Windows、P8-D Linux、P8-E 成组验收完成后接续客户端连接。各平台须取得目标工具链、认证 / 安全存储、窗口 / 输入与重启证据，签名、真机与分发按平台单列。客户端连接按[已确认规划](../frontend/client-server-connection-plan.md)完成同包实例选择、隔离与恢复。
 3. **按范围验收后转入维护为主**。日志完整候选、已确认 Native 平台范围和客户端连接分别验收后，再作阶段评审。批次集成与正式发行 / 生产部署分开，商店分发和外部设备条件继续按各平台门禁。
 
