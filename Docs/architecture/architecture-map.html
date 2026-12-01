@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Radish · 项目架构与进度图</title>
+<style>
+* {box-sizing:border-box}
+:root {font-family:"Instrument Sans","PingFang SC","Microsoft YaHei",sans-serif;color:#202f36;background:#f5f5f0;--green:#375b4b;--line:#c7d4c9;--muted:#526762}
+body {margin:0}
+header,main,footer {max-width:1700px;margin:auto;padding-inline:clamp(14px,3.1vw,54px)}
+header {height:56px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.brand {display:flex;align-items:center;gap:10px;color:var(--green);font-size:19px;font-weight:750;letter-spacing:-.7px}
+.logo {position:relative;width:18px;height:19px;margin:4px 2px 0 0;border-radius:65% 45% 68% 15%;background:#bd6650;transform:rotate(-15deg)}
+.logo::after {content:"";position:absolute;top:-5px;right:-3px;width:10px;height:7px;border-radius:75% 10%;background:#516f54}
+header small {margin-left:auto;color:var(--muted)}
+main {padding-bottom:10px}
+h1,h2,h3,p {margin:0}
+h1 {font-size:clamp(28px,3vw,46px);line-height:1.15;letter-spacing:-.045em}
+.intro {display:flex;align-items:end;justify-content:space-between;gap:20px;margin:25px 0 20px}
+.intro p {margin-top:9px;color:var(--muted);font-size:14px}
+a {color:var(--green);text-underline-offset:3px}
+.refs {display:flex;gap:18px;white-space:nowrap;font-size:13px}
+.controls {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+input,button,select {font:inherit}
+input,select,.action {border:1px solid var(--line);background:#fffefa;color:#223b35;border-radius:7px;padding:8px 12px;font-size:13px;min-height:36px}
+input {width:clamp(215px,26vw,390px)}
+button,select {cursor:pointer}
+button:hover,select:hover {border-color:#73998a}
+:focus-visible {outline:3px solid #0b776b;outline-offset:2px}
+.spacer {flex:1}
+.workspace {display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,330px);border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#fffefa}
+.workspaceHead {display:flex;align-items:center;gap:7px;padding:9px 14px;background:#f9faf5;border-bottom:1px solid var(--line)}
+.workspaceHead strong {color:var(--green);font-size:14px}
+#count {font-size:12px;color:var(--muted);margin-right:auto}
+.zoom {min-width:30px;min-height:30px;padding:1px 6px}
+#scale {font:12px ui-monospace,monospace;min-width:4ch;text-align:center}
+.board {min-width:0}
+#viewport {position:relative;height:clamp(395px,calc(100vh - 272px),920px);overflow:auto;overscroll-behavior:contain;background-color:#f5f7f0;background-image:radial-gradient(#cdd6c9 .8px,transparent .8px);background-size:17px 17px}
+#diagram {display:flex;width:max-content;min-width:100%;min-height:100%;padding:20px 26px;align-items:center}
+.group {display:flex;align-items:center}
+.children {display:flex;flex-direction:column;position:relative;padding-left:22px}
+.branch {display:flex;align-items:center;position:relative;padding:5px 0 5px 20px}
+.branch::before,.branch::after,.children::before {content:"";position:absolute;border-color:#a4bbae;border-style:solid;border-width:0}
+.children::before {top:50%;left:0;width:22px;border-top-width:1px}
+.branch::before {left:0;top:50%;width:20px;border-top-width:1px}
+.branch::after {left:0;top:0;bottom:0;border-left-width:1px}
+.branch:first-child::after {top:50%}
+.branch:last-child::after {bottom:50%}
+.branch:only-child::after {display:none}
+.node {display:flex;position:relative;align-items:stretch;width:196px;flex-shrink:0;border:1px solid #b8c8be;border-radius:8px;background:#fffefb;box-shadow:0 2px 3px #2d4d3210}
+.node[data-depth="0"] {width:150px;background:#205e50;border-color:#205e50;color:white}
+.node[data-depth="1"] {width:174px;background:#e7eee4;border-color:#a8bba9}
+.node[data-active="true"] {outline:2px solid #287d68;outline-offset:2px}
+.node .pick {overflow-wrap:anywhere;min-width:0;flex:1;text-align:left;color:inherit}
+.pick,.fold {padding:7px 10px;background:transparent;border:0;font-size:13px}
+.pick {border-radius:8px}
+.pick strong {font-size:13px;display:block;line-height:1.4}
+.state {margin-top:3px;display:inline-flex;align-items:center;gap:6px;color:#4f615a;font-size:11px;font-weight:500;line-height:1.35}
+.node[data-depth="0"] .state {color:#eff8e9}
+.dot {width:8px;height:8px;flex-shrink:0;border-radius:50%;background:var(--tone,#71837d);border:1px solid #0002}
+.fold {color:inherit;border-left:1px solid #a1b7a54d;font-size:15px;min-width:30px;padding:2px 5px}
+.pick:hover,.fold:hover {background:#a3b69a26}
+#detail {background:#fffefa;border-left:1px solid var(--line);padding:19px 18px;overflow:auto;max-height:calc(clamp(395px,100vh - 272px,920px) + 49px)}
+.kicker {font-size:11px;font-weight:700;color:var(--green);letter-spacing:.12em}
+#detail h2 {font-size:23px;line-height:1.35;margin:12px 0 6px;overflow-wrap:anywhere}
+#detail p {font-size:14px;line-height:1.75;color:#40544d}
+.meta {margin:12px 0 17px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px}
+.meta .state {margin:0;border-radius:4px;padding:4px 7px;background:#f0f2ea;color:#283d34}
+.section {border-top:1px solid #dde4d9;margin-top:17px;padding-top:13px}
+.section h3 {margin-bottom:7px;color:#53665c;font-size:12px}
+.chips {display:flex;flex-wrap:wrap;gap:5px}
+.chip {border-radius:5px;border:1px solid #d2dbd1;background:#f3f6ee;font-size:12px;color:#215c4a;padding:5px 7px;text-align:left}
+.path {font-size:11px;color:#647569;line-height:1.6;margin-top:7px}
+#detail a {font-size:13px;overflow-wrap:anywhere}
+.empty {font-size:15px;text-align:center;padding:32px}
+footer {padding-bottom:18px}
+details {font-size:12px;color:var(--muted);line-height:1.8}
+summary {cursor:pointer;color:var(--green);font-weight:600}
+details p {padding:4px 0}
+noscript {display:block;padding:20px}
+@media(max-width:960px) {.workspace{grid-template-columns:minmax(0,1fr) 250px}.intro{align-items:start}.refs{flex-direction:column;gap:5px}#diagram{padding-inline:14px}}
+@media(max-width:720px) {header{height:44px}.intro{margin:16px 0;display:block}.refs{flex-direction:row;margin-top:12px}.controls{gap:5px}.controls input{flex:1;min-width:160px}.controls .spacer{display:none}.workspace{display:block}#detail{border-left:none;border-top:1px solid var(--line);max-height:none}#viewport{height:50vh;min-height:300px}.node{width:163px}.node[data-depth="0"]{width:115px}.node[data-depth="1"]{width:136px}.children{padding-left:13px}.branch{padding-left:12px}.children::before{width:13px}.branch::before{width:12px}.refs a{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.stage {display:block;margin-top:3px;font-size:10px;line-height:1.35;color:var(--muted)}
+.node[data-depth="0"] .stage {color:#dbe9dd}
+.node[data-match="true"] {box-shadow:inset 3px 0 #3a8265}
+.node[data-match="false"] {background:#f4f5ef}
+.doclink {display:block;padding:4px 0}
+.path a {color:inherit}
+.links {display:flex;flex-wrap:wrap;gap:6px}
+.snapshot {font-variant-numeric:tabular-nums}
+#guide {margin-top:14px}
+#legend {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 14px;margin:8px 0}
+#legend p {padding:0}
+#legend b {color:#334f43}
+#diagram {width:max-content}
+@media(min-width:721px) {.intro {margin-block:21px 17px}}
+@media(max-width:720px) {.workspaceHead {padding-inline:9px}.board {min-width:0}.controls input {width:100%;min-width:0;flex:1 0 100%}.controls #expand {margin-left:auto}.intro p {line-height:1.6}.node[data-depth="2"] {width:155px}.stage,.state {font-size:11px}.fold {min-width:33px}#diagram {padding:14px}.workspaceHead strong {font-size:13px}}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-11-29">2026-11-29</time> · dev <code>42ef9a67</code></small></header>
+<main>
+<div class="intro">
+  <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
+  <nav class="refs" aria-label="关联文档"><a href="../planning/current.md">当前进度 ↗</a><a href="overview.md">架构总览 ↗</a><a href="../planning/topics.md">能力专题 ↗</a></nav>
+</div>
+<div class="controls" aria-label="导图工具">
+  <input type="search" id="search" aria-label="搜索模块、阶段或实现路径" placeholder="搜索模块、阶段或实现路径">
+  <select id="status" aria-label="筛选节点状态"><option value="">全部状态</option></select>
+  <button class="action" id="reset">返回总览</button><span class="spacer"></span>
+  <button class="action" id="expand">展开全树</button>
+</div>
+<div class="workspace">
+  <section class="board" aria-label="模块归属树">
+    <div class="workspaceHead"><strong>模块树</strong><span id="count" aria-live="polite"></span><button class="action zoom" id="minus" aria-label="缩小">−</button><span id="scale">100%</span><button class="action zoom" id="plus" aria-label="放大">＋</button></div>
+    <div id="viewport" tabindex="0" aria-label="可横向及纵向滚动的导图"><div id="diagram"></div></div>
+  </section>
+  <aside id="detail" aria-label="节点详情"></aside>
+</div>
+<noscript>请在浏览器中启用 JavaScript 以展开导图。当前进度和架构总览也可从页首打开。</noscript>
+</main>
+<footer><details id="guide"><summary>如何读图与核对状态</summary>
+<p>树枝表示唯一归属。节点的上下游列出主要输入、服务和交付前提，.NET 工程另外列出直接项目引用。点击关系可跳到另一分支。</p>
+<div id="legend"></div>
+<p>节点摘要来自当前规划、能力专题与仓库实现。单独复制此 HTML 仍可离线浏览全图。在仓库内打开可追溯相关文档和代码。复核日期和对应代码基线见页首。</p>
+<p>维护节点时编辑本文件的 <code>map-data</code>。保留节点 ID，以 <code>parent</code> 指定归属，在 <code>upstream</code> 和 <code>references</code> 中分别登记业务依赖和直接工程引用。下游由页面反向生成。同步阶段、状态、依据链接和页首复核基线。</p>
+<p>同批更新和每周收工复核的具体要求见<a href="../guide/agent-collaboration.md#architecture-map-sync">架构与进度图同步细则</a>。</p>
+</details></footer>
+
+<script type="application/json" id="map-data">
+[
+  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。正式 Web 已发布，当前优先补齐已规划功能。下次建议先量测帖子分页与通知收件箱的软删除查询，客户端建设暂停。", "source": "planning/current.md", "upstream": [], "highlights": ["soft-delete", "session", "native", "logging", "candidate"]},
+  {"id": "community", "parent": "radish", "title": "社区与治理", "status": "分期交付", "stage": "内容、关系与信任", "note": "从发现一个帖子，到参与讨论、收到提醒，再到举报处置和知识协作。", "source": "planning/topics.md", "upstream": []},
+  {"id": "product", "parent": "radish", "title": "产品与体验", "status": "分期交付", "stage": "激励与多端", "note": "社区资产、成长与商城由服务端记账。用户通过 Web 或按平台验收的 Flutter 安装包使用社区。", "source": "development-plan.md", "upstream": []},
+  {"id": "engineering", "parent": "radish", "title": "工程基础", "status": "分期交付", "stage": "平台与交付", "note": "后端宿主、数据、任务和验证体系共同支撑业务。运行候选与发行产物分别验收。", "source": "architecture/overview.md", "upstream": []},
+  {"id": "content", "parent": "community", "title": "社区内容与互动", "status": "分期交付", "stage": "Web · F4-M/O/P/Q", "note": "从公开发现、发帖与回复到版本恢复、问答和收藏。标签发现与 SEO 已完成首批范围，个性化推荐后置。", "source": "planning/topics.md#content", "upstream": []},
+  {"id": "relations", "parent": "community", "title": "关系与消息", "status": "阶段已验", "stage": "Web · 私聊及 F4-B–F", "note": "频道与私聊、通知复访、轻量回执已按各自 Web 批次关闭。实时断线后以服务端持久状态恢复。", "source": "development-plan.md", "upstream": []},
+  {"id": "identity", "parent": "community", "title": "身份与治理", "status": "分期交付", "stage": "F4-I/J/K · 会话候选", "note": "以账号、权限和租户边界约束业务操作。案件、申诉和屏蔽已有首批验收，隔夜恢复只在隔离候选获验。", "source": "planning/topics.md#identity-governance", "upstream": []},
+  {"id": "knowledge", "parent": "community", "title": "知识与创作", "status": "阶段已验", "stage": "Web · F4-G/L", "note": "公开阅读、共享草稿、审核发布及附件访问构成 Wiki 路径。作者协作与附件隐私按各自批次关闭。", "source": "planning/topics.md#knowledge", "upstream": []},
+  {"id": "incentives", "parent": "product", "title": "激励体系", "status": "分期交付", "stage": "F1 · F4-H/N/S", "note": "经验、宠物、资产和商城为社区互动提供反馈。既有商城徽章权益与拟议中的社区贡献徽章分别管理。", "source": "planning/topics.md#incentives", "upstream": []},
+  {"id": "experience", "parent": "product", "title": "多端体验", "status": "分期交付", "stage": "Web / Flutter Native", "note": "普通 Web 是正式主线。Flutter 共享层和目标平台分别验收，历史壳层单独标示。", "source": "planning/topics.md#experience", "upstream": []},
+  {"id": "platform", "parent": "engineering", "title": "平台与交付", "status": "分期交付", "stage": "宿主、数据与工程", "note": "从 Gateway、API 和应用服务追到存储、日志及交付。查看工程节点可核对其实现与直接项目引用。", "source": "planning/topics.md#platform-delivery", "upstream": []},
+  {"id": "discover", "parent": "content", "title": "公开发现", "status": "已实现", "stage": "Web · /discover", "note": "根路径进入公开内容流，聚合可见帖子与社区亮点，支持搜索及筛选。", "source": "features/discover-public-app.md", "upstream": ["posts", "taxonomy"], "code": "Radish.Service/PublicDiscoverService.cs"},
+  {"id": "forum", "parent": "content", "title": "论坛与讨论", "status": "阶段已验", "stage": "正式 Web · 读写闭环", "note": "公开详情可阅读、互动、回到登录现场。创作入口承接发帖，服务层统一处理内容写入。", "source": "features/forum-public-app.md", "upstream": ["api"]},
+  {"id": "taxonomy", "parent": "forum", "title": "分类与标签", "status": "已实现", "stage": "论坛索引", "note": "分类提供板块，标签按稳定标识组织帖子。Console 维护分类和标签。", "source": "features/forum-category-tag.md", "upstream": ["main-db"], "code": "Radish.Service/TagService.cs"},
+  {"id": "posts", "parent": "forum", "title": "发帖与帖子分页", "status": "已实现", "stage": "列表 / 详情 / 创作", "note": "帖子分页、详情及创作使用同一业务数据。写操作带作者约束，分页是下一项软删除查询量测的样本。", "source": "guide/forum-content-write-reliability-governance.md", "upstream": ["taxonomy", "write"], "code": "Radish.Repository/PostRepository.cs"},
+  {"id": "comments", "parent": "forum", "title": "评论、点赞与高亮", "status": "已实现", "stage": "两级回帖", "note": "帖子下的根评论和子回复使用固定两级结构，支持点赞与高亮。实时变更由 CommentHub 提示。", "source": "features/comment-highlight.md", "upstream": ["posts", "realtime"], "code": "Radish.Service/CommentService.cs"},
+  {"id": "quick", "parent": "forum", "title": "轻回应墙", "status": "已实现", "stage": "Phase 1", "note": "帖子详情提供轻回应入口。系统设置与 Console 控制展示和治理，Android 也有受限读写。", "source": "features/forum-quick-reaction-wall.md", "upstream": ["posts", "settings"], "code": "Radish.Service/PostQuickReplyService.cs"},
+  {"id": "stickers", "parent": "forum", "title": "表情包与内容 Reaction", "status": "已实现", "stage": "表情资源 / 帖子与评论", "note": "管理端维护表情资源，用户对帖子或评论作出表情回应，聊天表情有独立消息契约。", "source": "features/emoji-sticker-system.md", "upstream": ["uploads"], "code": "Radish.Service/ReactionService.cs"},
+  {"id": "poll", "parent": "forum", "title": "帖子投票", "status": "已实现", "stage": "投票 MVP", "note": "帖子绑定选项与投票结果。投票资格和提交规则由服务端处理。", "source": "features/forum-poll-mvp.md", "upstream": ["posts"], "code": "Radish.Service/PostPollService.cs"},
+  {"id": "lottery", "parent": "forum", "title": "帖子抽奖", "status": "已实现", "stage": "抽奖 MVP", "note": "帖子保存抽奖规则与获奖名单，服务层执行开奖。", "source": "features/forum-lottery-mvp.md", "upstream": ["posts"], "code": "Radish.Service/PostLotteryService.cs"},
+  {"id": "question", "parent": "forum", "title": "问答与回答生命周期", "status": "阶段已验", "stage": "F4-O", "note": "问题、回答、采纳和纠正已有 Web 验收。回答投票和悬赏留待后续评审。", "source": "features/forum-answer-lifecycle-governance-design.md", "upstream": ["posts"], "code": "Radish.Service/ForumQuestionService.cs"},
+  {"id": "revisions", "parent": "forum", "title": "内容版本与恢复", "status": "阶段已验", "stage": "F4-M", "note": "作者可查看与恢复限定的帖子和回帖版本，保留历史与附件引用。", "source": "features/forum-content-version-recovery-design.md", "upstream": ["posts", "comments", "uploads"], "code": "Radish.Service/ForumContentRevisionService.cs"},
+  {"id": "bookmark", "parent": "forum", "title": "私有收藏库", "status": "阶段已验", "stage": "F4-P", "note": "本人收藏、取消和回访帖子，可见性随帖子状态重新裁决。", "source": "features/forum-post-bookmark-personal-library-design.md", "upstream": ["posts", "user"], "code": "Radish.Service/UserPostBookmarkService.cs"},
+  {"id": "tag-seo", "parent": "content", "title": "公开标签发现", "status": "阶段已验", "stage": "F4-Q", "note": "标签将公开列表、帖子发现、分享与 SEO 连接在一起，按可见内容生成公开信息。", "source": "features/forum-tag-public-discovery-seo-design.md", "upstream": ["taxonomy", "posts", "seo"]},
+  {"id": "recommend", "parent": "content", "title": "个性化推荐", "status": "已后置", "stage": "长期扩展", "note": "路线图保留推荐方向，当前发现页使用已有公开聚合与筛选。", "source": "development-plan.md", "upstream": ["discover"]},
+  {"id": "follow", "parent": "relations", "title": "关注与个人圈子", "status": "已实现", "stage": "Web · /circle", "note": "关注动态、关注列表和粉丝列表组合帖子、关注关系与屏蔽策略。", "source": "features/circle.md", "upstream": ["posts", "block"], "code": "Radish.Service/UserFollowService.cs"},
+  {"id": "chat", "parent": "relations", "title": "聊天与频道", "status": "阶段已验", "stage": "P0–P2 · 正式 /messages", "note": "频道列表、消息收发和撤回构成基础链路。实时推送配合历史补拉，已支持引用、图片、提及与草稿。", "source": "features/chat-app-roadmap.md", "upstream": ["chat-db", "realtime", "uploads"], "code": "Radish.Service/ChatService.cs"},
+  {"id": "dm", "parent": "chat", "title": "一对一私聊", "status": "阶段已验", "stage": "F4 · 正式 Web", "note": "按参与者与关系策略建立、恢复会话并读取历史。", "source": "features/chat-direct-conversation-design.md", "upstream": ["chat", "block"], "code": "Radish.Service/DirectConversationService.cs"},
+  {"id": "chat-search", "parent": "chat", "title": "消息搜索与定位", "status": "阶段已验", "stage": "F4-C", "note": "在有权读取的消息范围检索历史，再回到原会话目标。", "source": "features/chat-message-search-design.md", "upstream": ["chat"], "code": "Radish.Service/ChatMessageSearchService.cs"},
+  {"id": "chat-reaction", "parent": "chat", "title": "消息 Reaction", "status": "阶段已验", "stage": "F4-D", "note": "轻量回应绑定消息，实时更新和重连后的查询共享消息身份。", "source": "features/chat-message-reaction-design.md", "upstream": ["chat"], "code": "Radish.Service/ChatMessageReactionService.cs"},
+  {"id": "chat-pin", "parent": "chat", "title": "消息置顶", "status": "阶段已验", "stage": "F4-E", "note": "有权用户置顶与取消置顶，从置顶列表回到原消息。", "source": "features/chat-message-pin-design.md", "upstream": ["chat"], "code": "Radish.Service/ChatMessagePinService.cs"},
+  {"id": "receipt", "parent": "chat", "title": "轻量阅读回执", "status": "阶段已验", "stage": "F4-F", "note": "根据参与者与会话读游标显示限定的阅读状态。", "source": "features/chat-message-read-receipt-design.md", "upstream": ["chat"], "code": "Radish.Service/ChatReadReceiptService.cs"},
+  {"id": "channels", "parent": "chat", "title": "频道发现策略", "status": "已实现", "stage": "Console / 频道可见性", "note": "按配置裁决频道曝光与可发现范围，管理端提供对应治理入口。", "source": "guide/console-modules.md", "upstream": ["chat-db", "permission"], "code": "Radish.Service/ChannelDiscoverabilityService.cs"},
+  {"id": "notifications", "parent": "relations", "title": "通知中心与收件箱", "status": "阶段已验", "stage": "F4-B", "note": "分组收件箱、权威摘要和目标回访已验收。实时提示后通过 HTTP 复核，两个未读计数分别维护。", "source": "features/notification-center-deepening.md", "upstream": ["message-db", "realtime", "outbox"], "code": "Radish.Service/NotificationService.cs"},
+  {"id": "inbox", "parent": "notifications", "title": "未读同步与重连对账", "status": "已实现", "stage": "NotificationInboxChanged", "note": "通知 Hub 发布 revision 提示。首次连接、重连与页面重新聚焦时，客户端读取权威摘要及分组。", "source": "guide/notification-realtime.md", "upstream": ["notifications"], "code": "Radish.Api/Hubs/NotificationHub.cs"},
+  {"id": "user", "parent": "identity", "title": "账号、公开身份与个人资料", "status": "已实现", "stage": "用户身份语义", "note": "登录名、邮箱、展示名和公开索引各有用途。公开资料仅投影允许展示的字段。", "source": "architecture/user-identity-semantics.md", "upstream": ["main-db"], "code": "Radish.Service/UserService.cs"},
+  {"id": "profile", "parent": "user", "title": "我的资料与访问记录", "status": "已实现", "stage": "私域 · /me", "note": "本人查看私域入口与访问历史，公开主页只读公开身份。", "source": "frontend/private-web-revisit.md", "upstream": ["user"], "code": "Radish.Service/UserBrowseHistoryService.cs"},
+  {"id": "auth", "parent": "identity", "title": "登录授权与会话", "status": "已实现", "stage": "OIDC / OpenIddict", "note": "Auth 负责授权、令牌与会话，API 检查权限。普通 Web、WebOS、Console 与 Native 的会话按入口管理。", "source": "guide/authentication.md", "upstream": ["auth-host", "oidc-db"]},
+  {"id": "claims", "parent": "auth", "title": "CurrentUser 与 Claim", "status": "已实现", "stage": "运行时身份", "note": "业务层经统一身份访问器读取用户、租户和角色信息。协议签发与历史兼容由身份专题维护。", "source": "architecture/identity-claim-convergence.md", "upstream": ["auth"]},
+  {"id": "session", "parent": "auth", "title": "普通 Web 隔夜恢复", "status": "候选已验", "stage": "隔离环境 · 正式开关关闭", "note": "服务端管理普通 Web 会话。停用撤销、旧页迁移和 WebOS 凭据隔离已在 PC 与移动触屏浏览器复验。", "source": "features/auth-session-overnight-recovery-plan.md", "upstream": ["auth", "web-client"]},
+  {"id": "apps", "parent": "auth", "title": "OIDC 应用管理", "status": "已实现", "stage": "Console · /applications", "note": "管理员维护 OpenIddict 客户端、Grant、Scope、回调和密钥轮换。", "source": "features/open-platform.md", "upstream": ["oidc-db", "permission"], "code": "Radish.Api/Controllers/ClientController.cs"},
+  {"id": "api-key", "parent": "apps", "title": "第三方 API Key", "status": "待评审", "stage": "六项提案", "note": "拟为机器主体提供受限的集成凭据。首家集成方和只读用例仍待确认。", "source": "planning/community-platform-next-proposals.md#api-keys", "upstream": ["apps"]},
+  {"id": "federation", "parent": "user", "title": "长期公开标识与联邦", "status": "已后置", "stage": "PublicId / FederationId", "note": "已指定内外标识方向，全量 PublicId 迁移及 ActivityPub、WebFinger 继续后置。", "source": "architecture/id-and-federation-roadmap.md", "upstream": ["user"]},
+  {"id": "governance", "parent": "identity", "title": "权限与信任治理", "status": "分期交付", "stage": "Console / Web", "note": "角色、治理案件、证据和申诉分别保留授权与审计记录。", "source": "guide/content-moderation.md", "upstream": ["auth"]},
+  {"id": "permission", "parent": "governance", "title": "用户、角色与 Console 权限", "status": "已实现", "stage": "资源 / 菜单 / 按钮", "note": "服务端裁决资源权限，管理端消费相同资源映射。用户停用与读取具有独立权限。", "source": "guide/console-permission-governance.md", "upstream": ["user", "tenant"], "code": "Radish.Service/ConsoleAuthorizationService.cs"},
+  {"id": "cases", "parent": "governance", "title": "举报案件、证据与处置", "status": "阶段已验", "stage": "F4-I", "note": "将举报聚合为案件，追加证据并记录目标处置结果。", "source": "features/content-moderation-case-evidence-action-design.md", "upstream": ["permission", "outbox"], "code": "Radish.Service/ContentModerationService.Cases.cs"},
+  {"id": "appeal", "parent": "governance", "title": "申诉与纠正", "status": "阶段已验", "stage": "F4-J", "note": "已处置案件可进入受控申诉与纠正，保留决定和动作链。", "source": "features/content-moderation-appeal-relief-design.md", "upstream": ["cases"], "code": "Radish.Service/ContentModerationService.Appeals.cs"},
+  {"id": "block", "parent": "governance", "title": "用户屏蔽与互动隔离", "status": "阶段已验", "stage": "F4-K", "note": "服务端统一裁剪被屏蔽关系下的用户可见性与互动，供内容和私聊复用。", "source": "features/user-block-relationship-isolation-design.md", "upstream": ["user"], "code": "Radish.Service/UserBlockService.cs"},
+  {"id": "legal", "parent": "governance", "title": "用户承诺与可见范围", "status": "已实现", "stage": "公开 Web · /legal", "note": "公开规则解释用户可见、本人私域及 Console 治理范围，和 /me 复用隐私面板。", "source": "guide/user-commitments.md", "upstream": ["user"], "code": "Frontend/radish.client/src/public/legal"},
+  {"id": "wiki", "parent": "knowledge", "title": "公开文档与版本", "status": "已实现", "stage": "Web · /docs", "note": "公开阅读已发布文档，历史修订、在线内容与仓库固定文档按来源管理。", "source": "guide/document-system.md", "upstream": ["main-db"], "code": "Radish.Service/WikiDocumentService.cs"},
+  {"id": "built-in", "parent": "wiki", "title": "内置 Markdown 同步", "status": "已实现", "stage": "API 启动期", "note": "从 Docs 导入固定 Markdown 文档，按内置来源标记。本架构导图为仓库中直接打开的 HTML。", "source": "guide/document-system.md", "upstream": ["api"], "code": "Radish.Service/WikiDocumentService.BuiltIn.cs"},
+  {"id": "author", "parent": "wiki", "title": "作者与协作草稿", "status": "阶段已验", "stage": "F4-G", "note": "Owner 邀请协作者、保存共享草稿、提交或撤回，遇到版本冲突可恢复。", "source": "features/wiki-author-contribution-collaboration-design.md", "upstream": ["wiki", "user"], "code": "Radish.Service/WikiDocumentService.Authoring.cs"},
+  {"id": "wiki-review", "parent": "wiki", "title": "审核、发布与导入导出", "status": "已实现", "stage": "Console · Documents", "note": "管理员审核并应用修订，按权限发布、下架、恢复，支持 Markdown 导入导出。", "source": "guide/document-system.md", "upstream": ["author", "permission"], "code": "Radish.Service/WikiDocumentService.Governance.cs"},
+  {"id": "wiki-file", "parent": "wiki", "title": "附件隐私与生命周期", "status": "阶段已验", "stage": "F4-L", "note": "草稿、正式文档与历史修订根据状态判断附件可见范围，撤回及清理保留明确边界。", "source": "features/wiki-attachment-privacy-lifecycle-design.md", "upstream": ["author", "uploads", "jobs"], "code": "Radish.Service/WikiAttachmentAccessService.cs"},
+  {"id": "coin", "parent": "incentives", "title": "萝卜币与账户流水", "status": "已实现", "stage": "虚拟资产 · Main", "note": "余额变更和转移由服务端记账，供奖励、赞赏和商城购买共用。", "source": "guide/radish-coin-system.md", "upstream": ["main-db", "write"], "code": "Radish.Service/CoinService.cs"},
+  {"id": "wallet", "parent": "coin", "title": "萝卜坑与资产复访", "status": "已实现", "stage": "钱包 / 转账 / 记录", "note": "查看余额、转账与流水，支持受控记录导出，支付操作经过口令校验。", "source": "guide/radish-pit-system.md", "upstream": ["coin", "paypass"], "code": "Frontend/radish.client/src/apps/radish-pit"},
+  {"id": "paypass", "parent": "coin", "title": "支付口令与幂等", "status": "已实现", "stage": "资产写保护", "note": "服务端处理支付口令校验和锁定，资产写按操作身份处理重试。", "source": "guide/payment-idempotency-governance.md", "upstream": ["user", "write"], "code": "Radish.Service/PaymentPasswordService.cs"},
+  {"id": "reward", "parent": "coin", "title": "内容赞赏", "status": "阶段已验", "stage": "F4-N · Post / Comment", "note": "帖子或回帖可按预设理由赞赏。Main 保持资产权威，Outbox 投影审计记录。", "source": "features/forum-content-reward.md", "upstream": ["posts", "comments", "coin", "outbox"], "code": "Radish.Service/ContentRewardService.cs"},
+  {"id": "xp", "parent": "incentives", "title": "经验与等级", "status": "已实现", "stage": "发放 / 升级 / 治理", "note": "经验服务记录变更、每日统计和等级配置。个人资料和治理端分别展示获授权的数据。", "source": "guide/experience-level-system.md", "upstream": ["user", "main-db"], "code": "Radish.Service/ExperienceService.cs"},
+  {"id": "pet", "parent": "incentives", "title": "电子宠物", "status": "分期交付", "stage": "私域养成 · F4-H", "note": "领取、成长、照料和本人状态由私域服务承接。公开名片已关闭 F4-H，经济扩展留在路线图。", "source": "features/radish-pet-roadmap.md", "upstream": ["user"], "code": "Radish.Service/PetService.cs"},
+  {"id": "pet-card", "parent": "pet", "title": "宠物公开名片", "status": "阶段已验", "stage": "F4-H", "note": "用户公开主页只展示可见宠物的白名单字段，隐藏、未领取及跨租户状态统一裁剪。", "source": "features/radish-pet-roadmap.md", "upstream": ["pet", "user"]},
+  {"id": "leaderboard", "parent": "incentives", "title": "公开排行榜", "status": "阶段已验", "stage": "F4-S", "note": "公开经验、发帖、评论、人气和热门商品五类榜单。个人余额、消费及购买数量保留在私域。", "source": "features/leaderboard.md", "upstream": ["xp", "posts", "comments", "catalog"], "code": "Radish.Service/LeaderboardService.cs"},
+  {"id": "shop", "parent": "incentives", "title": "商城与权益", "status": "分期交付", "stage": "正式 Web · F1", "note": "公开商品、下单、背包和权益履约形成购买与使用链路。完整移动商城与售后扩展后置。", "source": "guide/shop-system.md", "upstream": ["coin", "main-db"]},
+  {"id": "catalog", "parent": "shop", "title": "商品、上架与评价", "status": "已实现", "stage": "商品公开阅读与治理", "note": "商品信息由 Console 管理，公开页消费上架商品和评价。", "source": "guide/shop-product.md", "upstream": ["main-db"], "code": "Radish.Service/ProductReviewService.cs"},
+  {"id": "order", "parent": "shop", "title": "购买、订单与履约", "status": "阶段已验", "stage": "F1-A/E", "note": "通过支付证据和操作身份创建订单，按订单快照发放，Console 可定位失败阶段。", "source": "features/shop-product-effect-entitlement-fulfillment.md", "upstream": ["catalog", "coin", "paypass"], "code": "Radish.Service/OrderService.cs"},
+  {"id": "inventory", "parent": "shop", "title": "背包、消耗品与权益", "status": "阶段已验", "stage": "F1-B–E", "note": "背包处理消耗品使用及回放。权益支持选择、到期、撤销和回看。徽章、称号及主题分别按注册资源生效。", "source": "features/shop-product-effect-entitlement-fulfillment.md", "upstream": ["order"], "code": "Radish.Service/UserInventoryService.cs"},
+  {"id": "badges", "parent": "incentives", "title": "社区贡献徽章", "status": "待评审", "stage": "六项提案", "note": "拟识别社区贡献并展示授予依据。现有商城 Badge / Title 能力已有独立履约契约。", "source": "planning/community-platform-next-proposals.md#badges", "upstream": ["user"]},
+  {"id": "farm", "parent": "incentives", "title": "农场与牧场", "status": "待评审", "stage": "六项提案", "note": "先验证播种、收获、再次生产的独立循环，再评审牧场与社交扩展。", "source": "planning/community-platform-next-proposals.md#farm", "upstream": []},
+  {"id": "web-client", "parent": "experience", "title": "正式 Web · radish.client", "status": "已发布", "stage": "PC / mobile", "note": "公开、私域与作者工作流由 React 19 + Vite 承载。浏览器经 Gateway 访问 API 和身份服务。", "source": "planning/current.md", "upstream": ["http", "ui", "gateway"], "code": "Frontend/radish.client/package.json"},
+  {"id": "public-web", "parent": "web-client", "title": "公开页面与分享", "status": "阶段已验", "stage": "F4-R · Public", "note": "Discover、论坛、Docs、商品、个人主页和榜单提供公开路由，由共享页面基座承接 PC 与移动访问。", "source": "frontend/public-web-unified-experience-design.md", "upstream": ["discover", "forum", "wiki", "leaderboard", "seo"]},
+  {"id": "private-web", "parent": "web-client", "title": "私域、作者与 Workbench", "status": "阶段已验", "stage": "F4-R · Private / Author", "note": "/workbench 汇集低频入口，/me、/messages、/notifications、/pet 各自处理回流，创作页保留来源和草稿。", "source": "frontend/private-web-workflows-design.md", "upstream": ["chat", "notifications", "pet", "author"]},
+  {"id": "family", "parent": "web-client", "title": "页面族与无障碍动效", "status": "阶段已验", "stage": "F4-R · R1–R3 / T01–T03", "note": "代表页与派生页复用已确认结构，四主题、语义 token 和 reduced-motion 已完成 Web 成组验收。", "source": "features/family-ui-convergence-design.md", "upstream": ["ui", "theme"]},
+  {"id": "theme", "parent": "web-client", "title": "主题运行时与商城主题", "status": "阶段已验", "stage": "F2 · 四主题", "note": "default、guofeng 可直接使用。暗夜与樱花由权益启用，共享组件消费宿主主题。", "source": "frontend/theme-i18n-implementation.md", "upstream": ["inventory", "ui"], "code": "Frontend/radish.client/src/theme"},
+  {"id": "i18n", "parent": "web-client", "title": "多语言与错误文案", "status": "阶段已验", "stage": "F3 · i18n", "note": "按业务键关联前端语言资源和服务端消息，正式页面、回退及诊断沿专题维护。", "source": "frontend/i18n-completion-governance.md", "upstream": ["http"], "code": "Frontend/radish.client/src/i18n"},
+  {"id": "seo", "parent": "web-client", "title": "公开 head 与 sitemap", "status": "已实现", "stage": "Gateway / Web", "note": "公开详情首屏和分享使用公开快照。动态 sitemap 只收录满足公开契约的对象。", "source": "frontend/public-seo-sharing.md", "upstream": ["gateway", "api", "cache"], "code": "Radish.Gateway/PublicHead"},
+  {"id": "console", "parent": "experience", "title": "治理后台 · radish.console", "status": "已实现", "stage": "独立 SPA · /console", "note": "桌面优先，移动端承接队列、证据回看和低风险处理。菜单、页面和操作采用 Console 权限。", "source": "guide/console-system.md", "upstream": ["http", "ui", "permission", "gateway"], "code": "Frontend/radish.console/package.json"},
+  {"id": "console-account", "parent": "console", "title": "用户、角色与应用", "status": "已实现", "stage": "Users / Roles / Applications", "note": "管理员按独立资源权限管理用户停用、角色和 OIDC 客户端。设置与个人资料承接管理者自己的偏好。", "source": "guide/console-modules.md", "upstream": ["apps", "permission"], "code": "Frontend/radish.console/src/pages/Users"},
+  {"id": "console-content", "parent": "console", "title": "内容、频道与审核", "status": "已实现", "stage": "Moderation / Documents", "note": "处理案件、文档审核、分类、标签、频道曝光和表情资源，各项动作绑定独立权限。", "source": "guide/console-modules.md", "upstream": ["cases", "wiki-review", "taxonomy", "channels", "stickers"], "code": "Frontend/radish.console/src/pages/Moderation"},
+  {"id": "console-commerce", "parent": "console", "title": "商品、订单与激励治理", "status": "已实现", "stage": "Products / Orders / Coins / Experience", "note": "运营人员维护商品、排查订单并核对资产、经验的治理动作与流水。", "source": "guide/console-modules.md", "upstream": ["order", "xp", "coin"], "code": "Frontend/radish.console/src/pages/Orders"},
+  {"id": "console-ops", "parent": "console", "title": "仪表盘、配置与系统工具", "status": "已实现", "stage": "Dashboard / SystemConfig / Hangfire", "note": "查看健康和统计、维护运行设置、按权限进入任务面板。候选日志与告警中心另有开关。", "source": "guide/console-modules.md", "upstream": ["settings", "jobs"], "code": "Frontend/radish.console/src/pages/Dashboard"},
+  {"id": "packages", "parent": "experience", "title": "Web 共享包", "status": "已实现", "stage": "npm workspaces", "note": "Client 与 Console 复用同一请求契约与源码组件。两侧仍各自拥有应用入口与路由。", "source": "frontend/technical-stack.md", "upstream": []},
+  {"id": "http", "parent": "packages", "title": "请求与类型 · @radish/http", "status": "已实现", "stage": "统一 API 客户端", "note": "管理 HTTP 请求、响应解析、刷新、错误与业务类型。Web 调用方统一消费此包。", "source": "frontend/http-client.md", "upstream": ["api"], "code": "Frontend/radish.http/package.json"},
+  {"id": "ui", "parent": "packages", "title": "共享组件 · @radish/ui", "status": "已实现", "stage": "源码直连", "note": "表格、Markdown、状态槽等组件供 Client 和 Console 复用，样式读取语义 token。", "source": "frontend/ui-library.md", "upstream": ["http"], "code": "Frontend/radish.ui/package.json"},
+  {"id": "native", "parent": "experience", "title": "Flutter Native", "status": "分期交付", "stage": "P1–P8 · 建设暂停", "note": "共享 UI 首轮完成。每个平台独立验证认证、存储、输入与重启，运行、签名和分发各有结论。", "source": "features/flutter-native-product-ui-design.md", "upstream": ["gateway", "auth"], "code": "Clients/radish.flutter/pubspec.yaml"},
+  {"id": "native-ui", "parent": "native", "title": "共享壳与业务页面族", "status": "阶段已验", "stage": "P1–P5", "note": "共享主题及自适应壳承接发现、论坛、通知、资料、Docs、经验、榜单、商品和钱包复访。", "source": "features/flutter-native-product-ui-design.md", "upstream": ["api"], "code": "Clients/radish.flutter/lib/features"},
+  {"id": "handoff", "parent": "native", "title": "外部链接与登录回流", "status": "阶段已验", "stage": "Android AVD / iOS Simulator", "note": "原生来源、受限轻写入及登录回流按页面恢复。设备和商店条件分平台复核。", "source": "guide/flutter-mobile-handoff.md", "upstream": ["native-ui", "auth"]},
+  {"id": "android", "parent": "native", "title": "Android", "status": "阶段已验", "stage": "P6 · 双 AVD Go", "note": "两种 AVD 通过 UI 候选验收。P6-C 真机、正式签名及外部分发仍待完成。", "source": "planning/current.md", "upstream": ["native-ui"], "code": "Clients/radish.flutter/android"},
+  {"id": "ios", "parent": "native", "title": "iOS", "status": "阶段已验", "stage": "P7-C Simulator Go / D1", "note": "iPhone、iPad 模拟器与 D1 静态准备完成。D2/D3 因账号、设备条件暂缓，TestFlight 和商店分发后置。", "source": "planning/current.md", "upstream": ["native-ui"], "code": "Clients/radish.flutter/ios"},
+  {"id": "macos", "parent": "native", "title": "macOS", "status": "阶段已验", "stage": "P8-B2 · 本地 development Go", "note": "本地独立 Debug app 完成签名校验与运行态验收。正式签名、公证、安装包和分发另验。", "source": "planning/current.md", "upstream": ["native-ui"], "code": "Clients/radish.flutter/macos"},
+  {"id": "windows", "parent": "native", "title": "Windows", "status": "已暂停", "stage": "P8-C · readiness", "note": "完成 ARM64 VM 只读盘点，工具链、空间和用户会话仍需准备。当前 runtime 为 unsupported 内存壳。", "source": "features/flutter-native-p8c-windows-plan.md", "upstream": ["native-ui"]},
+  {"id": "linux", "parent": "native", "title": "Linux", "status": "已暂停", "stage": "P8-D · 平台待建设", "note": "共享 expanded UI 可复用，平台 runtime 为 unsupported 内存壳。认证、安全存储和重启待验。", "source": "planning/current.md", "upstream": ["native-ui"]},
+  {"id": "group-gate", "parent": "native", "title": "桌面成组验收", "status": "已暂停", "stage": "P8-E", "note": "恢复客户端后，按 Windows、Linux 平台建设结果与 macOS 既有范围组批验收。", "source": "planning/current.md", "upstream": ["windows", "linux", "macos"]},
+  {"id": "instances", "parent": "native", "title": "官方与自部署实例连接", "status": "已暂停", "stage": "已确认规划 · 平台验收后", "note": "目标是同一安装包选择端点，按实例隔离身份与缓存，并支持切换及恢复。官方端点与两实例验收仍待交付。", "source": "frontend/client-server-connection-plan.md", "upstream": ["group-gate", "auth"]},
+  {"id": "legacy", "parent": "experience", "title": "历史壳层", "status": "兼容维护", "stage": "产品线收束", "note": "早期桌面壳有不同维护边界。正式产品继续使用 Web 和 Flutter Native。", "source": "frontend/shell-strategy.md", "upstream": []},
+  {"id": "webos", "parent": "legacy", "title": "WebOS · /desktop", "status": "兼容维护", "stage": "仅阻断级修复", "note": "保留 Dock、窗口与旧应用入口，供历史兼容和迁移使用。", "source": "frontend/webos-shell-architecture.md", "upstream": ["web-client"], "code": "Frontend/radish.client/src/desktop"},
+  {"id": "tauri", "parent": "legacy", "title": "Tauri", "status": "已弃用", "stage": "历史资产", "note": "旧安装壳退出开发、CI、构建、签名、发布和验收范围。", "source": "planning/current.md", "upstream": [], "code": "Clients/radish-tauri"},
+  {"id": "backend", "parent": "platform", "title": ".NET 宿主与分层", "status": "已实现", "stage": "ASP.NET Core 10", "note": "Gateway 统一对外入口，Auth 签发身份，API 通过 Service 和 Repository 访问数据，DbMigrate 管理初始化与迁移。", "source": "architecture/overview.md", "upstream": [], "code": "Radish.slnx"},
+  {"id": "hosts", "parent": "backend", "title": "入口与初始化宿主", "status": "已实现", "stage": "运行拓扑", "note": "对外代理、身份、业务和结构迁移各有进程边界。宿主装配依赖见各工程节点。", "source": "architecture/overview.md", "upstream": []},
+  {"id": "gateway", "parent": "hosts", "title": "Radish.Gateway", "status": "已实现", "stage": "YARP · 统一入口", "note": "YARP 将 /api 代理到 API，/connect/* 到 Auth，/ 与 /console 到前端资源。门户与聚合探活由网关提供。", "source": "guide/gateway.md", "upstream": ["api", "auth-host", "frontend-host"], "code": "Radish.Gateway/Radish.Gateway.csproj", "references": ["common", "ext-log"]},
+  {"id": "api", "parent": "hosts", "title": "Radish.Api", "status": "已实现", "stage": "业务 API", "note": "薄 Controller、SignalR Hub、认证授权和 Scalar 共用宿主。业务用例交给注入的 Service。", "source": "architecture/overview.md", "upstream": [], "code": "Radish.Api/Radish.Api.csproj", "references": ["pg-migrations", "sqlite-migrations", "ext-log", "extension", "service", "persistence"]},
+  {"id": "auth-host", "parent": "hosts", "title": "Radish.Auth", "status": "已实现", "stage": "OIDC 身份宿主", "note": "通过 OpenIddict 处理授权、Token 和用户会话，认证数据由专用 EF Core 上下文管理。", "source": "guide/authentication-service.md", "upstream": [], "code": "Radish.Auth/Radish.Auth.csproj", "references": ["model", "pg-migrations", "sqlite-migrations", "persistence", "common", "ext-log", "extension", "service"]},
+  {"id": "migrate", "parent": "hosts", "title": "Radish.DbMigrate", "status": "已实现", "stage": "doctor → apply → verify", "note": "管理业务 schema ledger、初始化及按 provider 选择的 OpenIddict 迁移，为宿主提供结构就绪前提。", "source": "guide/database-schema-change-governance.md", "upstream": [], "code": "Radish.DbMigrate/Radish.DbMigrate.csproj", "references": ["pg-migrations", "sqlite-migrations", "persistence", "common", "extension", "ext-log"]},
+  {"id": "layers", "parent": "backend", "title": "应用与基础库", "status": "已实现", "stage": "解决方案工程", "note": "从 API 组装点追踪服务契约、实现、仓储与模型。技术项目之间的直接引用取自 csproj。", "source": "architecture/overview.md", "upstream": [], "code": "Radish.slnx"},
+  {"id": "common", "parent": "layers", "title": "Radish.Common", "status": "已实现", "stage": "无内部业务依赖", "note": "提供通用工具和跨宿主基础能力，独立于业务层。", "source": "architecture/overview.md", "upstream": [], "code": "Radish.Common/Radish.Common.csproj", "references": []},
+  {"id": "shared", "parent": "layers", "title": "Radish.Shared", "status": "已实现", "stage": "共享约定", "note": "提供常量、枚举及选项定义，供模型和上层消费。", "source": "architecture/overview.md", "upstream": [], "code": "Radish.Shared/Radish.Shared.csproj", "references": []},
+  {"id": "model", "parent": "layers", "title": "Radish.Model", "status": "已实现", "stage": "实体 / DTO / Vo", "note": "定义数据实体、业务传输与对外视图模型，供仓储和服务契约复用。", "source": "architecture/overview.md", "upstream": [], "code": "Radish.Model/Radish.Model.csproj", "references": ["common", "shared"]},
+  {"id": "infra", "parent": "layers", "title": "Radish.Infrastructure", "status": "已实现", "stage": "连接与数据隔离", "note": "提供 SqlSugar、租户和连接解析基础设施，由仓储使用。", "source": "architecture/overview.md", "upstream": ["orm"], "code": "Radish.Infrastructure/Radish.Infrastructure.csproj", "references": ["common", "model"]},
+  {"id": "irepo", "parent": "layers", "title": "Radish.IRepository", "status": "已实现", "stage": "仓储契约", "note": "定义面向实体的数据操作与查询边界。", "source": "architecture/base-service-repository-guide.md", "upstream": [], "code": "Radish.IRepository/Radish.IRepository.csproj", "references": ["model"]},
+  {"id": "repo", "parent": "layers", "title": "Radish.Repository", "status": "已实现", "stage": "数据访问实现", "note": "实现实体查询和写入，统一处理通用软删、筛选、排序与分页。", "source": "architecture/base-service-repository-guide.md", "upstream": [], "code": "Radish.Repository/Radish.Repository.csproj", "references": ["irepo", "infra"]},
+  {"id": "iservice", "parent": "layers", "title": "Radish.IService", "status": "已实现", "stage": "用例契约", "note": "定义可注入宿主的服务接口，包括 DTO、Vo 等用例边界。", "source": "architecture/specifications.md", "upstream": [], "code": "Radish.IService/Radish.IService.csproj", "references": ["model"]},
+  {"id": "service", "parent": "layers", "title": "Radish.Service", "status": "已实现", "stage": "用例编排", "note": "实现服务契约、业务校验、实体映射与事务编排。", "source": "architecture/overview.md", "upstream": [], "code": "Radish.Service/Radish.Service.csproj", "references": ["iservice", "repo"]},
+  {"id": "extension", "parent": "layers", "title": "Radish.Extension", "status": "已实现", "stage": "宿主注册", "note": "集中组织依赖注入、缓存、数据库等宿主接线。", "source": "architecture/framework.md", "upstream": [], "code": "Radish.Extension/Radish.Extension.csproj", "references": ["common", "irepo", "iservice", "service", "model", "repo", "infra"]},
+  {"id": "ext-log", "parent": "layers", "title": "Radish.Extension.Log", "status": "已实现", "stage": "日志注册", "note": "为宿主提供 Serilog 配置、受控诊断与输出接线。", "source": "guide/logging.md", "upstream": [], "code": "Radish.Extension.Log/Radish.Extension.Log.csproj", "references": ["common", "model"]},
+  {"id": "core", "parent": "layers", "title": "Radish.Core", "status": "仅骨架", "stage": "解决方案占位", "note": "当前只包含空的 RadishCore 类，业务用例实现在 Radish.Service。", "source": "architecture/specifications.md", "upstream": [], "code": "Radish.Core/Radish.Core.csproj", "references": []},
+  {"id": "auth-data", "parent": "backend", "title": "认证持久化与迁移", "status": "已实现", "stage": "EF Core / OpenIddict", "note": "身份数据库与业务 SqlSugar 库独立。两个 provider 有各自的迁移程序集。", "source": "guide/authentication-openiddict-database.md", "upstream": []},
+  {"id": "persistence", "parent": "auth-data", "title": "Radish.Auth.Persistence", "status": "已实现", "stage": "认证持久化", "note": "封装 OpenIddict 的 EF Core 上下文与数据库 provider 选择。", "source": "guide/authentication-openiddict-database.md", "upstream": ["oidc-db"], "code": "Radish.Auth.Persistence/Radish.Auth.Persistence.csproj", "references": ["common"]},
+  {"id": "pg-migrations", "parent": "auth-data", "title": "Radish.Auth.Migrations.PostgreSql", "status": "已实现", "stage": "PostgreSQL 认证迁移", "note": "为 OpenIddict 保存 PostgreSQL 专属迁移，由 DbMigrate 应用。", "source": "guide/authentication-openiddict-database.md", "upstream": [], "code": "Radish.Auth.Migrations.PostgreSql/Radish.Auth.Migrations.PostgreSql.csproj", "references": ["persistence"]},
+  {"id": "sqlite-migrations", "parent": "auth-data", "title": "Radish.Auth.Migrations.Sqlite", "status": "已实现", "stage": "SQLite 认证迁移", "note": "保存 SQLite 专属认证迁移，保证本地 provider 走对应的 schema。", "source": "guide/authentication-openiddict-database.md", "upstream": [], "code": "Radish.Auth.Migrations.Sqlite/Radish.Auth.Migrations.Sqlite.csproj", "references": ["persistence"]},
+  {"id": "data", "parent": "platform", "title": "数据库与缓存", "status": "已实现", "stage": "SQLite / PostgreSQL", "note": "本地默认 SQLite，部署使用 PostgreSQL。四个业务逻辑库、认证库及任务存储分别管理。", "source": "guide/database-overview.md", "upstream": []},
+  {"id": "orm", "parent": "data", "title": "SqlSugar / NoDrive", "status": "阶段已验", "stage": "双库回归", "note": "业务数据采用 SqlSugarCoreNoDrive 配合显式 PG / SQLite 驱动。已完成采用范围回归，来源补证保留在发行队列。两个 provider 按部署配置择一使用。", "source": "features/nodrive-adoption-plan.md", "upstream": ["postgres", "sqlite"]},
+  {"id": "main-db", "parent": "data", "title": "Main · 核心业务", "status": "已实现", "stage": "业务逻辑库", "note": "持有账号、帖子、内容、资产与订单等核心事实。结构变更经业务 schema ledger。", "source": "guide/database-overview.md", "upstream": ["orm"]},
+  {"id": "message-db", "parent": "data", "title": "Message · 通知", "status": "已实现", "stage": "业务逻辑库", "note": "通知、用户收件箱与分组状态独立存储，为未读权威摘要提供数据。", "source": "guide/database-overview.md", "upstream": ["orm"]},
+  {"id": "chat-db", "parent": "data", "title": "Chat · 对话", "status": "已实现", "stage": "业务逻辑库", "note": "持有频道、消息、私聊、成员读游标与可靠 Chat 任务。", "source": "guide/database-overview.md", "upstream": ["orm"]},
+  {"id": "log-db", "parent": "data", "title": "Log · 日志与审计", "status": "已实现", "stage": "业务逻辑库", "note": "保存受控运行日志与审计投影。余额和治理事实仍由相应业务事务负责。", "source": "guide/database-overview.md", "upstream": ["orm"]},
+  {"id": "oidc-db", "parent": "data", "title": "OpenIddict · 身份库", "status": "已实现", "stage": "独立认证库", "note": "应用、授权、Scope、Token 由 OpenIddict / EF Core 管理，采用 provider 专属迁移。", "source": "guide/authentication-openiddict-database.md", "upstream": []},
+  {"id": "jobs-db", "parent": "data", "title": "Hangfire · 任务库", "status": "已实现", "stage": "独立调度存储", "note": "由 Hangfire provider 管理任务调度与执行状态。", "source": "guide/database-overview.md", "upstream": []},
+  {"id": "cache", "parent": "data", "title": "内存缓存 / Redis", "status": "已实现", "stage": "按运行配置选择", "note": "本地默认内存，部署可启用 Redis。缓存用于未读、公开 head 与配置等路径。", "source": "planning/redis-cache-governance.md", "upstream": []},
+  {"id": "tenant", "parent": "data", "title": "租户隔离", "status": "已实现", "stage": "租户筛选与连接", "note": "对当前用户的租户和资源归属实施数据隔离，仓储层按契约过滤实体。", "source": "architecture/tenant-isolation.md", "upstream": ["infra"]},
+  {"id": "soft-delete", "parent": "data", "title": "软删除查询基线", "status": "待评审", "stage": "下一步建议 · 尚待量测", "note": "建议取帖子分页和通知收件箱两条真实查询，在 SQLite 与隔离 PostgreSQL 对照软删比例、执行计划及 P95，再决定索引调整。", "source": "planning/current.md", "upstream": ["posts", "notifications", "repo"]},
+  {"id": "services", "parent": "platform", "title": "共用运行能力", "status": "已实现", "stage": "文件、实时与可靠写入", "note": "内容、关系、治理和激励复用文件处理、后台任务、系统设置与写入契约。", "source": "architecture/framework.md", "upstream": []},
+  {"id": "uploads", "parent": "services", "title": "文件、附件与分片上传", "status": "已实现", "stage": "上传与访问", "note": "普通与分片上传经过配额和文件校验。附件服务持有存储和受权访问边界。", "source": "features/file-upload-design.md", "upstream": ["quota", "rust", "service"], "code": "Radish.Service/AttachmentService.cs"},
+  {"id": "quota", "parent": "uploads", "title": "上传配额与过期结算", "status": "阶段已验", "stage": "内存 / Redis · 定向回归", "note": "已修复过期预留与整数精度，结算、重试和日容量遵循相同规则。", "source": "features/upload-quota-boundary-fix-plan.md", "upstream": ["cache"], "code": "Radish.Service/UploadRateLimitService.cs"},
+  {"id": "rust", "parent": "uploads", "title": "Rust 扩展 · radish.lib", "status": "阶段已验", "stage": "图片替代交付", "note": "后端经 FFI 调用统一图片实现，处理解码、缩略图、水印与最终输出。原生产物随目标 RID 构建和核对。", "source": "guide/rust-extensions.md", "upstream": [], "code": "Lib/radish.lib/Cargo.toml"},
+  {"id": "realtime", "parent": "services", "title": "SignalR 实时传输", "status": "已实现", "stage": "Chat / Comment / Notification", "note": "三个 Hub 推送会话、评论及通知变化，持久数据和断线恢复由各领域服务承接。", "source": "architecture/overview.md", "upstream": ["api"], "code": "Radish.Api/Hubs"},
+  {"id": "jobs", "parent": "services", "title": "Hangfire 定时任务", "status": "已实现", "stage": "调度与治理", "note": "执行通知、文档清理等后台任务，管理面板入口受到授权保护。", "source": "guide/hangfire-scheduled-jobs.md", "upstream": ["jobs-db"], "code": "Radish.Service/Jobs"},
+  {"id": "outbox", "parent": "services", "title": "Reliable Outbox", "status": "分期交付", "stage": "可靠投递与重试", "note": "可靠消息支撑异步审计、通知等用例。租约归属与迟到结果保护已登记为待评审的加固项。", "source": "planning/engineering-improvement-candidates.md", "upstream": ["jobs"], "code": "Radish.Service/ReliableTaskProcessor.cs"},
+  {"id": "write", "parent": "services", "title": "写入可靠性与操作幂等", "status": "已实现", "stage": "写操作基线", "note": "按操作身份识别重试、保留结果和失败语义。论坛及交易再按领域契约处理恢复。", "source": "guide/write-operation-reliability-governance.md", "upstream": ["service"], "code": "Radish.Service/OperationIdempotencyService.cs"},
+  {"id": "settings", "parent": "services", "title": "配置、系统设置与初始化", "status": "已实现", "stage": "共享 / 宿主 / 本地", "note": "运行配置决定宿主边界，可动态维护的业务设置由服务校验和审计，初始化入口另行约束。", "source": "guide/runtime-configuration-boundaries.md", "upstream": ["main-db"], "code": "Radish.Service/SystemConfigService.cs"},
+  {"id": "bootstrap", "parent": "settings", "title": "首次引导与系统初始化", "status": "已实现", "stage": "Bootstrap", "note": "初始化服务处理首次设置及其完成状态，和版本化 schema 迁移分别负责。", "source": "guide/getting-started.md", "upstream": ["main-db"], "code": "Radish.Service/BootstrapService.cs"},
+  {"id": "rate", "parent": "services", "title": "请求限流", "status": "已实现", "stage": "入口保护", "note": "ASP.NET Core 的限流策略保护请求入口。上传业务的容量、预留与结算另有独立契约。", "source": "guide/rate-limiting.md", "upstream": ["api"]},
+  {"id": "logging", "parent": "platform", "title": "统一日志与告警", "status": "候选已验", "stage": "L1–L6 · OrbStack / arm64", "note": "登记来源、诊断、查询与数据保全通过隔离候选出口评审。生产候选开关关闭，目标部署预检单列。", "source": "features/unified-logging-governance-design.md", "upstream": []},
+  {"id": "emit", "parent": "logging", "title": "事件生成与来源登记", "status": "候选已验", "stage": "L1/L2", "note": "宿主与前端按事件契约输出安全摘要。登记来源决定候选覆盖，浏览器日志采用本地输出。", "source": "features/unified-logging-contract.md", "upstream": ["ext-log"]},
+  {"id": "ingest", "parent": "logging", "title": "采集、持久化与留存", "status": "候选已验", "stage": "L1/L3 · 隔离联验", "note": "Fluent Bit 从登记容器接收事件，经内网接收端幂等入 Log 库，支持有界缓冲及恢复。", "source": "features/unified-logging-l3-ingest-plan.md", "upstream": ["emit", "log-db"], "code": "Radish.Service/RuntimeLogIngestService.cs"},
+  {"id": "alerts", "parent": "logging", "title": "Console 查询与站内告警", "status": "候选已验", "stage": "L4/L5 · 隔离联验", "note": "运维人员查看日志与来源状态，确认或解决站内告警。查询和操作分别检查平台权限。", "source": "features/unified-logging-governance-design.md", "upstream": ["ingest", "console"], "code": "Frontend/radish.console/src/pages/RuntimeLogs"},
+  {"id": "log-exit", "parent": "logging", "title": "升级、恢复与部署预检", "status": "候选已验", "stage": "L6 · 出口评审", "note": "已评审隔离候选恢复与保全边界。真实部署需核对镜像、来源、容量和停写备份，满卷丢失尾段数量未知。", "source": "records/unified-logging-exit-review-2026-11-21.md", "upstream": ["ingest", "alerts"]},
+  {"id": "slow-sql", "parent": "logging", "title": "慢 SQL 安全指纹", "status": "已后置", "stage": "等待安全聚合键", "note": "目前以受控摘要记录慢操作，跨事件聚合同一语句需先形成安全指纹。", "source": "planning/current.md", "upstream": ["emit"]},
+  {"id": "deps", "parent": "platform", "title": "依赖来源与发行材料", "status": "分期交付", "stage": "维护 / 发行队列", "note": "图片与映射替代、NoDrive、重点 notices 和 SQLite 验收已有结果。其余来源和发行条件按交付物复核。", "source": "features/dependency-license-governance.md#delivery-slices", "upstream": []},
+  {"id": "mapper", "parent": "deps", "title": "Mapperly 映射替代", "status": "阶段已验", "stage": "4.3.1 · 已完成", "note": "实体向 DTO / Vo 的映射已替换为 Mapperly，映射定义位于 Service。", "source": "features/post-image-dependency-assessment.md", "upstream": ["model"], "code": "Radish.Service/Mapping"},
+  {"id": "sqlite-native", "parent": "deps", "title": "SQLite 原生统一与平台验证", "status": "阶段已验", "stage": "指定 RID 与托管候选", "note": "统一 native provider。Windows 夹具和冷探针模块识别修正后，托管七个 job 已通过。", "source": "features/dependency-license-governance.md", "upstream": []},
+  {"id": "notices", "parent": "deps", "title": "重点 NuGet notices", "status": "分期交付", "stage": "重点材料已接线", "note": "四宿主已接入重点分发材料。NoDrive / SystemCommon 来源及 SNI 分发仍按产物复核。", "source": "features/nuget-notices-distribution-plan.md", "upstream": ["orm"], "code": "ThirdParty/nuget/manifest.json"},
+  {"id": "hangfire-src", "parent": "deps", "title": "Hangfire 来源与重建", "status": "已后置", "stage": "后续维护 / 发行", "note": "重建和材料已有阶段结果，原包 PDB、Windows Razor 重现、源码材料与正式入口仍待补证。", "source": "features/hangfire-rebuild-delivery-plan.md", "upstream": ["jobs"]},
+  {"id": "valkey", "parent": "deps", "title": "Valkey 迁移评估", "status": "已后置", "stage": "隔离对照完成", "note": "已有与 Redis 的隔离对照，上传配额问题另已修复。正式迁移与部署配置调整待决定。", "source": "features/orm-redis-dependency-assessment.md", "upstream": ["cache", "quota"]},
+  {"id": "delivery", "parent": "platform", "title": "验证、发行与运维", "status": "分期交付", "stage": "开发 / 合并 / 交付", "note": "按改动范围做本地验证，再按候选执行集成和发布门禁。发布与生产部署独立记录。", "source": "guide/validation-baseline.md", "upstream": []},
+  {"id": "tests", "parent": "delivery", "title": "Radish.Api.Tests", "status": "已实现", "stage": "xUnit 与 HttpTest", "note": "覆盖宿主、应用服务、仓储及专题回归。环境依赖用例须以对应环境的实际结果为准。", "source": "guide/regression-index.md", "upstream": [], "code": "Radish.Api.Tests/Radish.Api.Tests.csproj", "references": ["api", "auth-host", "migrate", "gateway", "service", "repo", "model"]},
+  {"id": "ci", "parent": "delivery", "title": "验证基线与 CI", "status": "已实现", "stage": "本地 / 候选", "note": "合并由六个质量组件聚合把关，覆盖仓库卫生、前端 lint、快速基线、后端、身份与原生产物。npm / NuGet 独立审计按需手动执行。", "source": "guide/validation-baseline.md", "upstream": ["tests"], "code": ".github/workflows"},
+  {"id": "images", "parent": "delivery", "title": "镜像与部署编排", "status": "已实现", "stage": "五个业务镜像 / Compose", "note": "DbMigrate、API、Auth、Gateway 与 Frontend 分镜像交付，结合数据库和缓存部署，可单独执行回滚。", "source": "deployment/guide.md", "upstream": ["migrate", "gateway", "web-client", "console"], "code": "Deploy/docker-compose.yaml"},
+  {"id": "release", "parent": "delivery", "title": "最近正式发布", "status": "已发布", "stage": "v26.8.1-release · 2026-08-15", "note": "正式 tag 与五镜像已发布，生产部署和长期运维由所有者独立负责。", "source": "planning/current.md", "upstream": ["images", "ci", "release-policy"]},
+  {"id": "candidate", "parent": "delivery", "title": "当前源码候选", "status": "待发布", "stage": "26.8.2", "note": "当前为源码候选，本版本的 test tag、GitHub Release、发布镜像与部署尚待实际执行。", "source": "planning/current.md", "upstream": ["ci", "release-policy"], "code": "version.json"},
+  {"id": "proposals", "parent": "platform", "title": "平台扩展与改进候选", "status": "待评审", "stage": "建议与后置范围", "note": "平台插件与工程改进各有评审入口，软删除查询建议优先在数据分支跟进。", "source": "planning/engineering-improvement-candidates.md", "upstream": []},
+  {"id": "plugins", "parent": "proposals", "title": "插件系统", "status": "待评审", "stage": "六项提案", "note": "先确定一个真实的受信扩展点，再评审契约、启停和版本兼容。", "source": "planning/community-platform-next-proposals.md#plugins", "upstream": []},
+  {"id": "quality", "parent": "proposals", "title": "工程改进候选", "status": "待评审", "stage": "六项工程建议", "note": "涵盖类型检查、Outbox 租约、Console 安全边界、Web 加载、Flutter CI 与维护热点，按批选择。", "source": "planning/engineering-improvement-candidates.md", "upstream": ["ci", "outbox"]},
+  {"id": "production", "parent": "delivery", "title": "主动生产使用证据采集", "status": "已后置", "stage": "生产采集冻结", "note": "运维由所有者独立执行。主动使用证据采集留待计划内功能完成并取得确认。实际故障沿维护线处理。", "source": "planning/current.md", "upstream": []},
+  {"id": "frontend-host", "parent": "hosts", "title": "Frontend · 静态资源宿主", "status": "已实现", "stage": "Node · Client / Console", "note": "同一镜像提供两个 SPA 的构建产物和探活入口。Gateway 按路径代理到对应资源，开发模式使用各自的 Vite 服务。", "source": "architecture/framework.md", "upstream": [], "code": "Frontend/scripts/serve-static.mjs"},
+  {"id": "edge", "parent": "hosts", "title": "部署入口与 TLS", "status": "已实现", "stage": "反向代理 → Gateway", "note": "部署侧由外层反向代理终止 HTTPS，再转交 Gateway 分发到业务和身份宿主。本地容器可由 Gateway 使用开发证书。", "source": "deployment/guide.md", "upstream": ["gateway"], "code": "Deploy/nginx.prod.conf"},
+  {"id": "postgres", "parent": "data", "title": "PostgreSQL", "status": "阶段已验", "stage": "部署 provider · PG16 / PG17", "note": "PG16 与 PG17 已按隔离候选验证数据库回归和正式包 worker。目标实例的迁移、备份及恢复另按部署批次复核。", "source": "features/postgres-regression-execution-plan.md", "upstream": []},
+  {"id": "sqlite", "parent": "data", "title": "SQLite", "status": "阶段已验", "stage": "默认本地 provider", "note": "开发默认使用 SQLite。原生库及托管候选的目标平台已按专项验证，连接文件由各逻辑库独立配置。", "source": "features/sqlite-native-unification-plan.md", "upstream": ["sqlite-native"]},
+  {"id": "release-policy", "parent": "delivery", "title": "版本、tag 与镜像轨道", "status": "已实现", "stage": "version.json · 日历版本", "note": "项目版本由根版本文件统一决定。测试和正式 tag 对应不同发行轨道，部署结果单独记录。", "source": "guide/version-governance.md", "upstream": [], "code": "version.json"}
+]
+</script>
+<script>
+'use strict';
+
+const nodes = JSON.parse(document.getElementById('map-data').textContent);
+const states = {
+  '已发布': ['#286345', '正式产品或具名版本已发布。'],
+  '阶段已验': ['#29765c', '所列平台、批次或功能已验收。'],
+  '候选已验': ['#427391', '已在所列隔离环境通过候选验收。'],
+  '已实现': ['#397888', '代码和契约已有对应实现。'],
+  '分期交付': ['#797432', '已有可用基线，仍有后续范围。'],
+  '待发布': ['#946538', '已有源码候选，尚待发行。'],
+  '待评审': ['#89628b', '建议范围或方案等待决策。'],
+  '已暂停': ['#aa663a', '已确认方向暂停推进。'],
+  '已后置': ['#79695c', '等待后续维护、发行或重排。'],
+  '兼容维护': ['#667489', '只维护历史兼容范围。'],
+  '已弃用': ['#727674', '已退出正式开发和验收。'],
+  '仅骨架': ['#7d7771', '工程存在，当前只有占位实现。']
+};
+const byId = new Map(nodes.map(node => [node.id, node]));
+const children = new Map(nodes.map(node => [node.id, []]));
+const consumers = new Map(nodes.map(node => [node.id, []]));
+const referencedBy = new Map(nodes.map(node => [node.id, []]));
+for (const node of nodes) {
+  if (node.parent) children.get(node.parent).push(node.id);
+  for (const id of node.upstream) consumers.get(id).push(node.id);
+  for (const id of node.references || []) referencedBy.get(id).push(node.id);
+}
+
+const get = id => document.getElementById(id);
+const root = nodes.find(node => !node.parent);
+const initial = [root.id, ...children.get(root.id)];
+const diagram = get('diagram');
+const viewport = get('viewport');
+const detail = get('detail');
+const search = get('search');
+const status = get('status');
+let opened = new Set(initial);
+let selected = root.id;
+const compact = window.matchMedia('(max-width:720px)');
+let zoom = 1;
+
+function element(tag, className, text) {
+  const item = document.createElement(tag);
+  if (className) item.className = className;
+  if (text !== undefined) item.textContent = text;
+  return item;
+}
+
+for (const [name, [, explanation]] of Object.entries(states)) {
+  status.add(new Option(name, name));
+  const entry = element('p');
+  entry.append(element('b', '', name), '　', explanation);
+  get('legend').append(entry);
+}
+
+function button(label, className, action) {
+  const item = element('button', className, label);
+  item.type = 'button';
+  item.addEventListener('click', action);
+  return item;
+}
+
+function lineage(id) {
+  const path = [];
+  for (let node = byId.get(id); node; node = byId.get(node.parent)) path.unshift(node.id);
+  return path;
+}
+
+function badge(node) {
+  const label = element('span', 'state');
+  const dot = element('span', 'dot');
+  dot.style.setProperty('--tone', states[node.status][0]);
+  label.append(dot, node.status);
+  return label;
+}
+
+function section(title) {
+  const area = element('section', 'section');
+  area.append(element('h3', '', title));
+  detail.append(area);
+  return area;
+}
+
+function relations(title, ids) {
+  if (!ids.length) return;
+  const list = element('div', 'chips');
+  for (const id of ids) list.append(button(byId.get(id).title, 'chip', () => jump(id)));
+  section(title).append(list);
+}
+
+function sourceLink(area, label, href) {
+  const link = element('a', 'doclink', label + ' ↗');
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  area.append(link);
+}
+
+function showDetails(node) {
+  const path = lineage(node.id).slice(0, -1).map(id => byId.get(id).title).join(' / ');
+  detail.replaceChildren(element('div', 'kicker', '节点详情'), element('div', 'path', path || '项目总览'));
+  const heading = element('h2', '', node.title);
+  heading.tabIndex = -1;
+  const meta = element('div', 'meta');
+  meta.append(badge(node), element('span', '', node.stage));
+  detail.append(heading, meta, element('p', '', node.note));
+  if (node.highlights) relations('当前进度入口', node.highlights);
+  relations('下一级模块', children.get(node.id));
+  relations('上游 · 主要输入或前提', node.upstream);
+  relations('下游 · 使用此节点', consumers.get(node.id));
+  relations('工程直接引用', node.references || []);
+  relations('引用此工程', referencedBy.get(node.id));
+  const sources = section('状态与范围依据');
+  sourceLink(sources, node.source, '../' + node.source);
+  if (node.code) sourceLink(sources, node.code, '../../' + node.code);
+  if (compact.matches) {
+    const back = button('返回图中位置 ↑', 'chip', () => {
+      viewport.scrollIntoView({block:'center'});
+      reveal(node.id, true);
+    });
+    detail.append(back);
+  }
+  detail.scrollTop = 0;
+}
+
+function reveal(id, focusCard) {
+  const card = get('card-' + id);
+  if (!card) return;
+  const bounds = card.getBoundingClientRect();
+  const frame = viewport.getBoundingClientRect();
+  if (bounds.left < frame.left || bounds.right > frame.right) viewport.scrollLeft += bounds.left - frame.left - 16;
+  if (bounds.top < frame.top || bounds.bottom > frame.bottom) viewport.scrollTop += bounds.top - frame.top - (frame.height - bounds.height) / 2;
+  if (focusCard) card.querySelector('.pick').focus({preventScroll:true});
+}
+
+function remember(id) {
+  const fragment = '#node-' + id;
+  if (location.hash !== fragment) history.replaceState(null, '', fragment);
+}
+
+function activate(id) {
+  const previous = diagram.querySelector('[data-active="true"]');
+  if (previous) {
+    previous.dataset.active = 'false';
+    previous.querySelector('.pick').setAttribute('aria-pressed', 'false');
+  }
+  selected = id;
+  const card = get('card-' + id);
+  card.dataset.active = 'true';
+  card.querySelector('.pick').setAttribute('aria-pressed', 'true');
+  showDetails(byId.get(id));
+  remember(id);
+  if (compact.matches) {
+    detail.scrollIntoView({block:'start'});
+    detail.querySelector('h2').focus({preventScroll:true});
+  }
+}
+
+function jump(id) {
+  if (!byId.has(id)) return;
+  search.value = status.value = '';
+  for (const ancestor of lineage(id).slice(0, -1)) opened.add(ancestor);
+  selected = id;
+  draw();
+  reveal(id, true);
+  remember(id);
+  if (compact.matches) viewport.scrollIntoView({block:'center'});
+}
+
+function renderBranch(id, depth, visible, matches) {
+  const node = byId.get(id);
+  const group = element('div', 'group');
+  const card = element('div', 'node');
+  card.id = 'card-' + id;
+  card.dataset.depth = depth;
+  card.dataset.active = String(id === selected);
+  if (visible) card.dataset.match = String(matches.has(id));
+  const pick = button('', 'pick', () => activate(id));
+  pick.setAttribute('aria-label', [node.title, node.status, node.stage].join(' · '));
+  pick.setAttribute('aria-pressed', String(id === selected));
+  pick.append(element('strong', '', node.title), badge(node), element('span', 'stage', node.stage));
+  card.append(pick);
+  group.append(card);
+
+  const kids = children.get(id).filter(child => !visible || visible.has(child));
+  const expanded = Boolean(visible) || opened.has(id);
+  if (kids.length && !visible) {
+    const fold = button(expanded ? '−' : '+', 'fold', () => {
+      if (expanded) opened.delete(id);
+      else opened.add(id);
+      selected = id;
+      draw();
+      remember(id);
+      reveal(id, false);
+      get('card-' + id).querySelector('.fold').focus({preventScroll:true});
+    });
+    fold.setAttribute('aria-label', (expanded ? '收起' : '展开') + node.title);
+    fold.setAttribute('aria-expanded', String(expanded));
+    card.append(fold);
+  }
+  if (kids.length && expanded) {
+    const list = element('div', 'children');
+    for (const child of kids) {
+      const branch = element('div', 'branch');
+      branch.append(renderBranch(child, depth + 1, visible, matches));
+      list.append(branch);
+    }
+    group.append(list);
+  }
+  return group;
+}
+
+function draw() {
+  const query = search.value.trim().toLocaleLowerCase();
+  const filtering = Boolean(query || status.value);
+  const hits = nodes.filter(node => {
+    const fields = [node.title, node.status, node.stage, node.note, node.id, node.code, node.source];
+    return (!status.value || node.status === status.value) &&
+      (!query || fields.join(' ').toLocaleLowerCase().includes(query));
+  });
+  get('expand').disabled = filtering;
+  if (!hits.length) {
+    diagram.replaceChildren(element('p', 'empty', '没有匹配的模块。请更换关键词或状态。'));
+    get('count').textContent = '0 项匹配';
+    detail.replaceChildren(element('p', '', '清除筛选可返回模块树。'));
+    return;
+  }
+  const matches = new Set(hits.map(node => node.id));
+  const visible = filtering ? new Set(hits.flatMap(node => lineage(node.id))) : null;
+  if (filtering && !matches.has(selected)) selected = hits[0].id;
+  if (!filtering && lineage(selected).slice(0, -1).some(id => !opened.has(id))) selected = root.id;
+  diagram.replaceChildren(renderBranch(root.id, 0, visible, matches));
+  get('count').textContent = filtering ? hits.length + ' 项匹配 · 含归属路径' :
+    diagram.querySelectorAll('.node').length + ' / ' + nodes.length + ' 个节点';
+  showDetails(byId.get(selected));
+}
+
+function setZoom(value) {
+  zoom = Math.max(0.5, Math.min(1.5, Math.round(value * 10) / 10));
+  diagram.style.zoom = zoom;
+  get('scale').textContent = Math.round(zoom * 100) + '%';
+  get('minus').disabled = zoom === 0.5;
+  get('plus').disabled = zoom === 1.5;
+}
+
+function filterChanged() {
+  draw();
+  reveal(selected, false);
+}
+
+search.addEventListener('input', filterChanged);
+status.addEventListener('change', filterChanged);
+get('reset').addEventListener('click', () => {
+  opened = new Set(initial);
+  selected = root.id;
+  search.value = status.value = '';
+  setZoom(1);
+  draw();
+  remember(root.id);
+  viewport.scrollTo(0, 0);
+});
+get('expand').addEventListener('click', () => {
+  opened = new Set(children.keys());
+  draw();
+  reveal(selected, false);
+});
+get('minus').addEventListener('click', () => setZoom(zoom - 0.1));
+get('plus').addEventListener('click', () => setZoom(zoom + 0.1));
+compact.addEventListener('change', () => {
+  if (diagram.querySelector('.node')) showDetails(byId.get(selected));
+});
+setZoom(zoom);
+draw();
+function openFragment() {
+  if (location.hash.startsWith('#node-')) jump(location.hash.slice(6));
+}
+window.addEventListener('hashchange', openFragment);
+openFragment();
+</script>
+</body>
+</html>

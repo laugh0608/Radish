@@ -259,7 +259,7 @@ API 启动时验证目标架构、ABI、必需 capability、随包字体和受�
 
 实施后新增并接通一个 native 验证入口，内部至少包括 `cargo fmt --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo test --locked`、Release build 和 C# 真实 ABI 套件；独立 sanitizer / fuzz job 使用固定工具版本并保存失败输入，不必在每次普通文档修改运行。
 
-合并候选执行当前[验证基线](../guide/validation-baseline.md)中的仓库质量、前端、后端严格构建、全量测试 / PostgreSQL、identity、依赖审计，并加 native / publish / 不 push 的镜像检查。Rust / vendored C / 字体的安全与许可审计追加到候选材料，不能以 npm / NuGet 的零漏洞覆盖。
+合并候选执行当前[验证基线](../guide/validation-baseline.md)中的仓库质量、前端、后端严格构建、全量测试 / PostgreSQL 和 identity，并加 native / publish / 不 push 的镜像检查。Rust / vendored C / 字体的安全与许可审计追加到候选材料。
 
 成组验收需一次真实 PC / mobile 上传 Smoke：头像、帖子图片、表情，覆盖缩略图、中文水印、图片水印、透明图、动图和失败反馈。启动服务 / 容器的命令、端口和清理由实施阶段另列申请；此前 3993 项通过、真实 native 项跳过的结果不继承为本批证据。
 

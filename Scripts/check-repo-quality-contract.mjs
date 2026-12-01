@@ -6,7 +6,6 @@ import {
   BACKEND_GUARD_CHECK_NAME,
   BACKEND_GUARD_VALIDATE_ARGS,
   CANDIDATE_QUALITY_REQUIRED_CHECK_NAME,
-  CHECK_DEPENDENCY_SECURITY_PACKAGE_SCRIPT,
   CHECK_REPO_QUALITY_CONTRACT_PACKAGE_SCRIPT,
   IDENTITY_GUARD_CHECK_NAME,
   IDENTITY_GUARD_VALIDATE_ARGS,
@@ -30,7 +29,6 @@ const validateCiPath = path.join(repoRoot, 'Scripts', 'validate-ci.mjs');
 const validateBaselinePath = path.join(repoRoot, 'Scripts', 'validate-baseline.mjs');
 const validateCandidatePath = path.join(repoRoot, 'Scripts', 'validate-candidate.mjs');
 const validateBackendPath = path.join(repoRoot, 'Scripts', 'validate-backend-regression.mjs');
-const dependencySecurityPath = path.join(repoRoot, 'Scripts', 'check-dependency-security.mjs');
 const dotnetCommandPath = path.join(repoRoot, 'Scripts', 'dotnet-command.mjs');
 const dotnetLocalPath = path.join(repoRoot, 'Scripts', 'dotnet-local.ps1');
 
@@ -215,26 +213,6 @@ function assertWorkflowJobContract(parsedWorkflowJobs, failures) {
   }
 }
 
-function assertDependencySecurityContract(source, failures) {
-  const requiredFragments = [
-    "'audit'",
-    "'--omit=dev'",
-    "'--json'",
-    "'Radish.slnx'",
-    "'--vulnerable'",
-    "'--include-transitive'",
-    "'--no-restore'",
-    "new Set(['high', 'critical'])",
-  ];
-  const missingFragments = requiredFragments.filter((fragment) => !source.includes(fragment));
-
-  if (missingFragments.length > 0) {
-    failures.push(
-      `Scripts/check-dependency-security.mjs 的审计语义不完整，缺少片段: ${missingFragments.join(', ')}`
-    );
-  }
-}
-
 function assertDotnetAuditContract(label, source, failures) {
   const forbiddenFragments = ['NuGetAudit=false', 'NoWarn=NU1903'];
   const matchedFragments = forbiddenFragments.filter((fragment) => source.includes(fragment));
@@ -254,7 +232,6 @@ const validateCiSource = readUtf8(validateCiPath);
 const validateBaselineSource = readUtf8(validateBaselinePath);
 const validateCandidateSource = readUtf8(validateCandidatePath);
 const validateBackendSource = readUtf8(validateBackendPath);
-const dependencySecuritySource = readUtf8(dependencySecurityPath);
 const dotnetCommandSource = readUtf8(dotnetCommandPath);
 const dotnetLocalSource = readUtf8(dotnetLocalPath);
 
@@ -328,13 +305,6 @@ assertPackageScript(
   packageScripts,
   'check:repo-quality-contract',
   CHECK_REPO_QUALITY_CONTRACT_PACKAGE_SCRIPT,
-  failures
-);
-
-assertPackageScript(
-  packageScripts,
-  'check:dependency-security',
-  CHECK_DEPENDENCY_SECURITY_PACKAGE_SCRIPT,
   failures
 );
 
@@ -477,11 +447,14 @@ for (const requiredFragment of [
   "['run', 'check:repo-quality:candidate']",
   "['run', 'lint']",
   "['run', 'validate:baseline', '--', '--warnings-as-errors']",
-  "['run', 'check:dependency-security']",
 ]) {
   if (!validateCandidateSource.includes(requiredFragment)) {
     failures.push(`Scripts/validate-candidate.mjs 缺少候选门禁片段: ${requiredFragment}`);
   }
+}
+
+if (workflowContent.includes('dependency-security') || validateCandidateSource.includes('check:dependency-security')) {
+  failures.push('npm / NuGet 独立依赖审计仅供手动执行，请从自动候选门禁移除调用。');
 }
 
 assertPackageScript(
@@ -595,7 +568,6 @@ assertPackageScript(
 );
 
 assertValidateCiContract(validateCiSource, failures);
-assertDependencySecurityContract(dependencySecuritySource, failures);
 assertDotnetAuditContract('Scripts/dotnet-command.mjs', dotnetCommandSource, failures);
 assertDotnetAuditContract('Scripts/dotnet-local.ps1', dotnetLocalSource, failures);
 

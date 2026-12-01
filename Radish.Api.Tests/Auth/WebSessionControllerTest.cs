@@ -5,10 +5,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Radish.Auth.Controllers;
+using Radish.Auth.OpenIddict;
 using Radish.Auth.WebSessions;
 using Radish.Common.HttpContextTool;
 using Radish.Gateway;
@@ -19,20 +21,29 @@ namespace Radish.Api.Tests.Auth;
 
 public sealed class WebSessionControllerTest
 {
-    [Fact]
-    public async Task CallbackSetsOpaqueHostCookieAndReturnsOnlyTheLocalRedirect()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CallbackClearsOnlyItsOwnBindingAndReturnsTheLocalRedirect(bool startedBeforeUpgrade)
     {
         var fixture = new Fixture();
         var request = fixture.Controller.Request;
-        request.Headers.Cookie = $"{WebSessionCookieNames.Login}={fixture.Cookie}";
+        var state = WebSessionSecrets.NewSecret();
+        var other = WebSessionCookieNames.LoginPrefix + WebSessionSecrets.Digest(WebSessionSecrets.NewSecret());
+        var name = startedBeforeUpgrade ? WebSessionCookieNames.Login : WebSessionCookieNames.LoginPrefix + WebSessionSecrets.Digest(state);
+        var cookiesIn = $"{other}={WebSessionSecrets.NewSecret()}; {name}={fixture.Cookie}";
+        if (!startedBeforeUpgrade) cookiesIn += $"; {WebSessionCookieNames.Login}={WebSessionSecrets.NewSecret()}";
+        request.Headers.Cookie = cookiesIn;
         var newCookie = WebSessionSecrets.NewSecret();
         var expiry = new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero);
-        fixture.Login.Setup(login => login.CompleteAsync("state", fixture.Cookie, "code", CancellationToken.None))
+        fixture.Login.Setup(login => login.CompleteAsync(state, fixture.Cookie, "code", CancellationToken.None))
             .ReturnsAsync(new WebLoginResult(WebTokenBackchannelStatus.Success, newCookie, expiry, "/forum"));
 
-        var result = Assert.IsType<LocalRedirectResult>(await fixture.Controller.Callback("state", "code", CancellationToken.None));
+        var result = Assert.IsType<LocalRedirectResult>(await fixture.Controller.Callback(state, "code", CancellationToken.None));
         Assert.Equal("/forum", result.Url);
         var cookies = fixture.Controller.Response.Headers.SetCookie;
+        Assert.Equal(2, cookies.Count);
+        Assert.Contains(cookies, value => value?.StartsWith(name + "=;", StringComparison.Ordinal) == true);
         var session = Assert.Single(cookies, value => value?.StartsWith(WebSessionCookieNames.Session + "=", StringComparison.Ordinal) == true)!;
         Assert.StartsWith(WebSessionCookieNames.Session + "=" + newCookie, session, StringComparison.Ordinal);
         Assert.Contains("secure", session, StringComparison.OrdinalIgnoreCase);
@@ -53,8 +64,16 @@ public sealed class WebSessionControllerTest
         var fixture = new Fixture();
         fixture.CarrySession(origin, validProof ? WebSessionSecrets.Proof(fixture.Cookie) : WebSessionSecrets.NewSecret());
 
-        var result = Assert.IsType<StatusCodeResult>(await fixture.Controller.Token(CancellationToken.None));
-        Assert.Equal(StatusCodes.Status403Forbidden, result.StatusCode);
+        var ct = TestContext.Current.CancellationToken;
+        var results = new[]
+        {
+            await fixture.Controller.Token(ct),
+            await fixture.Controller.Activity(ct),
+            await fixture.Controller.Logout(ct)
+        };
+        Assert.All(results, result =>
+            Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsType<StatusCodeResult>(result).StatusCode));
+        Assert.False(fixture.Controller.Response.Headers.ContainsKey("Set-Cookie"));
         fixture.Access.VerifyNoOtherCalls();
     }
 
@@ -70,6 +89,24 @@ public sealed class WebSessionControllerTest
         Assert.Equal(StatusCodes.Status503ServiceUnavailable, response.StatusCode);
         Assert.Equal(0, fixture.Controller.Response.Headers.SetCookie.Count);
         Assert.Equal("2", fixture.Controller.Response.Headers.RetryAfter.ToString());
+    }
+
+    [Fact]
+    public async Task LogoutEmitsTheExactRegisteredReturnAddress()
+    {
+        var fixture = new Fixture();
+        fixture.CarrySession("https://radish.test:35443", WebSessionSecrets.Proof(fixture.Cookie));
+        fixture.Access.Setup(service => service.LogoutAsync(fixture.Cookie, CancellationToken.None))
+            .ReturnsAsync(WebSessionResultStatus.Success);
+
+        var result = Assert.IsType<OkObjectResult>(await fixture.Controller.Logout(CancellationToken.None));
+        var target = new Uri(Assert.IsType<WebSessionLogoutVo>(result.Value).VoEndSessionUrl);
+        var query = QueryHelpers.ParseQuery(target.Query);
+        var registration = WebAuthClient.CreateRegistration(fixture.Configuration)!;
+        var registered = Assert.Single(registration.PostLogoutRedirectUris).OriginalString;
+        Assert.Equal("/connect/endsession", target.AbsolutePath);
+        Assert.Equal(WebAuthClient.ClientId, Assert.Single(query["client_id"]));
+        Assert.Equal(registered, Assert.Single(query["post_logout_redirect_uri"]));
     }
 
     [Fact]
@@ -97,15 +134,24 @@ public sealed class WebSessionControllerTest
     }
 
     [Theory]
-    [InlineData(true, "/connect/authorize", "__Host-Radish-Web-Login=login; .Radish.Auth.Session=legacy")]
-    [InlineData(true, "/Account/Login", "__Host-Radish-Web-Login=login; .Radish.Auth.Session=legacy")]
-    [InlineData(true, "/connect/token", ".Radish.Auth.Session=legacy")]
-    [InlineData(false, "/connect/authorize", ".Radish.Auth.Session=legacy")]
-    [InlineData(false, "/console/", ".Radish.Auth.Session=legacy")]
-    public void ProxyKeepsSessionCookieFromOtherUpstreams(bool toAuth, string path, string expected)
+    [InlineData(true, "/connect/authorize", false, true)]
+    [InlineData(true, "/Account/Login", false, true)]
+    [InlineData(true, "/web/session/callback", true, true)]
+    [InlineData(true, "/web/session/status", true, false)]
+    [InlineData(false, "/web/session/callback", false, false)]
+    [InlineData(true, "/connect/token", false, false)]
+    [InlineData(false, "/connect/authorize", false, false)]
+    [InlineData(false, "/console/", false, false)]
+    public void ProxyForwardsOnlyCookiesForTheDestination(bool toAuth, string path, bool allowSession, bool allowLogin)
     {
-        const string sent = "__Host-Radish-Web-Session=web; __Host-Radish-Web-Login=login; .Radish.Auth.Session=legacy";
-        Assert.Equal(expected, WebSessionProxy.FilterCookies([sent], toAuth, new PathString(path)));
+        const string session = "__Host-Radish-Web-Session=web";
+        const string bindings = "__Host-Radish-Web-Login=login; __Host-Radish-Web-Login.A=a; __Host-Radish-Web-Login.B=b";
+        const string unrelated = ".Radish.Auth.Session=legacy";
+        var expected = new List<string>();
+        if (allowSession) expected.Add(session);
+        if (allowLogin) expected.Add(bindings);
+        expected.Add(unrelated);
+        Assert.Equal(string.Join("; ", expected), WebSessionProxy.FilterCookies([session, bindings, unrelated], toAuth, new PathString(path)));
     }
 
     [Fact]
@@ -127,18 +173,20 @@ public sealed class WebSessionControllerTest
         public readonly Mock<IWebSessionAccessService> Access = new(MockBehavior.Strict);
         public readonly string Cookie = WebSessionSecrets.NewSecret();
         public WebSessionController Controller { get; }
+        public IConfiguration Configuration { get; }
 
         public Fixture(bool enabled = true)
         {
-            var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            Configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["OpenIddict:WebSession:Enabled"] = enabled.ToString(),
+                ["OpenIddict:WebSession:ClientSecret"] = "test-only-confidential-client-secret",
                 ["OpenIddict:Server:Issuer"] = "https://radish.test:35443/"
             }).Build();
             var context = new DefaultHttpContext();
             context.Request.Scheme = "https";
             context.Request.Host = new HostString("radish.test", 35443);
-            Controller = new(Login.Object, Access.Object, config) { ControllerContext = new() { HttpContext = context } };
+            Controller = new(Login.Object, Access.Object, Configuration) { ControllerContext = new() { HttpContext = context } };
             var url = new Mock<IUrlHelper>();
             url.Setup(helper => helper.IsLocalUrl("/forum")).Returns(true);
             Controller.Url = url.Object;

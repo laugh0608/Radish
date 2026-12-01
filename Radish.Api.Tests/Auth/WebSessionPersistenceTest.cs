@@ -5,21 +5,51 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Moq;
 using OpenIddict.Abstractions;
+using Radish.Auth.Controllers;
 using Radish.Auth.OpenIddict;
 using Radish.Auth.WebSessions;
+using Radish.Common.HttpContextTool;
 using Xunit;
 
 namespace Radish.Api.Tests.Auth;
 
-public sealed class WebSessionPersistenceTest
+public sealed partial class WebSessionPersistenceTest
 {
     private const string InitialRefresh = "initial-test-refresh";
+
+    [Fact]
+    public async Task ParallelLoginFlowsUseIndependentBrowserBindings()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        await using var fixture = await Fixture.CreateAsync(cancellation);
+        var messages = await fixture.Login.StartAsync("/messages?channelId=92900", cancellation);
+        var profile = await fixture.Login.StartAsync("/me", cancellation);
+        var messagesState = Assert.Single(QueryHelpers.ParseQuery(messages.AuthorizeUri.Query)["state"])!;
+        var profileState = Assert.Single(QueryHelpers.ParseQuery(profile.AuthorizeUri.Query)["state"])!;
+        Assert.NotEqual(messages.CookieName, profile.CookieName);
+        var request = new DefaultHttpContext().Request;
+        request.Headers.Cookie = $"{messages.CookieName}={messages.BrowserSecret}; {profile.CookieName}={profile.BrowserSecret}";
+
+        var first = WebSessionLoginCookie.Read(request.Cookies, messagesState, out _);
+        var second = WebSessionLoginCookie.Read(request.Cookies, profileState, out _);
+        Assert.False(await fixture.Login.CompleteInteractiveAsync(messagesState, second, "10001", "0", cancellation));
+        Assert.True(await fixture.Login.CompleteInteractiveAsync(profileState, second, "10001", "0", cancellation));
+        Assert.True(await fixture.Login.CompleteInteractiveAsync(messagesState, first, "10001", "0", cancellation));
+        Assert.Null(await fixture.Login.FindAuthenticatedSessionAsync(profileState, second, "10001", "1", cancellation));
+        var firstId = await fixture.Login.FindAuthenticatedSessionAsync(messagesState, first, "10001", "0", cancellation);
+        var secondId = await fixture.Login.FindAuthenticatedSessionAsync(profileState, second, "10001", "0", cancellation);
+        Assert.NotNull(firstId);
+        Assert.NotNull(secondId);
+        Assert.NotEqual(firstId, secondId);
+    }
 
     [Fact]
     public async Task LoginRequiresFreshBoundBrowserAndConsumesTheAuthorizationCallbackOnce()
@@ -60,8 +90,14 @@ public sealed class WebSessionPersistenceTest
         Assert.NotNull(saved.ProtectedTokens);
         Assert.DoesNotContain(InitialRefresh, saved.ProtectedTokens, StringComparison.Ordinal);
         Assert.Equal(InitialRefresh, fixture.Protection.ReadTokens<WebSessionTokens>(id.Value, saved.ProtectedTokens).RefreshToken);
-        Assert.Equal(WebTokenBackchannelStatus.Rejected,
-            (await fixture.Login.CompleteAsync(state, start.BrowserSecret, "auth-code", cancellation)).Status);
+        var controller = fixture.CreateController(result.Cookie);
+        controller.Request.Headers.Cookie = $"{start.CookieName}={start.BrowserSecret}";
+        Assert.IsType<BadRequestResult>(await controller.Callback(state, "auth-code", cancellation));
+        Assert.False(controller.Response.Headers.ContainsKey("Set-Cookie"));
+        var afterDuplicate = await fixture.Repository.FindAsync(id.Value, cancellation);
+        Assert.NotNull(afterDuplicate);
+        Assert.Equal(saved.Version, afterDuplicate.Version);
+        Assert.Equal(saved.CookieDigest, afterDuplicate.CookieDigest);
         fixture.Backchannel.Verify(client => client.ExchangeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
             It.IsAny<WebAuthSession>(), It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -211,17 +247,22 @@ public sealed class WebSessionPersistenceTest
             It.IsAny<WebAuthSession>(), CancellationToken.None), Times.Once);
     }
 
-    [Fact]
-    public async Task FailedRotationWriteKeepsOldCredentialsAndLetsTheNextOwnerRecover()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NextOwnerResolvesAnInterruptedRotationAfterLeaseExpiry(bool issuerAcceptsRefresh)
     {
         var cancellation = TestContext.Current.CancellationToken;
         await using var fixture = await Fixture.CreateAsync(cancellation);
         var browser = await fixture.CreateSessionAsync(cancellation);
+        var original = Assert.IsType<WebAuthSession>(await fixture.Repository.FindAsync(browser.Id, cancellation));
         fixture.Clock.Now = fixture.Clock.Now.AddMinutes(10);
         fixture.Backchannel.SetupSequence(client => client.RefreshAsync(InitialRefresh, It.IsAny<Guid>(),
                 It.IsAny<WebAuthSession>(), CancellationToken.None))
             .ReturnsAsync(fixture.Success("not-persisted", "not-persisted-refresh"))
-            .ReturnsAsync(fixture.Success("recovered-access", "recovered-refresh"));
+            .ReturnsAsync(issuerAcceptsRefresh
+                ? fixture.Success("recovered-access", "recovered-refresh")
+                : new WebTokenBackchannelResult(WebTokenBackchannelStatus.Rejected));
         var digest = WebSessionSecrets.Digest(browser.Cookie);
         var failingStore = new Mock<IWebSessionStore>(MockBehavior.Strict);
         failingStore.Setup(store => store.FindByCookieAsync(digest, cancellation))
@@ -238,9 +279,38 @@ public sealed class WebSessionPersistenceTest
 
         Assert.Equal(WebSessionResultStatus.Retry, interrupted.Status);
         Assert.Null(interrupted.AccessToken);
-        Assert.Equal(WebSessionResultStatus.Retry, (await fixture.Access.GetTokenAsync(browser.Cookie, cancellation)).Status);
+        var nextOwner = fixture.CreateAccess();
+        var waiting = await nextOwner.GetTokenAsync(browser.Cookie, cancellation);
+        Assert.Equal(WebSessionResultStatus.Retry, waiting.Status);
+        Assert.Null(waiting.AccessToken);
+        var pending = Assert.IsType<WebAuthSession>(await fixture.Repository.FindAsync(browser.Id, cancellation));
+        Assert.Equal(original.ProtectedTokens, pending.ProtectedTokens);
+        Assert.NotNull(pending.RefreshLeaseId);
+        fixture.Backchannel.Verify(client => client.RefreshAsync(InitialRefresh, It.IsAny<Guid>(),
+            It.IsAny<WebAuthSession>(), CancellationToken.None), Times.Once);
+
         fixture.Clock.Now = fixture.Clock.Now.AddSeconds(20);
-        Assert.Equal("recovered-access", (await fixture.Access.GetTokenAsync(browser.Cookie, cancellation)).AccessToken);
+        var result = await nextOwner.GetTokenAsync(browser.Cookie, cancellation);
+        var final = Assert.IsType<WebAuthSession>(await fixture.Repository.FindAsync(browser.Id, cancellation));
+        Assert.Equal(original.AuthorizationId, final.AuthorizationId);
+        Assert.Null(final.RefreshLeaseId);
+        fixture.Backchannel.Verify(client => client.RefreshAsync(InitialRefresh, It.IsAny<Guid>(),
+            It.IsAny<WebAuthSession>(), CancellationToken.None), Times.Exactly(2));
+        if (issuerAcceptsRefresh)
+        {
+            Assert.Equal(WebSessionResultStatus.Success, result.Status);
+            Assert.Equal("recovered-access", result.AccessToken);
+            Assert.Equal("recovered-refresh", fixture.Protection.ReadTokens<WebSessionTokens>(browser.Id, final.ProtectedTokens!).RefreshToken);
+            Assert.Null(final.RevokedAtUtc);
+        }
+        else
+        {
+            Assert.Equal(WebSessionResultStatus.SignedOut, result.Status);
+            Assert.Null(result.AccessToken);
+            Assert.Null(final.ProtectedTokens);
+            Assert.NotNull(final.RevokedAtUtc);
+            fixture.Authorizations.Verify(manager => manager.TryRevokeAsync(fixture.Authorization, CancellationToken.None), Times.Once);
+        }
     }
 
     private sealed class Fixture : IAsyncDisposable
@@ -260,7 +330,10 @@ public sealed class WebSessionPersistenceTest
             Store = new(_db);
             Repository = new(_db);
             Sessions = new(Repository, Clock);
-            Login = new(Store, Repository, Backchannel.Object, Protection, _configuration, Clock);
+            var users = new Mock<Radish.IService.IUserService>();
+            users.Setup(s => s.QueryExistsAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Radish.Model.User, bool>>>()))
+                .ReturnsAsync(true);
+            Login = new(Store, Repository, Backchannel.Object, Protection, _configuration, Clock, users.Object);
             Authorizations.Setup(manager => manager.FindByIdAsync("auth-web", It.IsAny<CancellationToken>())).ReturnsAsync(Authorization);
             Authorizations.Setup(manager => manager.TryRevokeAsync(Authorization, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         }
@@ -295,6 +368,18 @@ public sealed class WebSessionPersistenceTest
 
         public WebSessionAccessService CreateAccess(WebSessionProtection? protection = null, IWebSessionStore? store = null) =>
             new(store ?? Store, Sessions, Backchannel.Object, protection ?? Protection, Authorizations.Object, _configuration, Clock);
+
+        public WebSessionController CreateController(string cookie)
+        {
+            var http = new DefaultHttpContext();
+            var issuer = WebAuthClient.GetIssuer(_configuration);
+            http.Request.Scheme = issuer.Scheme;
+            http.Request.Host = new HostString(issuer.Host, issuer.Port);
+            http.Request.Headers.Origin = issuer.GetLeftPart(UriPartial.Authority);
+            http.Request.Headers.Cookie = $"{WebSessionCookieNames.Session}={cookie}";
+            http.Request.Headers["X-Radish-Web-Session"] = WebSessionSecrets.Proof(cookie);
+            return new(Login, Access, _configuration) { ControllerContext = new() { HttpContext = http } };
+        }
 
         public WebTokenBackchannelResult Success(string bearer, string refresh) =>
             new(WebTokenBackchannelStatus.Success, new(bearer, refresh, Clock.Now.AddMinutes(5)));

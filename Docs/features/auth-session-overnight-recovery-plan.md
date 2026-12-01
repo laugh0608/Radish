@@ -1,6 +1,6 @@
 # 隔夜会话排查与验收方案
 
-2026-11-21 · 六项提案第 2 项。默认期限隔离对照已完成。Auth 会话模型、同源 Cookie 与服务端凭据、普通 Web 前端及 Hub 已提交并通过定向测试。部署开关保持关闭，实际环境联验待授权。[当前进行中](../planning/current.md) · [会话不活跃规则](../guide/auth-idle-session.md) · [隔离复现记录](../records/auth-session-overnight-default-lifetime-2026-11-21.md)
+2026-11-25 · 六项提案第 2 项。候选已集成，部署开关保持关闭。实际运行进度见[本轮隔离联验](../records/auth-session-candidate-2026-11-25.md)。[当前进行中](../planning/current.md) · [会话不活跃规则](../guide/auth-idle-session.md) · [隔离复现记录](../records/auth-session-overnight-default-lifetime-2026-11-21.md)
 
 ## 已核对的生效值
 
@@ -9,7 +9,7 @@
 | `dev` 源码、现有 Debug / Release 构建输出、正式标签 `v26.8.1-release` | Access token 5 分钟，refresh token 25 分钟，授权码 5 分钟。启用 7 天不活跃判断，判断时钟偏移及客户端活动未来容差各 60 秒。 |
 | OrbStack 本机缓存正式 Auth 镜像 `linux/arm64`，摘要 `sha256:c3c9e922c02a7f3dc5e2d350755cb38dd6ee1a1d2bff75674f708aa5c3ea137b` | 只读检查镜像内 `/app/appsettings.json`、共享配置、镜像环境及本地覆盖文件存在性，得到相同值。镜像摘要与 11 月 21 日联验使用的正式基线一致。 |
 | `DataBases/Radish.OpenIddict.db` 中的历史签发记录 | 只读聚合 `radish-client` 和 `radish-console` 各自最近的 20 条 access、20 条 refresh、20 条授权码记录。每个样本的创建至过期差值分别为 300、1500、300 秒。样本最新日期分别为 2026-09-05 和 2026-08-15。`radish-client` 与 Flutter 共享登记，历史聚合未按回调来源区分。两个客户端及 `radish-scalar` 的应用登记均无单独的令牌期限覆盖。 |
-| 当前运行实例与用户报告 | 本机检测时无运行中的 Radish Auth，也无常用服务端口或隔离 Gateway 端口监听。用户遇到掉线的实例、社区 Web / Console 入口和失败响应待确认。目标实例可能有自己的部署覆盖。 |
+| 原始掉线反馈 | 11 月 28 日确认已无法回忆当时的实例、入口和时间，原事件的生效配置、失败响应与原因无法追溯。下文的 7 分钟和 27 分钟结果来自正式镜像的隔离对照。 |
 
 Auth 从共享文件、内容根目录的 `appsettings.json`、可选 `appsettings.Local.json`、环境变量依次加载，后加载的同名键优先。此次检查的本机覆盖和仓库 Compose 模板均无上述期限覆盖。`AccessTokenLifetime` 与 `RefreshTokenLifetime` 单位为分钟，60 分钟与 30 天是配置键缺失时的代码回退值。核对目标实例时只取其版本或镜像摘要、相同键的覆盖结果、应用期限设置及一次签发的时长和刷新结果。[Auth 启动配置](../../Radish.Auth/Program.cs) · [Auth 默认配置](../../Radish.Auth/appsettings.json) · [联验记录](../records/unified-logging-exit-console-2026-11-21.md)
 
@@ -90,7 +90,7 @@ Auth 在 OpenIddict 准备令牌前按当前会话主体设定期限，普通 AP
 ### 旧会话迁移与回退
 
 1. **先兼容发布。** 交付数据库增量迁移、独立 OIDC 登记、后端会话接口、Gateway 路由及普通 Web 适配，功能默认关闭。先证明升级前的 `radish-client`、Flutter、Console、Scalar 与 `/desktop` 登录路径仍可使用。登记和迁移应可重跑。正式开启前单独核对密钥持久化、备份恢复、HTTPS、回调、浏览器旧静态资源缓存及所有节点版本。
-2. **由用户完成一次重新认证。** 开启普通 Web 后，旧浏览器 access / refresh 凭据按既有期限处理，无论当时是否到期均不升级或导入新会话。有旧登录迹象但无新会话时，公开页照常可读，受保护操作提示登录一次并保留回流路径。新 Cookie 生效后，普通 Web 丢弃自己先前的持久 token、用户缓存与活动状态，使用同标签和跨标签更新让旧 Web 状态退出。若同一浏览器共用正式 Web 与 `/desktop` 的旧存储，历史入口可能需要再次登录，列入切换验收。缓存的旧页面可在旧协议下短期运行，刷新页面后切换。服务端不会凭旧客户端 ID 批量撤销共享授权。
+2. **由用户完成一次重新认证。** 开启普通 Web 后，旧浏览器 access / refresh 凭据按既有期限处理，无论当时是否到期均不升级或导入新会话。有旧登录迹象但无新会话时，公开页照常可读，受保护操作提示登录一次并保留回流路径。新 Cookie 生效后，普通 Web 丢弃自己先前的持久 token、用户缓存与活动状态，使用同标签和跨标签更新让旧 Web 状态退出。在曾共用旧存储的浏览器，首次成功取得 Cookie 会话短令牌后清理旧键，并记录该资料已完成存储切换。历史入口可能需要重新登录一次。重登后 `/desktop` 和返回该入口的 OIDC 回调使用独立的存储键，后续普通 Web 恢复只清理旧键。缓存的旧页面可在旧协议下短期运行，刷新页面后切换。服务端不会凭旧客户端 ID 批量撤销共享授权。
 3. **回退需要重新登录一次。** 先关闭新 Web 会话的创建与续期并撤销已建立的 Web 会话，关闭已有连接以其短 JWT 到期为上限。再回退 Web 入口和 Gateway 路由，保持增量表与客户端登记以供审计和重试。该关闭与撤销步骤须在旧 Auth 镜像接管前执行。浏览器下次按旧正式 Web 登录链路建立会话，旧 Flutter 和 Console 通过原发放方式继续工作。重新开启前重验迁移结果和会话撤销状态。
 
 实施顺序拟为会话模型与两道期限、独立客户端及同源 Cookie、普通 Web 和 Hub 接入、旧会话迁移与候选回退。确认范围后先验证 OpenIddict 会话绑定、令牌截止和 Auth HTTPS 回连能在现有技术栈落地，再接入界面和部署。服务启动、配置变更、新依赖及生产启用按实际命令单独授权。
@@ -115,16 +115,77 @@ Auth 在 OpenIddict 准备令牌前按当前会话主体设定期限，普通 AP
 - 启动、前台恢复、普通 Web API 的 401 和 Hub 使用同一内存凭据提供者。Cookie 会话恢复后清除旧普通 Web 的浏览器凭据缓存。自动恢复和定时刷新不计活动，前台真实输入通过 `/activity` 节流上报。服务端确认失效后清理当前和其他标签页，只广播退出事件。显式退出先执行同源 `/logout`，收到成功后再进入既有 OIDC 回流。Web 授权读请求可使用已轮换的令牌重试一次，授权写请求发生 401 时只更新凭据，原操作由调用方决定是否重试。[凭据状态机](../../Frontend/radish.client/src/services/webSession.ts) · [统一 HTTP 客户端](../../Frontend/radish.http/src/client.ts)
 - `/hub/web/notification`、`/hub/web/chat` 和 `/hub/web/comment` 只接受已验签的 `radish-web` bearer，并让 SignalR 在认证到期时断开。Web 通过同一提供者取新令牌重连，对账通知，恢复当前聊天频道和帖子评论订阅。退出或会话明确失效时取消重连。旧 Hub 路径仍服务 Flutter、Console 和历史入口，评论游客继续使用 `/hub/comment`。[Hub 鉴权边界](../../Radish.Api/Security/WebSessionHubBoundary.cs) · [前端 Hub 选择](../../Frontend/radish.client/src/services/hubSession.ts)
 
-本轮完成接口、前端状态和 Hub 路由的离线验证。候选 Compose 须通过临时覆盖为 Auth 接入 Web 会话专用配置、持久密钥卷和证书材料，现有 Compose 模板尚未接入这些设置。获准后先验证一次性 PostgreSQL 迁移、Auth 到 Gateway 的受信 HTTPS 回连、密钥环重启后可读，再验 PC / mobile 的 Cookie 和 Hub。回退演练须先验证如何停用并撤销该环境内的 Web 会话，再让旧版接管。[配置入口](../guide/configuration.md#普通-web-会话候选) · [接下来的事项](../planning/current.md#接下来的事项)
+候选 Compose 通过专用覆盖为 Auth 接入 Web 会话配置、持久密钥卷和证书。一次性 PostgreSQL 迁移、Auth 到 Gateway 的 HTTPS 回连、Auth 重建后的令牌轮换、两端的 Hub 重连及隔夜会话恢复已有实测记录。修复版已通过 PC 和移动浏览器的主动退出回流及跨标签退出复验。隔离回退中，关闭开关并撤销候选会话和对应授权，等已发出的短令牌到期后，旧版四个服务成功接管原库。两端均按旧版流程重新输入一次凭据，回到原页面。[隔离回退演练](../records/auth-session-candidate-2026-11-25.md#11-月-26-日隔离回退演练) · [配置入口](../guide/configuration.md#普通-web-会话候选) · [接下来的事项](../planning/current.md#接下来的事项)
+
+<a id="web-session-compose-candidate"></a>
+
+## 候选 Compose 运行方案
+
+本轮使用 `520c8bbf` 的普通 Web 会话实现。在 OrbStack 单独创建 `radish-auth-session-<随机后缀>` 项目。临时目录权限为 `0700`，其中存放项目自己的 env 文件、初始化脚本、测试证书及两份浏览器资料。基础配置与[验收覆盖文件](../../Scripts/auth-session/compose.candidate.yaml)合并使用。
+
+| 项目 | 本轮配置 |
+| --- | --- |
+| 入口 | `https://web-session.test:35443`。Chromium 仅在测试进程内将该域名映射到 `127.0.0.1`，Compose 网络内同名别名指向 Gateway。Gateway 内外端口均为 `35443`，宿主只发布 TCP `127.0.0.1:35443`。 |
+| HTTPS 与密钥 | 生成一次性 CA，签发含该域名 SAN 的 Gateway 证书。Auth 通过 `SSL_CERT_FILE` 信任 CA 公钥，浏览器测试进程限定信任本次 Gateway 证书的公钥指纹。OIDC 签名、加密与 Web 密钥环保护各用独立证书。API 只挂载验签所需证书，Web 专用卷只挂载给 Auth。 |
+| 存储 | PostgreSQL 16.15、Redis 7.4.12 使用固定摘要。四个项目卷分别用于 PostgreSQL、Redis、应用数据、Web 专用密钥。复制仓库的 PostgreSQL 初始化脚本到临时目录，迁移与种子数据只写入项目库。 |
+| 镜像 | 五个候选角色为 `dbmigrate / api / auth / frontend / gateway`。从候选源码用已有依赖重建四个 .NET 宿主和两套前端静态资源，校验 linux-arm64 native 产物。复用[本地打包方式](../../Scripts/logging/collector-compose-exit-probe.mjs)，执行 `docker buildx build --builder orbstack --platform linux/arm64 --network none --pull=false --build-context probe-base=<缓存 OCI 布局> --load --tag <本项目角色标签> <临时构建目录>`。ASP.NET 与 Node 基础镜像[按摘要选择](../../Scripts/logging/compose-probe-config.mjs)。记录五个本地镜像 ID，旧库与旧页面对照使用[已固定摘要的正式镜像](../../Scripts/logging/compose-exit-config.mjs)中的 DbMigrate 与 Frontend。 |
+
+下表中 `c` 代表 `docker --context orbstack compose --env-file "$probe_root/probe.env" --project-directory "$probe_root" -p "$probe_project" -f "$repo/Deploy/docker-compose.yaml" -f "$repo/Scripts/auth-session/compose.candidate.yaml"`。env 文件权限为 `0600`，使用本轮生成的随机凭据。两种开关分别执行 `c config --quiet`，检查合并结果的镜像、卷、只读挂载、网络与发布端口。启动前复查端口和项目名可用。
+
+| 顺序 | 命令及通过条件 |
+| --- | --- |
+| 1. 从旧库升级 | `c up -d --no-build --pull never --wait postgres redis`。用旧 DbMigrate 执行一次 `c run --rm --no-deps --pull never dbmigrate apply` 建立旧结构。切回候选镜像，对同一数据库按 `doctor → apply → verify → apply → verify` 分别执行相同形式的单次命令。核对 Auth 迁移历史无重复、无待应用项，并查验两张 Web 表的 UTC 时间列为 `timestamp with time zone`。 |
+| 2. 留存旧会话 | Auth 开关为 `false`，Frontend 选择旧正式镜像。执行 `c up -d --no-build --no-deps --pull never api auth frontend gateway`，等待 HTTPS 就绪。PC 和 mobile 分别通过真实登录取得旧会话，记录各自的受保护返回路径。 |
+| 3. 验回连与密钥 | 仅本项目切为候选 Frontend 并开启 Auth 开关，执行 `c up -d --no-build --no-deps --pull never --force-recreate auth frontend`。先用独立测试资料完成真实登录与授权码回调，取得受保护接口响应。随后以相同参数只重建 Auth，等待原短令牌到期，原 Cookie 应能恢复同一账号并完成轮换。 |
+| 4. 验两端并关页 | PC 用 `1920×1080`，移动 Chromium 用 `390×844 @ DPR 3`。两份旧资料均应只重登一次并回到原页面；再验刷新、通知／聊天／评论 Hub 到期重连和订阅恢复，以及登出后无法续期。完成后重新登录，分别关闭整个测试浏览器，保存签发与关闭时间。 |
+| 5. 隔夜重开及清理 | 六个常驻容器、四个卷和两份已关闭的浏览器资料保留 12–24 小时。在时间窗内分别重开，以 `GET /api/v1/User/GetUserByHttpContext` 返回 `200` 且账号一致为准。记录实际间隔、是否出现额外登录及各项结果。随后关闭浏览器并执行 `c down --volumes --remove-orphans`，按本项目标签确认容器、网络、卷为零，并复核端口释放。删除本次五个镜像标签和核对过前缀的临时目录，仅保留脱敏结果。若启动后无法形成隔夜样本，登记失败步骤并当轮清理。 |
+
+留存证据只含镜像标识、时刻、状态码、错误分类、计数和身份一致性等判断。7 天不活跃与 30 天绝对期限在 Auth 控制器和持久化层的六个时间点已用可控时钟验证。两种期限到点时，PC 与移动浏览器均已验证三类认证 Hub 断线、旧会话无法续连，以及交互认证后返回原频道。隔离回退后的登录与页面回流亦已通过。[服务端边界验证](../records/auth-session-candidate-2026-11-25.md#11-月-26-日服务端时钟边界验证) · [浏览器与 Hub 截止联验](../records/auth-session-candidate-2026-11-25.md#11-月-26-日浏览器与-hub-截止联验)
+
+刷新轮换已落库但浏览器丢失响应时，修复版 PC 和移动端均能自动重试并留在原页面，账号、租户和会话一致，服务端仅轮换一次。同一批页面保持打开，PC 达到 7 天不活跃、移动端达到 30 天绝对期限后，均在真实 `401` 后进入登录表单。正式开关保持关闭。[原问题](../records/auth-session-candidate-2026-11-25.md#11-月-26-日刷新落库后浏览器丢失响应) · [修复复验](../records/auth-session-candidate-2026-11-25.md#11-月-26-日前端会话恢复修复复验)
+
+同一会话的多标签在 PC 和移动端并发恢复时均只轮换一次。另一页主动退出后，迟到的成功响应无法恢复旧会话。双 Auth 能复用已落库的结果，写回中断且旧凭据已永久失效时，接管者能撤销原会话与授权。[多标签与双 Auth 联验](../records/auth-session-concurrency-2026-11-27.md)
+
+两个受保护页同时发起登录时，各流程按自身 `state` 的 SHA-256 摘要命名十分钟有效的关联 Cookie。Auth 在授权、提交登录表单和回调时读取对应的浏览器凭据，回调成功后只清除本流程的关联 Cookie，并使用该流程保存的站内返回地址。升级前已开始的流程可在原有效期内用旧名称完成。Gateway 将登录关联 Cookie 限定在 Auth 的授权、账号登录和回调端点，正式会话仍使用浏览器共享的会话 Cookie。[登录流程](../../Radish.Auth/WebSessions/WebSessionLoginService.cs) · [Gateway 转发](../../Radish.Gateway/WebSessionProxy.cs)
+
+分步升级时先更新全部 Gateway，再让 Auth 签发新名称。若回退 Auth，保留新版 Gateway 过滤规则，直到最后签发的关联 Cookie 过完十分钟有效期。
+
+受保护业务写入已用普通 Web 频道消息复验。PC 和移动端收到 `401` 后均只恢复凭据，由用户手动重试。候选 `b26f1e75` 在 Hub 回执先到、HTTP 成功响应丢失时保留已确认状态，页面没有误报失败或显示「重试」。回执延迟时可以手动重试，服务端按原 `clientRequestId` 返回同一条消息。六组样本均只写入并广播一次。[频道消息修复复验](../records/auth-session-protected-write-2026-11-27.md#candidate-retest)
+
+Web 专用密钥和保护证书轮换已在候选 `ff501159` 隔离验证。保留旧密钥文件并将旧证书列入 `PreviousKeyCertificates` 后，两端在原短令牌自然到期后均从原会话恢复原账号。续期结果使用新密钥写回，再次重开可直接复用。[密钥轮换与两端恢复](../records/auth-session-key-rotation-2026-11-28.md)
+
+认证库备份恢复已在候选 `d3ff7c3e` 隔离验证。恢复登录期间的旧备份后，在入口关闭时撤销回档会话、对应授权及有效 refresh token。开放续期后，已退出的 PC 和移动浏览器均须重新输入凭据，分别以新会话回到原页面。重新登录后两条旧会话仍为撤销状态。[备份恢复与重新登录](../records/auth-session-backup-restore-2026-11-28.md)
+
+已打开的旧正式 Web 页面跨升级复验通过。PC 频道页和移动个人页在隔离候选切换后均能继续读取业务数据。普通刷新加载新前端后，两端各登录一次，恢复原账号、租户及路径，旧持久凭据清除。再次刷新复用新会话。[旧页面跨升级验收](../records/auth-session-open-page-upgrade-2026-11-28.md)
+
+账号停用后的续期拒绝已在隔离候选 `44480a4c` 验证。PC 与移动端使用同一账号的两条会话，各自在首次实际续期时收到 `401`，清空该会话凭据并撤销对应授权。保持启用的对照账号正常续期。该次直接修改业务库时，尚未续期的会话仍保留。正式停用入口的处理见下节。[账号停用验收](../records/auth-session-account-disabled-2026-11-28.md)
+
+<a id="web-account-disable-proposal"></a>
+
+## 账号停用入口与主动撤销
+
+Console 用户详情 `/users/:userId` 提供单账号「停用账号」操作。它修改共享账号的 `User.IsEnable`，所有通过 Auth 共用登录表单重新输入凭据的客户端都会受到影响；主动撤销的既有会话限定为普通 Web 的 `radish-web`。重新启用属于独立的业务决定。[Console 用户模块](../guide/console-modules.md) · [权限覆盖矩阵](../guide/console-permission-coverage-matrix.md) · [Auth 登录](../../Radish.Auth/Controllers/AccountController.cs)
+
+**入口与权限。** 停用命令使用 `PUT /api/v1/User/DisableAccount/{id}` 与独立权限 `console.users.disable`。详情页由具备查看和停用权限的操作者填写原因，核对目标后提交。服务端从当前身份取操作者与租户，对同租户内未删除的目标执行授权，再核对目标的实际角色。禁止停用自己、系统账号或管理员。查看权限和内容治理权限单独均不能调用该命令。登记权限映射、资源种子并通过 `@radish/http` 接入，已有普通角色按显式授权获得新能力。[Console 权限治理](../guide/console-permission-governance.md)
+
+**主库提交与反馈。** 账号服务在同一主库事务内写入停用状态和一条 `AccountDisabled` 可靠任务。该任务的固定字段与原始载荷保存停用审计（操作者、目标、租户、原因、时间），重试与人工重放单独更新执行状态。事务提交后立即尝试撤销，只有认证库提交且结果可确认后，详情才显示「账号已停用，Web 会话已撤销」。认证库暂不可用或进程中断时，已提交的账号保持停用，页面可重新读取「账号已停用，Web 会话待撤销」。复用 Main Outbox 的重试与人工重放。重试耗尽时显示「账号已停用，Web 会话撤销需处理」，重复提交返回同一次停用的进度。对历史上已经停用且没有任务的账号，首次执行时补建任务。[主库同事务写入先例](../../Radish.Repository/UserBlockRepository.cs) · [可靠任务执行](../../Radish.Api/Services/ReliableOutboxJobs.cs)
+
+**认证库撤销。** API 复用已注册的 OpenIddict Core 与认证库连接，调用 `Radish.Auth.Persistence` 提供的窄写入能力。按租户和主体选取全部普通 Web 会话，覆盖待激活、已激活和已撤销但授权待回收的记录。在一个认证库事务内撤销会话、清空凭据与租约、递增会话版本，并按会话绑定的授权 ID 核对 `radish-web` 客户端，撤销授权及其仍有效的 refresh token。重复处理得到相同结果。已交付给浏览器的 JWT 和已有 Hub 连接沿用原截止，最长剩余 5 分钟。[API 的认证库注册](../../Radish.Api/Program.cs) · [认证库会话模型](../../Radish.Auth.Persistence/OpenIddict/AuthOpenIddictDbContext.cs) · [现有会话写入条件](../../Radish.Auth.Persistence/OpenIddict/WebSessionStore.cs)
+
+**并发与验收条件。** 登录挂接与整账号撤销须按同一租户、账号在认证库内串行判定，挂接前复核主库启用状态。已有登录回调或续期的迟到写回须受会话撤销状态、版本或租约约束。签发事务与撤销共用数据库锁，直至授权和令牌写入完成。SQLite 使用写事务，PostgreSQL 使用按账号划分的事务级 advisory lock。下列条件用于双库回归。[撤销事务](../../Radish.Auth.Persistence/OpenIddict/WebAccountSessionRevocation.cs) · [签发事务](../../Radish.Auth/OpenIddict/WebAccountIssuanceTransaction.cs)
+
+- PC 和移动浏览器登录同一账号后关页。从 Console 停用，在两端重开之前查库即能确认两条会话、授权及有效 refresh token 均已撤销。两端重开须进入登录表单，另一启用账号能正常续期，其他客户端的原授权不受本次撤销影响。
+- 查看者、仅有内容治理权限者、跨租户目标、自身及受保护账号均不能触发写入。重复提交和并发提交只产生一次停用审计和同一项撤销工作。
+- 主库事务失败则账号和任务均未变更。认证库失败、进程在两库提交之间重启、撤销成功后回执丢失，均能读到真实进度并重试完成。与停用并发的登录、激活或续期都不能在操作完成后留下可用的旧会话。[隔离验收记录](../records/auth-session-account-disabled-2026-11-28.md#console-停用入口与主动撤销)
 
 ## 修复验收
 
-| 场景 | 通过标准 |
-| --- | --- |
-| 隔夜恢复 | 社区 Web 在 PC 与 mobile 视图分别执行真实关页隔夜重开，间隔超过旧 25 分钟，以 12–24 小时为代表区间。access token 已过期，重开成功恢复同一账号，并通过一个受保护接口确认身份。另覆盖前台恢复和首个受保护请求触发刷新。 |
-| 两层时限 | 用可控服务端时钟验证 7 天和 30 天截止前、到点与越界。覆盖临界活动与刷新竞争、活跃后的旧 refresh token、短 JWT 和 Web Hub 在截止时断开。定时刷新、心跳、自动恢复和客户端时间均不能延期，旧 Auth SSO Cookie 不能静默创建下一段 Web 会话。 |
-| 故障与轮换 | 临时断网或 `5xx` 恢复后可继续有效会话。多标签、同标签和多 Auth 实例并发收敛。验证轮换结果已落库后响应丢失、持久化失败、进程重启和登出竞争，以及受保护写操作安全重试。 |
-| 撤销与迁移 | 主动退出、账号停用或撤销后拒绝继续刷新。已有 access token 和连接受原截止约束。旧 Web 会话重登一次，公开页仍可读，受保护页登录后正确回流。覆盖旧缓存页面、回退、密钥轮换和备份恢复。 |
-| 隔离与凭据 | 旧 Flutter 的 `radish-client` 无法换取新 Cookie 或进入 Web 专属期限。Console、Scalar、WebOS 历史登录路径及旧原生回调维持各自契约。验证 Cookie 属性、跨站请求、回调重放、客户端机密和长期凭据从浏览器存储及日志中缺失。 |
+| 场景 | 通过标准 | 截至 11 月 28 日的证据 |
+| --- | --- | --- |
+| 隔夜恢复 | 社区 Web 在 PC 与 mobile 视图分别关页 12–24 小时。重开后受保护接口确认同一账号。另覆盖前台恢复和首个受保护请求触发刷新。 | 两端关页 22 小时 34 分 49 秒，重开后身份接口均为 `200`，账号与租户匹配。[隔夜样本](../records/auth-session-candidate-2026-11-25.md#隔夜样本) · [前台恢复回归](../../Frontend/radish.client/tests/authBootstrapRecovery.test.ts) · [受保护请求回归](../../Frontend/radish.http/tests/webSessionTransport.test.ts) |
+| 两层时限 | 验证 7 天和 30 天截止前、到点与越界，覆盖临界活动与刷新竞争、活跃后的旧 refresh token、短 JWT 和 Web Hub。定时刷新、心跳、自动恢复和客户端时间不能延期，旧 Auth SSO Cookie 不能静默创建新会话。 | 可控时钟覆盖六个边界点。两端浏览器分别经过两类截止，三类 Hub 断线，重新输入凭据后返回原频道。[服务端时钟](../records/auth-session-candidate-2026-11-25.md#11-月-26-日服务端时钟边界验证) · [浏览器与 Hub](../records/auth-session-candidate-2026-11-25.md#11-月-26-日浏览器与-hub-截止联验) |
+| 故障与轮换 | 临时断网或 `5xx` 后恢复有效会话。同标签、多标签、多 Auth 实例并发收敛。覆盖响应丢失、写回失败、进程重启、登出竞争和受保护写操作的安全重试。 | 丢包后两端自行恢复。双 Auth 竞争时消息页均从 `503` 重试到 `200`，每条会话只轮换一次。频道消息手动重试只写入、广播一次。[丢包恢复](../records/auth-session-candidate-2026-11-25.md#11-月-26-日前端会话恢复修复复验) · [并发与写回中断](../records/auth-session-concurrency-2026-11-27.md) · [写请求复验](../records/auth-session-protected-write-2026-11-27.md#candidate-retest) |
+| 撤销与迁移 | 退出、停用或撤销后拒绝续期，已有 JWT 和连接受原截止约束。旧会话重登一次，公开页可读，受保护页正确回流。覆盖旧缓存页、回退、密钥轮换和备份恢复。 | 两端已验旧页升级、回退和退出。Console 停用后在用户重开页面前已撤销其会话与授权。同一资料下，普通 Web 与历史入口各用独立账号，两端交替刷新后均读回各自原账号。[旧页与共享存储](../records/auth-session-open-page-upgrade-2026-11-28.md) · [停用撤销](../records/auth-session-account-disabled-2026-11-28.md#console-停用入口与主动撤销) · [回退](../records/auth-session-candidate-2026-11-25.md#11-月-26-日隔离回退演练) · [轮换](../records/auth-session-key-rotation-2026-11-28.md) · [恢复备份](../records/auth-session-backup-restore-2026-11-28.md) |
+| 隔离与凭据 | Flutter 的旧客户端不能换取新 Cookie 或进入 Web 专属期限。Console、Scalar、WebOS 历史登录与旧原生回调保持各自协议。验证 Cookie 属性、跨站请求与回调重放，确认普通 Web 的客户端机密和长期凭据未进入浏览器存储及日志。 | 独立资料的客户端协议、Cookie、存储和回调已核对。PC 与移动端均在非默认 Gateway 从 Scalar 按钮读到原账号，Auth 控制台及文件各有 0/16 个参数样本命中。[凭据隔离与页面复验](../records/auth-session-client-isolation-2026-11-28.md) |
 
-默认期限对照已完成。普通 Web 前端与 Hub 接入本轮通过 92 个前端与共享 HTTP 用例、121 个后端定向用例。上表的实际环境验收待获得运行授权后执行。[隔离复现记录](../records/auth-session-overnight-default-lifetime-2026-11-21.md)
+11 月 28 日在 `dev@d953e601` 重跑 Client 582 项、共享 HTTP 85 项、后端会话及 Scalar 与日志定向 91 项，全部通过。候选 `a296e6f5` 的共享存储修复另通过 4 项新回归及 PC、移动浏览器的八次受保护身份读取。正式开关保持关闭。[两入口交替刷新](../records/auth-session-open-page-upgrade-2026-11-28.md#两入口交替刷新的浏览器复验)

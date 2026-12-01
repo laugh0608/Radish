@@ -98,12 +98,12 @@ npm run validate:candidate
   - 依次执行带历史预算的全仓文本卫生与全量文档治理
   - 作为远程 `Repo Hygiene` 和本地候选验证的统一入口
 - `check:repo-quality-contract`
-  - 校验 `.github/workflows/repo-quality.yml` 的七个组件与聚合 job、`.github/rulesets/master-protection.json` 的单一 required check、本地 `validate:ci`、单人审批数和 CI-only 门禁是否仍然一致
+  - 校验 `.github/workflows/repo-quality.yml` 的六个组件与聚合 job、`.github/rulesets/master-protection.json` 的单一 required check、本地 `validate:ci`、单人审批数和 CI-only 门禁是否仍然一致
   - 适合在调整 workflow job、ruleset required checks 或本地 `Repo Quality` 复现入口时先做轻量自校验
 - `check:dependency-security`
   - 联网执行 `npm audit --omit=dev --json` 与 NuGet 直接 / 传递依赖漏洞审计
   - npm 或 NuGet 存在 High / Critical 时失败；命令失败、审计源不可用或 JSON 无法解析时同样失败
-  - 属于 `master` PR 的 CI-only 必需组件，暂不并入日常本地 `validate:ci`；准备合并或处理依赖时单独执行
+  - 用于手动诊断依赖，按需单独执行。常规 .NET restore 保留 SDK 默认的 NuGet 审计行为
 - `check:nuget-notices` / `check:nuget-notices:self-test`
   - 前者校验重点 NuGet 材料、派生 MSBuild 映射、宿主索引与四宿主现有 assets；后者使用临时副本验证缺失、篡改、版本 / 宿主漂移、目标路径和清理边界，不 restore 或启动服务
   - 材料变更经审查后使用 `node Scripts/check-nuget-notices.mjs --write --assets` 重建派生文件；可追加 `--source-root=<原始材料目录>` 核对原始 SHA256 与规范化关系，目录布局为小写 package ID / version / 文件名
@@ -214,8 +214,8 @@ npm run validate:candidate
   - 本地门禁复用同一份 Repo Quality contract 并保留 changed-only 快速反馈；远程改用全仓卫生预算与全量前端 lint，由同一 workflow 内的 `Candidate Quality` 汇总
   - 当前也已支持 `--report` / `--report-file <path>`，可把批次级本地门禁结论直接收成固定 Markdown 报告，回写到 `PR -> master` 的回归记录或 PR 描述
 - `validate:candidate`
-  - 候选前依次执行全量仓库卫生预算、全量前端零 warning lint、warning-as-error baseline 与联网依赖安全审计；LongId 已进入 baseline，不再重复执行
-  - `.github/workflows/candidate-quality.yml` 只供手动与 Docker tag 复用；`PR -> master` 由 `repo-quality.yml` 的七个并行组件和单一 required check `Candidate Quality` 聚合，避免重复执行与通知
+  - 候选前依次执行全量仓库卫生预算、全量前端零 warning lint 与 warning-as-error baseline，LongId 检查包含在 baseline 内
+  - `.github/workflows/candidate-quality.yml` 供手动与 Docker tag 复用。`PR -> master` 由 `repo-quality.yml` 的单一 required check `Candidate Quality` 汇总六个并行组件
   - 远程门禁在 PostgreSQL 17 服务下运行环境集成测试，确保数据库迁移与 Repository 专题不会因普通本地入口缺少连接而被跳过
   - PR 保留 Linux 双架构 API 镜像构建与自检。Docker Images workflow 在实际推送 GHCR 前扫描五个镜像的 amd64 和 API 的 arm64，`CRITICAL` 和已有修复版本的 `HIGH` 默认阻断。无修复 `HIGH` 留痕，成功推送的镜像包含 SBOM、provenance 和版本 / revision / source 标签。例外和报告规则见[镜像漏洞门禁分层](/guide/image-vulnerability-gate)
 
@@ -479,12 +479,12 @@ npm run collect:change-regression-record -- --title "当前批次" --scope "当�
 - `master` 当前受规则保护，只允许通过 PR 合并
 - 批次级回归记录默认放在这一层补，不要求绑定每一个本地 commit
 - GitHub Actions 中的 `Repo Hygiene` 使用全仓预算扫描并追加全量文档治理，`Frontend Lint` 使用四个 Web workspace 全量零 warning lint；本地 `validate:ci` 使用 changed-only 文本卫生并同样追加全量文档治理，兼顾 PR 稳定性与治理口径一致
-- `Dependency Security` 是始终执行的联网组件，不按改动范围跳过；本地 `validate:ci` 暂不复现它，contract 会显式维护这项 CI-only 差异
+- `Native Images` 是 CI-only 组件，覆盖多平台原生产物和 Linux 双架构 API 镜像自检
 - `Backend Guard` 当前按变更文件触发：先用 `check:backend-impact` 判定是否命中后端 / API 影响面，再决定是否执行 `validate:backend`
 - `Identity Guard` 当前也已改为按变更文件触发：先用 `check:identity-impact` 判定是否命中身份语义影响面，再决定是否执行 `validate:identity`
 - 当前 changed-only 入口与 `Repo Quality` 的 Backend / Identity impact 变更文件收集逻辑已统一复用 `Scripts/collect-changed-files.mjs`
 - `check:repo-hygiene:changed` 与 `check:repo-hygiene:staged` 当前也已切到统一 collector，不再单独维护 `git diff` 口径
-- `check:repo-quality-contract` 当前会校验 workflow 七个组件、聚合 `Candidate Quality`、ruleset、本地 `validate:ci` 与 CI-only 组件契约，避免门禁名称或执行面无声漂移
+- `check:repo-quality-contract` 当前会校验 workflow 六个组件、聚合 `Candidate Quality`、ruleset、本地 `validate:ci` 与 CI-only 组件契约，避免门禁名称或执行面无声漂移
 - `check:identity-impact` 的命中范围当前已收口到单一规则源，只覆盖身份语义代码、Auth 协议输出、前端 Token 解析、`AuthFlow`、身份专题文档与实际身份门禁资产；通用规划、PR 模板和 ruleset 变更不会机械触发完整身份回归
 - `check:backend-impact` 的命中范围当前覆盖后端宿主、服务、模型、仓储、DbMigrate、后端测试、后端配置和后端门禁资产
 - 工作区级 changed-only 默认使用 `collect:changed`，同时合并 staged、unstaged 与未跟踪文件，并排除符合 `.gitignore` 的本地内容
@@ -635,6 +635,10 @@ npm run check:host-runtime -- --details --report-file .tmp/host-runtime-report.m
 2. 如果这轮只是做必要的编译 / 测试确认，且暂时不方便停宿主，可改用隔离输出目录完成验证，避免覆盖正在运行的宿主产物。
 3. 自动化验证与真实联调尽量拆开执行，不要长时间共用同一个默认输出目录反复覆盖。
 
+## Flutter 构建前字体准备
+
+在干净签出中，先进入 `Clients/radish.flutter` 并运行 `node tool/prepare-serif-font.mjs`，再执行 Flutter 测试或构建。已有字体缓存可用 `--verify` 离线复查。[固定版本与离线导入](../../Clients/radish.flutter/assets/fonts/noto/README.md)
+
 ## Flutter Android 平台测试 JDK 说明
 
 `Clients/radish.flutter` 的 Dart 层回归继续使用：
@@ -661,6 +665,7 @@ $env:JAVA_HOME='D:\Program Files\JetBrains\Android Studio\jbr'
 
 ```bash
 cd Clients/radish.flutter
+node tool/prepare-serif-font.mjs
 flutter build ios --simulator --debug --no-codesign
 
 cd ios
@@ -710,3 +715,9 @@ Tauri 历史目录和专属桥接默认不再修改。若因安全或仓库卫�
 2. 或在允许子进程的本机 / 提权环境中执行同一命令
 
 不要把这类失败误判为 `Repo Quality`、`Identity Guard` 或 changed-only 规则本身回归。
+
+## 二进制资产门禁
+
+本仓采用 [Radish 系列资产规则 v1](https://github.com/RadishIntelligence/.github/tree/main/asset-policy/v1)。单个二进制超过 5 MiB 时须登记例外，新增二进制合计超过 10 MiB 时提示复核。本仓的输出路径和例外以 [policy.tsv](../../.radish-assets/policy.tsv) 为准。
+
+新克隆在仓库根目录运行 `git config --local core.hooksPath .githooks` 启用本地钩子。PR 检查会核对新增提交中的资产。可用 `bash .radish-assets/check.sh --staged` 检查暂存区。

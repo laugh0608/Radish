@@ -457,7 +457,7 @@ HTTP (5000/5100) → ASP.NET Core 应用
 
 ### 进入条件
 
-- 当前 `master` 最小门禁已收敛为 `Repo Hygiene`、`Frontend Lint`、`Baseline Quick`、`Dependency Security`、`Backend Guard`、`Identity Guard` 六项
+- `master` PR 的聚合检查 `Candidate Quality` 已通过，组件见[分支与 PR 治理 ADR](../adr/0001-branch-and-pr-governance.md)
 - `npm run validate:baseline` 已通过
 - 如本轮触达宿主 / 配置 / `DbMigrate` / 部署链，`npm run validate:baseline:host` 已通过
   - 当前它也是 `M14` 的默认宿主验证入口，失败时优先回到 [M14 宿主运行首轮执行清单](/records/m14-host-runtime-checklist) 按顺序分诊
