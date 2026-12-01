@@ -48,8 +48,16 @@
 - 租户加共享区的 `COUNT` 在 5% 由全表扫描变为仅索引扫描，80% 由位图回表变为仅索引扫描。两组候选仍在索引上过滤租户条件，共享块命中均为 `726`。首屏取页继续执行 top-N 排序，5% 为并行全表扫描，80% 为索引位图并集后回表。
 - 上述 `0` 次堆回访来自 `VACUUM` 后的只读样本。活跃写入下的堆访问、HOT 更新、WAL、停写窗口和迁移耗时需另行验证，不能由此次计数收益推定。
 
-## 待确认的迁移范围
+## 已批准的迁移范围
 
 1. 将正式的 `idx_post_forum_list` 收敛为本次验证过的六列定义，保留原键序及置顶、创建时间的降序，追加 `IsEnabled`。同步实体声明和旧建库辅助入口，保留分类和 PublicId 索引。由于旧辅助入口只按名称和列名维护索引，迁移前应读取两个 provider 的物理列序和方向，核对历史定义。[模型声明](../../Radish.Model/Post.cs) · [旧建库辅助入口](../../Radish.DbMigrate/DbMigrateRunner.cs)
 2. 已有库通过有序 Main 库 migration 在现有停写、备份与事务边界内替换同名索引。用物理名称引用列和表，`Verify` 精确核对索引归属、完整列序、排序方向与普通索引属性。事务失败由原迁移边界回滚，部署后按备份恢复契约处理。
 3. SQLite 与 PostgreSQL 覆盖新库、已有库、重复 `apply`、异常索引结构与严格 `verify`，复核总数、共享区可见性与分页顺序。发布前在代表规模上量测重建时间、空间余量与写入影响。[软删除提案](../planning/community-platform-next-proposals.md#soft-delete) · [结构迁移规则](../guide/database-schema-change-governance.md)
+
+## 迁移验证
+
+Main 库通过 `20261201_025_forum_post_list_covering_index` 将 `idx_post_forum_list` 前滚到六列定义。新库按实体建表。有序迁移接受旧实体生成的降序版本和旧辅助入口生成的全升序版本。存在同名的异常索引时拒绝替换。缺失的索引由有序迁移补齐，已登记迁移由严格验证检查索引归属、键列、方向及普通索引属性。[有序迁移](../../Radish.DbMigrate/ForumPostListCoveringIndexMigration.cs) · [索引模型](../../Radish.Model/Post.cs)
+
+SQLite 已通过新库、两种旧索引方向、缺失索引、异常结构拒绝、账本登记、重复应用、重建失败回滚和只读验证。分页测试核对了公共区、租户加共享区的总数与返回 ID 顺序，同时排除了已删、停用、未发布和其他租户的帖子。PostgreSQL 已接入对应集成用例，实测待隔离启动授权。[迁移回归测试](../../Radish.Api.Tests/Repositories/ForumPostListCoveringIndexMigrationTest.cs)
+
+本机严格构建为零警告，迁移、账本、论坛收藏、公开发现及 PostgreSQL 测试集合约定的定向回归共 16 项通过。该结果中的迁移行为证据来自 SQLite。
