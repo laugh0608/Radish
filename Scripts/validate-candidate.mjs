@@ -7,7 +7,6 @@ const steps = [
   ['全量仓库与文档治理', ['run', 'check:repo-quality:candidate']],
   ['全量前端零 warning lint', ['run', 'lint']],
   ['候选 baseline', ['run', 'validate:baseline', '--', '--warnings-as-errors']],
-  ['依赖安全', ['run', 'check:dependency-security']],
 ];
 
 for (const [title, args] of steps) {

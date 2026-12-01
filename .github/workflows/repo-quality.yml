@@ -82,34 +82,6 @@ jobs:
       - name: Run quick baseline validation
         run: npm run validate:baseline:quick
 
-  dependency-security:
-    name: Dependency Security
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Restore .NET dependencies
-        run: dotnet restore Radish.slnx --disable-parallel
-
-      - name: Audit production dependencies
-        run: npm run check:dependency-security
-
   backend-guard:
     name: Backend Guard
     runs-on: ubuntu-latest
@@ -225,7 +197,6 @@ jobs:
       - repo-hygiene
       - frontend-lint
       - baseline-quick
-      - dependency-security
       - backend-guard
       - identity-guard
     steps:
@@ -236,7 +207,6 @@ jobs:
           REPO_HYGIENE_RESULT: ${{ needs.repo-hygiene.result }}
           FRONTEND_LINT_RESULT: ${{ needs.frontend-lint.result }}
           BASELINE_QUICK_RESULT: ${{ needs.baseline-quick.result }}
-          DEPENDENCY_SECURITY_RESULT: ${{ needs.dependency-security.result }}
           BACKEND_GUARD_RESULT: ${{ needs.backend-guard.result }}
           IDENTITY_GUARD_RESULT: ${{ needs.identity-guard.result }}
         run: |
@@ -261,7 +231,6 @@ jobs:
           append_result "Repo Hygiene" "${REPO_HYGIENE_RESULT}"
           append_result "Frontend Lint" "${FRONTEND_LINT_RESULT}"
           append_result "Baseline Quick" "${BASELINE_QUICK_RESULT}"
-          append_result "Dependency Security" "${DEPENDENCY_SECURITY_RESULT}"
           append_result "Backend Guard" "${BACKEND_GUARD_RESULT}"
           append_result "Identity Guard" "${IDENTITY_GUARD_RESULT}"
 

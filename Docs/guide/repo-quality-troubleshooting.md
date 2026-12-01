@@ -47,7 +47,7 @@ npm run validate:ci
 2. 六个组件与聚合 `Candidate Quality` 的依赖关系
 3. `.github/rulesets/master-protection.json` 只要求聚合检查且单人审批数为 `0`
 4. 本地 `npm run validate:ci`
-5. `Dependency Security` 等显式 CI-only 门禁
+5. `Native Images` 的 CI-only 门禁定位
 
 并且不仅校验 required check 名称，还会校验 `repo-quality.yml` 各 job 的关键命令片段。
 
@@ -70,7 +70,6 @@ npm run validate:ci
 - [repo-quality-contract.mjs](/D:/Code/Radish/Scripts/repo-quality-contract.mjs)
 - [check-repo-quality-contract.mjs](/D:/Code/Radish/Scripts/check-repo-quality-contract.mjs)
 - [validate-ci.mjs](/D:/Code/Radish/Scripts/validate-ci.mjs)
-- [check-dependency-security.mjs](/D:/Code/Radish/Scripts/check-dependency-security.mjs)
 
 ### 2.3 处理原则
 

@@ -36,7 +36,7 @@ npm run validate:baseline:quick
 ```
 
 3. 发起 `dev -> master` 的 PR
-4. 等待 `Version Contract / Repo Hygiene / Frontend Lint / Baseline Quick / Dependency Security / Backend Guard / Identity Guard` 通过
+4. 等待 PR 的聚合检查 `Candidate Quality` 通过，组件见[分支与 PR 治理 ADR](../adr/0001-branch-and-pr-governance.md)
 5. 正式发布时，确保候选提交已包含带机器可读元数据且状态真实的发布记录
 6. 合并到 `master`
 7. 把最新 `origin/master` 回灌并推送到 `dev`，确认下一轮开发基于当前稳定主线
