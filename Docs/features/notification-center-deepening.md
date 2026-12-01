@@ -322,6 +322,8 @@ F4-B-B 使用 ledger migration `20260718_003_notification_inbox_governance`，�
 
 聚合窗口采用以 UTC 时间片计算的确定性固定窗口；同一可靠事件重放始终落入同一分组，不因消费延迟或重试时钟改变边界。跨窗口事件形成新分组，页面不以滚动窗口猜测合并。
 
+<a id="notification-inbox-read"></a>
+
 ### 5.3 列表、摘要和已读
 
 - 列表先查询 `NotificationInboxGroup`，再按最新通知 ID 定向读取月表，不按类型扫描全部分表。

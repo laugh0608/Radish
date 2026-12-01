@@ -94,6 +94,7 @@
 - 业务数据优先使用软删除
 - 实体需实现 `IDeleteFilter`
 - 删除时应记录 `DeletedAt`、`DeletedBy`
+- Main 库的 `20261201_025_forum_post_list_covering_index` 有序迁移在 `idx_post_forum_list` 原键序末尾补齐 `IsEnabled`，使默认列表计数能使用覆盖索引。已有库通过账本 `apply` 更新，`verify` 核对索引结构。[迁移验收](../records/forum-count-index-probe-2026-12-01.md#迁移验证)
 
 ### 多租户
 
@@ -103,7 +104,7 @@
 
 ### 手写 SQL 的物理标识符
 
-- 论坛互动人查询及帖子 / 评论点赞更新通过 `RepositorySqlHelper.GetTableIdentifier<T>` / `GetColumnIdentifier<T>` 读取实体表列映射，再遵循 PostgreSQL `PgSqlIsAutoToLower` 配置生成带引号的标识符，不能直接把 C# `nameof` 当作物理列名。
+- 论坛互动人查询、帖子 / 评论点赞更新及 Message 库通知摘要通过 `RepositorySqlHelper` 读取实体表列映射，再遵循 PostgreSQL `PgSqlIsAutoToLower` 配置生成带引号的物理标识符。通知摘要复用两张表的映射，在单条语句中读取权威状态并汇总可见未读分组。[通知摘要读路径](../features/notification-center-deepening.md#notification-inbox-read)
 - 结构迁移仍须通过数据库元数据确认真实表列名；不要用统一改名或重建生产表掩盖查询映射问题。相关修复不修改现有表或数据，SQLite / PostgreSQL 测试范围见[部署反馈记录](../records/test-deployment-maintenance-2026-09-19.md)。
 
 ### Service / Repository 分层

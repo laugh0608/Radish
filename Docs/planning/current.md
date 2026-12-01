@@ -31,7 +31,7 @@
 
 ## 接下来的事项
 
-1. **通知未读摘要已接入单条聚合查询，等待隔离 PostgreSQL 验收**。SQLite 已核对分类、并发版本、旧接口与查询计划。大收件箱摘要变快，空收件箱和少量未读的 P95 增加约 0.3 至 0.4 ms。论坛计数覆盖索引迁移已通过 SQLite 与隔离 PostgreSQL 验收，发布候选仍按既有备份、停写与恢复流程复核。[通知聚合评审与实测](../records/notification-inbox-summary-review-2026-12-01.md) · [论坛双库迁移验证](../records/forum-count-index-probe-2026-12-01.md)
+1. **先完成通知未读摘要的隔离 PostgreSQL 验收**。取得启动授权后，运行两项仓储与服务回归，核对分类计数、版本冲突、旧接口和页序。复用 5% 与 80% 软删样本，记录大收件箱、少量未读及空收件箱的 P50、P95 和执行计划，复核 SQLite 小样本的额外开销。依据双库结果收口摘要批次，再决定是否评审分页总数查询。[验收口径与 SQLite 实测](../records/notification-inbox-summary-review-2026-12-01.md)
 2. **客户端恢复后按原顺位推进**。P8-C Windows、P8-D Linux、P8-E 成组验收完成后接续客户端连接。各平台须取得目标工具链、认证 / 安全存储、窗口 / 输入与重启证据，签名、真机与分发按平台单列。客户端连接按[已确认规划](../frontend/client-server-connection-plan.md)完成同包实例选择、隔离与恢复。
 3. **按范围验收后转入维护为主**。日志完整候选、已确认 Native 平台范围和客户端连接分别验收后，再作阶段评审。批次集成与正式发行 / 生产部署分开，商店分发和外部设备条件继续按各平台门禁。
 
@@ -55,6 +55,8 @@
 正式产品线只保留 Web 与 Flutter Native；Web 优先，Flutter mobile-first、desktop stage-gated。WebOS `/desktop` 仅历史兼容，Tauri 正式弃用。
 
 ## 最近结论
+
+12 月 1 日将 PR #78 合入 `master` 并回灌 `dev`。论坛覆盖索引迁移已通过 SQLite 和隔离 PostgreSQL 验收，发布候选仍需复核备份恢复、停写窗口和重建开销。通知摘要已在 SQLite 验证分类、并发版本和旧接口。[日终提交回顾](../records/day-end-doc-review-2026-12-01.md) · [论坛迁移验收](../records/forum-count-index-probe-2026-12-01.md#迁移验证)
 
 11 月 28 日复核了普通 Web 会话的停用撤销、凭据隔离和旧页迁移。最后一轮在 PC 和移动触屏浏览器中分别交替刷新普通 Web 与 WebOS，八次受保护读取均匹配各自账号与租户。正式开关保持关闭，原始掉线反馈的实例与入口无法追溯。[日终提交回顾](../records/day-end-doc-review-2026-11-28.md) · [验收矩阵](../features/auth-session-overnight-recovery-plan.md#修复验收)
 

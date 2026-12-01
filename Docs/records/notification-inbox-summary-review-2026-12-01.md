@@ -36,6 +36,8 @@ SQLite 使用原有分类索引定位租户和用户，用原有状态唯一索�
 | 查询与兼容 | 双库捕获参数、语句和计划。独立摘要只执行一条摘要语句，数据库最多返回每个非空分类一行，空分类结果保留一行状态。分页前只读 revision，分页后完整聚合一次。旧版 `GetNotificationList` 的总数与页序、`GetUnreadCount` 的计数及分类键沿用现有口径。 |
 | 性能 | 两库使用 5% / 80% 软删样本同批交替采样，记录完整摘要 P50 / P95、返回行数和计划。未读分组较多的样本逐库确认 P95 下降，另核对空收件箱、少量未读的 P95。任一场景若出现可复现退化，先解释执行计划并复测再收口。 |
 
+<a id="sqlite-implementation-validation"></a>
+
 ## 实施与 SQLite 验证
 
 读侧实现已接入实际仓储和服务。SQLite 回归通过独立写连接，在首屏及续页的摘要语句执行前提交真实已读操作，两次均返回 `409 Notification.CursorExpired`。另已核对历史状态回退、64 位事件总数、屏蔽后分类计数、同时间戳分页顺序、旧接口总数和跨租户隔离。[双库回归入口](../../Radish.Api.Tests/Repositories/NotificationInboxSummaryRepositoryTest.cs)

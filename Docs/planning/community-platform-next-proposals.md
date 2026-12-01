@@ -1,19 +1,19 @@
 # 社区功能与平台治理六项提案
 
-2026-11-21 · 初始盘点依据为 `dev@7232ef65` 的源码和既有记录。第 2 项已完成默认期限隔离对照、普通 Web 实现及分场景候选联验。11 月 28 日完成普通 Web 与历史入口共用浏览器资料的修复复验。其余五项为提案，客户端平台建设及客户端连接继续暂停。[当前进行中](./current.md) · [能力专题地图](./topics.md)
+初始盘点依据为 2026-11-21 的 `dev@7232ef65`。普通 Web 会话完成隔离候选联验后已合入 `master`。软删除查询已完成论坛索引双库验收，通知摘要读侧等待 PostgreSQL 验收。社区徽章、第三方 API Key、农场 / 牧场和插件系统仍处于提案阶段。客户端平台建设及客户端连接继续暂停。[当前进行中](./current.md) · [能力专题地图](./topics.md)
 
 ## 推进顺位
 
 | 建议顺位 | 专题 | 可独立验收的第一份交付 |
 | --- | --- | --- |
 | 1 | [Token 过期与隔夜恢复](#session) | 定位掉线原因，验证普通 Web 用户隔夜恢复及服务端撤销 |
-| 2 | [软删除查询效率](#soft-delete) | 取得 PostgreSQL / SQLite 热点查询对照，再决定单个索引批是否实施 |
+| 2 | [软删除查询效率](#soft-delete) | 双库热点对照及论坛覆盖索引迁移已验收，通知摘要读侧待 PostgreSQL 验收 |
 | 3 | [社区徽章](#badges) | 贡献自动授予、人工授予与撤销、个人徽章页和通知 |
 | 4 | [第三方 API Key](#api-keys) | 管理员签发的应用凭据可访问指定只读接口，权限、撤销、配额与审计闭环 |
 | 5 | [农场 / 牧场](#farm) | 先验证播种、等待和收获，再以自产饲料接入喂养与领取产物 |
 | 6 | [插件系统](#plugins) | 随部署交付的受信插件通过一个版本化扩展点工作，可停用和回退 |
 
-先处理已经出现的隔夜掉线。软删除先做取证，只有实际查询计划和开销支持时才修改索引。徽章与 API Key 可独立推进；农场首版可独立运行，后续才考虑发放农场徽章。插件需由一个具体扩展点驱动，外部插件若需访问 Radish 再复用第三方授权。单人开发一次选一个主要专题。涉及鉴权、数据模型、索引、部署或运行时的变更均先冻结范围与验证方案。
+查询效率调整以实际查询计划和开销为依据。徽章与 API Key 可独立推进，农场首版可独立运行，后续才考虑发放农场徽章。插件需由一个具体扩展点驱动，外部插件若需访问 Radish 再复用第三方授权。单人开发一次选一个主要专题。涉及鉴权、数据模型、索引、部署或运行时的变更均先明确范围与验证方案。
 
 <a id="badges"></a>
 
@@ -97,10 +97,12 @@
 
 **当前边界。** [通用 Repository](../../Radish.Repository/Base/BaseRepository.cs)按实体能力附加租户范围与 `IsDeleted = false`，部分路径允许明确包含已删除数据。帖子列表、通知分组和互动表已有包含 `IsDeleted` 的组合索引；布尔条件开销、实际筛选能力、排序和分页代价需要看生成 SQL、数据分布及执行计划。默认本地为 SQLite，部署主要为 PostgreSQL，两边分别验证。[数据库总览](../guide/database-overview.md)
 
+2026-12-01 已完成帖子分页与通知收件箱的双库基线。论坛公共区计数覆盖索引通过 Main 有序迁移落地，SQLite 与隔离 PostgreSQL 均验证了迁移、回滚与分页顺序。通知未读摘要按独立读侧切片推进，其单语句聚合已通过 SQLite 验证。[双库基线](../records/soft-delete-query-baseline-2026-12-01.md) · [论坛迁移](../records/forum-count-index-probe-2026-12-01.md#迁移验证) · [通知摘要](../records/notification-inbox-summary-review-2026-12-01.md)
+
 | 切片 | 执行与验收 |
 | --- | --- |
 | 先找热点 | 从帖子分页、通知收件箱或评论分页挑 2–3 条代表查询，保留实际 SQL 形状和绑定方式。合成代表行数、租户分布、活跃比例及排序游标，包含高 / 低软删比例。PostgreSQL 看 `EXPLAIN (ANALYZE, BUFFERS)`，SQLite 看 `EXPLAIN QUERY PLAN`，分别记录取行量、读块、排序、耗时分布及写入成本。 |
 | 小批调整 | 对照现有组合索引、以租户和业务键为前缀的分页索引、仅有效行的部分索引。部分索引需要实际查询谓词可被规划器识别。确认 SqlSugar 常量 / 参数、PostgreSQL prepared plan、SQLite 实际谓词语法，再决定采用哪种索引。若主要成本是排序、宽行或 join，按证据改对应路径。 |
 | 审计与上线 | 对照前后分页顺序、普通读、管理端包含已删、跨租户隔离、软删、恢复和唯一约束。只给确定有收益的索引新增 DbMigrate 前滚 migration，覆盖旧库升级、重复 apply、verify 和恢复。当前部署与 migration 采用停写与事务；若需要 PostgreSQL 并发建索引，单独评审事务外执行与失败后的无效索引处置。 |
 
-优先看正常分布下的热点 P95 和扫描行数降幅，同时核对写入、删除 / 恢复、索引体积、迁移锁等待。基线出来后再冻结验收阈值与首批查询。历史归档或硬删除牵涉引用、恢复和留存标准，独立评审。[PostgreSQL 16 部分索引](https://www.postgresql.org/docs/16/indexes-partial.html) · [PostgreSQL 16 建索引](https://www.postgresql.org/docs/16/sql-createindex.html) · [SQLite 部分索引](https://www.sqlite.org/partialindex.html) · [Radish 数据库迁移口径](../guide/database-schema-change-governance.md)
+优先看正常分布下的热点 P95 和扫描行数降幅，同时核对写入、删除 / 恢复、索引体积和迁移锁等待。各读路径按双库基线确定验收口径和改动范围。历史归档或硬删除牵涉引用、恢复和留存标准，独立评审。[PostgreSQL 16 部分索引](https://www.postgresql.org/docs/16/indexes-partial.html) · [PostgreSQL 16 建索引](https://www.postgresql.org/docs/16/sql-createindex.html) · [SQLite 部分索引](https://www.sqlite.org/partialindex.html) · [Radish 数据库迁移口径](../guide/database-schema-change-governance.md)
