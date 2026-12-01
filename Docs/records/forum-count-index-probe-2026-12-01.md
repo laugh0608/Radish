@@ -58,6 +58,6 @@
 
 Main 库通过 `20261201_025_forum_post_list_covering_index` 将 `idx_post_forum_list` 前滚到六列定义。新库按实体建表。有序迁移接受旧实体生成的降序版本和旧辅助入口生成的全升序版本。存在同名的异常索引时拒绝替换。缺失的索引由有序迁移补齐，已登记迁移由严格验证检查索引归属、键列、方向及普通索引属性。[有序迁移](../../Radish.DbMigrate/ForumPostListCoveringIndexMigration.cs) · [索引模型](../../Radish.Model/Post.cs)
 
-SQLite 已通过新库、两种旧索引方向、缺失索引、异常结构拒绝、账本登记、重复应用、重建失败回滚和只读验证。分页测试核对了公共区、租户加共享区的总数与返回 ID 顺序，同时排除了已删、停用、未发布和其他租户的帖子。PostgreSQL 已接入对应集成用例，实测待隔离启动授权。[迁移回归测试](../../Radish.Api.Tests/Repositories/ForumPostListCoveringIndexMigrationTest.cs)
+SQLite 与隔离 PostgreSQL `17.10` 均已通过新库、两种旧索引方向、缺失索引、异常结构拒绝、账本登记、重复应用、重建失败回滚和只读验证。分页测试核对了公共区、租户加共享区的总数与返回 ID 顺序，同时排除了已删、停用、未发布和其他租户的帖子。[迁移回归测试](../../Radish.Api.Tests/Repositories/ForumPostListCoveringIndexMigrationTest.cs)
 
-本机严格构建为零警告，迁移、账本、论坛收藏、公开发现及 PostgreSQL 测试集合约定的定向回归共 16 项通过。该结果中的迁移行为证据来自 SQLite。
+本机严格构建为零警告。不依赖外部 PostgreSQL 的迁移与关联回归共 16 项通过。随后在 `dev@28f1928b` 实跑的 PostgreSQL 迁移用例 2 项通过。测试用临时数据库与容器均已清理。正式部署窗口、重建时长及备份恢复仍按发布演练核对。
