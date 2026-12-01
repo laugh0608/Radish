@@ -5,6 +5,7 @@
 本页是 `Docs/records/` 的统一入口，收纳批次级回归记录、人工验收清单、发布 / 回滚记录、checklist / template 与 spike / 评估观察记录。如果你要找的是“当前系统怎么工作”，请先回到 [Guide 手册索引](/guide/)。
 ## 一、通用模板与总索引
 
+- [2026-12-01 论坛公共区计数覆盖索引对照](./forum-count-index-probe-2026-12-01.md) · SQLite 候选读写代价、分页校验与 PostgreSQL 复核边界
 - [2026-12-01 论坛与通知软删除查询基线](./soft-delete-query-baseline-2026-12-01.md) · SQLite 与 PostgreSQL 的实际 SQL、执行计划和 P95 对照
 - [2026-11-28 日终文档回顾](./day-end-doc-review-2026-11-28.md) · 当天 13 个提交、普通 Web 候选验收与下轮查询基线建议
 - [2026-11-28 普通 Web 与独立客户端的凭据隔离验收](./auth-session-client-isolation-2026-11-28.md) · 浏览器存储、各客户端回调、Scalar 入口与 Auth 日志
