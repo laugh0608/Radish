@@ -1,18 +1,19 @@
 # 论坛公共区计数覆盖索引对照
 
-2026-12-01，以 `dev@d4b9e5f4` 为证据基线。SQLite 对照已完成，PostgreSQL 候选复核待隔离启动授权。[双库原始基线](./soft-delete-query-baseline-2026-12-01.md)
+2026-12-01，以 `dev@d4b9e5f4` 为查询基线。SQLite `3.53.3` 与隔离 PostgreSQL `17.10` 均已完成候选对照。[双库原始基线](./soft-delete-query-baseline-2026-12-01.md)
 
 ## 结论
 
-在 `idx_post_forum_list` 的原键序末尾追加 `IsEnabled`，可使 SQLite 的论坛 `COUNT` 使用覆盖索引，省去读取帖子表校验启用状态。5% 软删样本里，公共区的 P95 两轮均约 `0.4 ms`，原索引为 `9.926–15.774 ms`。既有分页 SQL、总数和返回 ID 顺序均通过对照。
+建议进入单个覆盖索引迁移评审。在 `idx_post_forum_list` 原键序末尾追加 `IsEnabled` 后，SQLite 采用覆盖搜索，已经 `VACUUM` 的 PostgreSQL 样本采用仅索引扫描。5% 软删时，公共区 `COUNT` 的 P95 在 SQLite 两轮均约 `0.4 ms`，原索引为 `9.926–15.774 ms`。PostgreSQL 则从 `8.357 ms` 降到 `0.889 ms`。两库分别核对了原 SQL、绑定参数、总数和页内 ID 顺序。非零租户取页仍有排序。
 
-两种软删比例下，候选使 SQLite 活动页空间各增加 `120 KiB`。更新 `IsEnabled` 的 500 条批次 P50 由约 `1.0 ms` 增至 `1.4–1.5 ms`。软删字段原本就在索引里，同一实验的 `IsDeleted` 批次 P50 接近。SQLite 收益值得继续验证，项目模型与迁移仍待 PostgreSQL 对照后评审。
+两种软删比例下，SQLite 活动页空间各增加 `120 KiB`，PostgreSQL 的该索引各增加 `1,056 KiB`（约 `22%`）。SQLite 更新 `IsEnabled` 的 500 条批次 P50 由约 `1.0 ms` 增至 `1.4–1.5 ms`。`IsDeleted` 原本就在索引里，同一实验的更新批次 P50 接近。PostgreSQL 的持续写入、WAL 和线上可见性图成本未量测。
 
 ## 候选和方法
 
 只在测试库试验替换现有论坛列表索引。原键序为 `(TenantId, IsDeleted, IsPublished, IsTop DESC, CreateTime DESC)`，候选仅在末尾追加 `IsEnabled`。分类索引和 PublicId 唯一索引继续参与优化器选择。[帖子索引定义](../../Radish.Model/Post.cs) · [索引维护入口](../../Radish.DbMigrate/DbMigrateRunner.cs)
 
 - 每种软删比例复用前一轮的 `120,000` 条合成帖子，包含共享区、目标租户和其他租户。SQLite `3.53.3` 使用 WAL，以同一测试库依次建立两个互斥索引版本。两棵索引均在装载完成后批量构建或 `REINDEX`，再各跑 `ANALYZE`，减少装载顺序对占用的影响。
+- PostgreSQL `17.10`（ARM64）在本机 OrbStack 的一次性回环容器中运行，限 2 CPU、1 GiB 内存、512 MiB 数据 `tmpfs`。使用 `UNLOGGED` 合成表，同样比较互斥索引。原索引在装载后 `REINDEX`，两个版本分别执行 `VACUUM (ANALYZE)`，用 `pg_relation_size` 读取索引体积。已清理隔离容器及临时存储。
 - 直接调用前一轮的 `QueryForumPostPageAsync`，分别检查公共租户 `0` 和租户 `9` 加共享区，在第 1、2、25 页逐项比较结果和种子预期。各场景的 SQL 文本与绑定参数一致。5% 软删时两种租户范围总计分别为 `13,652`、`54,612`，80% 时分别为 `2,878`、`11,497`。
 - 对第一页的取页与计数重放各预热 12 次、计时 120 次，包含驱动执行及结果物化。5% 另跑一轮交换两个索引的测量先后。
 - 写入实验对公共区种子行分批切换 `IsEnabled` 或 `IsDeleted`。每批 500 次参数化更新，预热 3 批后采样 16 批，每批计时完成后回滚。时间包括索引维护和命令执行，提交、同步落盘和生产并发受独立测量约束。活动页空间按 `(page_count - freelist_count) × page_size` 记录，包含整个测试库的 B-tree 活动页，增量由互斥索引对照得到。
@@ -32,6 +33,23 @@
 
 `EXPLAIN QUERY PLAN` 在两种软删比例下均显示计数从原索引回表变为候选覆盖搜索。公共区仍沿索引取页，租户加共享区仍有临时排序。5% 交换测量顺序后，公共区 `COUNT` P95 为 `9.926 → 0.406 ms`，租户加共享区为 `27.768 → 1.783 ms`。同轮租户加共享区取页为 `0.141 → 0.303 ms`，取页耗时仍需在 PostgreSQL 上单列对照。两轮的 `IsEnabled` 写入 P50 均约 `1.0 → 1.4–1.5 ms`。
 
-## PostgreSQL 复核边界
+## PostgreSQL 实测
 
-下一步用相同种子与真实参数验证公共区计数能否减少回表，分别记录 `EXPLAIN (ANALYZE, BUFFERS)` 的共享块、`Heap Fetches`、取页及非零租户的计划变化，并核对 `pg_relation_size`。PostgreSQL 仅索引扫描仍可能回表检查可见性，需区分预热、已 `VACUUM` 的测试样本与活跃写入场景。若收益支持变更，再单独评审正式模型、已有库有序迁移和 `verify` 覆盖。[软删除提案](../planning/community-platform-next-proposals.md#soft-delete) · [结构迁移规则](../guide/database-schema-change-governance.md)
+下表为 P95，单位毫秒。箭头从原索引指向候选索引。
+
+| 语句 | 5% 软删 | 80% 软删 |
+| --- | ---: | ---: |
+| 公共区 `COUNT` | 8.357 → 0.889 | 1.440 → 0.498 |
+| 公共区取首屏 | 0.365 → 0.307 | 0.435 → 0.326 |
+| 租户加共享区 `COUNT` | 14.917 → 5.935 | 6.431 → 2.203 |
+| 租户加共享区取首屏 | 37.821 → 38.328 | 9.302 → 10.171 |
+
+- 公共区 `COUNT` 在两个比例下均从位图回表变为仅索引扫描。预热前 `EXPLAIN (ANALYZE, BUFFERS)` 的共享块命中分别为 `9,534 → 88`、`2,971 → 22`，两次候选的 `Heap Fetches` 均为 `0`。公共区首屏继续按索引顺序取 20 条。
+- 租户加共享区的 `COUNT` 在 5% 由全表扫描变为仅索引扫描，80% 由位图回表变为仅索引扫描。两组候选仍在索引上过滤租户条件，共享块命中均为 `726`。首屏取页继续执行 top-N 排序，5% 为并行全表扫描，80% 为索引位图并集后回表。
+- 上述 `0` 次堆回访来自 `VACUUM` 后的只读样本。活跃写入下的堆访问、HOT 更新、WAL、停写窗口和迁移耗时需另行验证，不能由此次计数收益推定。
+
+## 待确认的迁移范围
+
+1. 将正式的 `idx_post_forum_list` 收敛为本次验证过的六列定义，保留原键序及置顶、创建时间的降序，追加 `IsEnabled`。同步实体声明和旧建库辅助入口，保留分类和 PublicId 索引。由于旧辅助入口只按名称和列名维护索引，迁移前应读取两个 provider 的物理列序和方向，核对历史定义。[模型声明](../../Radish.Model/Post.cs) · [旧建库辅助入口](../../Radish.DbMigrate/DbMigrateRunner.cs)
+2. 已有库通过有序 Main 库 migration 在现有停写、备份与事务边界内替换同名索引。用物理名称引用列和表，`Verify` 精确核对索引归属、完整列序、排序方向与普通索引属性。事务失败由原迁移边界回滚，部署后按备份恢复契约处理。
+3. SQLite 与 PostgreSQL 覆盖新库、已有库、重复 `apply`、异常索引结构与严格 `verify`，复核总数、共享区可见性与分页顺序。发布前在代表规模上量测重建时间、空间余量与写入影响。[软删除提案](../planning/community-platform-next-proposals.md#soft-delete) · [结构迁移规则](../guide/database-schema-change-governance.md)
