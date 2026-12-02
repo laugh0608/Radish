@@ -34,12 +34,13 @@ export function parseOptions(args) {
     requireCondition(match && !Object.hasOwn(options, match[1]), `Invalid/duplicate option: ${arg}`);
     options[match[1]] = match[2];
   }
-  requireCondition(['native', 'docker', 'cleanup'].includes(options.mode), 'Mode must be native/docker/cleanup');
+  requireCondition(['native', 'local-native', 'docker', 'cleanup'].includes(options.mode), 'Mode must be native/local-native/docker/cleanup');
   requireCondition(Object.hasOwn(profiles, options.rid), 'Only the three approved native x64 RIDs are supported');
   requireCondition(options.mode !== 'docker' || options.rid === 'linux-x64', 'Docker requires native linux-x64');
   if (options.service) requireCondition(Object.hasOwn(hosts, options.service) && options.rid === 'linux-x64', 'Invalid service');
   requireCondition(options.mode !== 'docker' || options.service, 'Docker needs one service');
   requireCondition(options.mode !== 'native' || !options.service, 'Native mode cannot select a service');
+  requireCondition(options.mode !== 'local-native' || (options.rid === 'osx-x64' && !options.service), 'Local native validation is limited to osx-x64');
   return options;
 }
 
@@ -116,6 +117,13 @@ export function assertEvidence(directory) {
 }
 
 function taskLocation(options, environment) {
+  if (options.mode === 'local-native') {
+    requireCondition(environment.GITHUB_ACTIONS !== 'true' && process.platform === 'darwin' && process.arch === 'x64',
+      'Local native validation requires a real Intel Mac outside GitHub Actions');
+    assertApprovedRevision(environment, environment.EXPECTED_HEAD_SHA, true);
+    const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'radish-sqlite-local-'));
+    return { taskId: path.basename(root), root, source: path.join(root, 'source'), evidence: path.join(root, 'evidence') };
+  }
   requireCondition(environment.GITHUB_ACTIONS === 'true' && /^\d+$/u.test(environment.GITHUB_RUN_ID ?? '')
     && /^\d+$/u.test(environment.GITHUB_RUN_ATTEMPT ?? '') && environment.RUNNER_TEMP, 'Only an explicitly dispatched GitHub runner may execute this orchestrator');
   const taskId = `radish-sqlite-${environment.GITHUB_RUN_ID}-${environment.GITHUB_RUN_ATTEMPT}-${options.service ?? options.rid}`;
@@ -123,10 +131,11 @@ function taskLocation(options, environment) {
   return { taskId, root, source: path.join(root, 'source'), evidence: path.join(root, 'evidence') };
 }
 
-export function assertApprovedRevision(environment, revision) {
-  requireCondition(/^[a-f0-9]{40}$/u.test(environment.EXPECTED_HEAD_SHA ?? '')
-    && environment.EXPECTED_HEAD_SHA === environment.GITHUB_SHA
-    && revision === environment.GITHUB_SHA, 'Explicit approved workflow commit and checkout must match');
+export function assertApprovedRevision(environment, revision, local = false) {
+  const expected = environment.EXPECTED_HEAD_SHA ?? '';
+  requireCondition(/^[a-f0-9]{40}$/u.test(expected) && expected === revision
+    && (local || expected === environment.GITHUB_SHA),
+  local ? 'Explicit approved local commit and checkout must match' : 'Explicit approved workflow commit and checkout must match');
 }
 
 export function retainProbeEvidence(source, destination) {
@@ -354,13 +363,13 @@ async function inspectCompiler(execution, rid) {
     outputSha256: sha(binary), outputArchitecture: 'x64', executed: false };
 }
 
-async function inspectPlatform(execution, rid) {
+async function inspectPlatform(execution, rid, local) {
   let machine = process.env.PROCESSOR_ARCHITECTURE;
   let translated = false;
   if (process.platform !== 'win32') machine = (await execution.run('uname', ['-m'], 'machine')).trim();
   if (process.platform === 'darwin') translated = (await execution.run('sysctl', ['-in', 'sysctl.proc_translated'], 'translation', { allowed: [0, 1] })).trim() === '1';
   assertNativePlatform(rid, process.platform, process.arch, machine, translated);
-  requireCondition(process.env.RUNNER_ARCH === 'X64', 'Runner metadata must be X64');
+  if (!local) requireCondition(process.env.RUNNER_ARCH === 'X64', 'Runner metadata must be X64');
   requireCondition(process.version === 'v24.22.2', 'Wrong Node version');
   requireCondition((await execution.run('dotnet', ['--version'], 'sdk')).trim() === '10.0.403', 'Wrong SDK');
   const runtimes = await execution.run('dotnet', ['--list-runtimes'], 'runtimes');
@@ -572,9 +581,15 @@ export async function main(args, environment = process.env) {
     }
     return;
   }
-  requireCondition(environment.GITHUB_EVENT_NAME === 'workflow_dispatch', 'SQLite mode is manual only');
-  assertApprovedRevision(environment, environment.GITHUB_SHA);
-  requireCondition(!fs.existsSync(location.root), 'Task directory exists'); fs.mkdirSync(location.evidence, { recursive: true }); execution.persist();
+  const local = options.mode === 'local-native';
+  if (!local) {
+    requireCondition(environment.GITHUB_EVENT_NAME === 'workflow_dispatch', 'SQLite mode is manual only');
+    assertApprovedRevision(environment, environment.GITHUB_SHA);
+    requireCondition(!fs.existsSync(location.root), 'Task directory exists');
+  }
+  fs.mkdirSync(location.evidence, { recursive: true });
+  execution.persist();
+  if (local) console.log(`Local SQLite evidence: ${location.evidence}`);
   const cleanEnv = Object.fromEntries(Object.entries(environment).filter(([key]) => !/^(?:RADISH_TEST_|Databases__|OpenIddict__|Hangfire__|Redis__|ConnectionStrings__)/iu.test(key)));
   execution.environment = { ...cleanEnv, NUGET_PACKAGES: path.join(location.source, '.nuget/packages'), NUGET_HTTP_CACHE_PATH: path.join(location.root, 'http-cache'), DOTNET_CLI_HOME: path.join(location.root, 'cli-home'), DOTNET_CLI_UI_LANGUAGE: 'en', DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false', DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE: 'false', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1', DOTNET_CLI_USE_MSBUILD_SERVER: '0', MSBUILDDISABLENODEREUSE: '1', UseSharedCompilation: 'false', TMPDIR: path.join(location.root, 'tmp'), TEMP: path.join(location.root, 'tmp'), TMP: path.join(location.root, 'tmp') };
   for (const name of ['http-cache', 'cli-home', 'tmp', 'source']) fs.mkdirSync(path.join(location.root, name));
@@ -582,17 +597,20 @@ export async function main(args, environment = process.env) {
   const stop = () => execution.cancel();
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
   try {
-    const revision = (await execution.run('git', ['rev-parse', 'HEAD'], 'revision', { cwd: repository })).trim(); assertApprovedRevision(environment, revision);
+    const revision = (await execution.run('git', ['rev-parse', 'HEAD'], 'revision', { cwd: repository })).trim();
+    assertApprovedRevision(environment, revision, local);
     await execution.run('git', ['archive', '--format=tar', `--output=${path.join(location.root, 'source.tar')}`, revision], 'archive', { cwd: repository });
     await execution.run('tar', ['-xf', path.join(location.root, 'source.tar'), '-C', location.source], 'extract', { cwd: repository });
     write(path.join(location.source, 'global.json'), { sdk: { version: '10.0.403', rollForward: 'disable', allowPrerelease: false } });
-    write(path.join(location.evidence, 'candidate.json'), { revision, expectedHeadSha: environment.EXPECTED_HEAD_SHA, workflowSha: environment.GITHUB_WORKFLOW_SHA,
-      runId: environment.GITHUB_RUN_ID, runAttempt: environment.GITHUB_RUN_ATTEMPT, globalJsonSha256: sha(path.join(location.source, 'global.json')) });
+    const provenance = local ? { execution: 'local-macos-native' } : { workflowSha: environment.GITHUB_WORKFLOW_SHA,
+      runId: environment.GITHUB_RUN_ID, runAttempt: environment.GITHUB_RUN_ATTEMPT };
+    write(path.join(location.evidence, 'candidate.json'), { revision, expectedHeadSha: environment.EXPECTED_HEAD_SHA,
+      ...provenance, globalJsonSha256: sha(path.join(location.source, 'global.json')) });
     await execution.run(process.execPath, ['--test', 'Scripts/sqlite/probe-contract.test.mjs', 'Scripts/ci/sqlite-macos-toolchain.test.mjs',
       ...(options.mode === 'docker' ? ['Scripts/ci/sqlite-container-identity.test.mjs'] : [])], 'validation-contracts');
-    await inspectPlatform(execution, options.rid);
+    await inspectPlatform(execution, options.rid, local);
     const expected = json(path.join(location.source, 'Docs/records/sqlite-native-unification-evidence-2026-10-31.json')).packageIdentities;
-    if (options.mode === 'native') await native(execution, options.rid, expected);
+    if (options.mode === 'native' || local) await native(execution, options.rid, expected);
     else await dockerValidation(execution, options.service);
     write(path.join(location.evidence, 'result.json'), { status: 'passed', options, revision });
   } catch (caught) {
