@@ -2,6 +2,7 @@ export const enUsers = {
   'users.badges.title': 'Community contribution badges',
   'users.badges.firstTopic': 'First public topic',
   'users.badges.firstAcceptedAnswer': 'First public answer accepted',
+  'users.badges.firstWikiContribution': 'First public Wiki contribution approved',
   'users.badges.rule': 'Automatic award rule',
   'users.badges.loading': 'Loading badges…',
   'users.badges.loadFailed': 'Could not load the badges or rule.',

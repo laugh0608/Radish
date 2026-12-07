@@ -31,7 +31,7 @@
 
 ## 接下来的事项
 
-1. **推进社区徽章的 Wiki 贡献规则**。公开主题与回答采纳两条规则已通过双库和隔离 Web 代表路径验收。下一批先确认贡献归属、审核和正式发布时点，以及来源的公开读取口径。[社区徽章专题](../features/community-badges.md)
+1. **评审第三方 API Key 首批范围**。按提案确认首个集成场景与最小只读接口清单，再确定 Console 签发、作用域、停用和审计的验收边界。[第三方 API Key 提案](./community-platform-next-proposals.md#api-keys)
 2. **客户端恢复后按原顺位推进**。P8-C Windows、P8-D Linux、P8-E 成组验收完成后接续客户端连接。各平台须取得目标工具链、认证 / 安全存储、窗口 / 输入与重启证据，签名、真机与分发按平台单列。客户端连接按[已确认规划](../frontend/client-server-connection-plan.md)完成同包实例选择、隔离与恢复。
 3. **按范围验收后转入维护为主**。日志完整候选、已确认 Native 平台范围和客户端连接分别验收后，再作阶段评审。批次集成与正式发行 / 生产部署分开，商店分发和外部设备条件继续按各平台门禁。
 
@@ -58,7 +58,7 @@
 
 ## 最近结论
 
-12 月 7 日，社区贡献徽章完成首次发布公开主题与首次公开回答获采纳。本人可选公开展示，Console 按徽章治理。移动访客可打开仍有效的获采纳回答，采纳被撤销后保留徽章并隐藏来源。双库与隔离 Web 代表链路已验收。[公开主题验收](../records/community-badges-first-topic-2026-12-07.md) · [回答采纳验收](../records/community-badges-accepted-answer-2026-12-07.md)
+12 月 7 日，社区贡献徽章完成首次发布公开主题、首次公开回答获采纳和首次公开 Wiki 贡献获批。本人可选公开展示，Console 按徽章治理，来源按当前匿名可读性和授予规则复核。[公开主题验收](../records/community-badges-first-topic-2026-12-07.md) · [回答采纳验收](../records/community-badges-accepted-answer-2026-12-07.md) · [Wiki 贡献验收](../records/community-badges-wiki-contribution-2026-12-07.md)
 
 12 月 7 日，通知摘要通过 SQLite 和隔离 PostgreSQL 的正确性与性能验收。按连接配置复用 SQL 消除了重复构造开销，5% / 80% 软删下两库大样本的 P95 在两轮复验中均下降。分页版本冲突、旧接口和同时间戳页序均通过回归。[双库验收记录](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
 

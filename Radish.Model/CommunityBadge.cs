@@ -8,11 +8,13 @@ public static class CommunityBadgeKeys
 {
     public const string FirstPublicTopic = "first-public-topic";
     public const string FirstPublicAcceptedAnswer = "first-public-accepted-answer";
+    public const string FirstPublicWikiContribution = "first-public-wiki-contribution";
 
     public static string? GetName(string? key, bool english) => key switch
     {
         FirstPublicTopic => english ? "First public topic" : "首次发布公开主题",
         FirstPublicAcceptedAnswer => english ? "First public answer accepted" : "首次公开回答获采纳",
+        FirstPublicWikiContribution => english ? "First public Wiki contribution approved" : "首次公开 Wiki 贡献获批",
         _ => null
     };
 }
@@ -32,6 +34,7 @@ public sealed class CommunityBadgeRule : RootEntityTKey<long>
 {
     public const long FirstPublicTopicId = 1;
     public const long FirstPublicAcceptedAnswerId = 2;
+    public const long FirstPublicWikiContributionId = 3;
     public bool IsEnabled { get; set; }
     public DateTime EnabledSinceUtc { get; set; }
     public long Revision { get; set; }
@@ -62,6 +65,14 @@ public sealed class CommunityBadgeAnswerSource : RootEntityTKey<long>
 }
 
 public sealed record CommunityBadgeAcceptedAnswer(Post Post, PostAnswer Answer, PostAnswerAcceptanceEvent Acceptance);
+
+[SugarTable("CommunityBadgeWikiSource")]
+public sealed class CommunityBadgeWikiSource : RootEntityTKey<long>
+{
+    // Id 与授予记录 ID 一致。审核凭证固定，公开链接使用文档当前 Slug。
+    public long DocumentId { get; set; }
+    public long ReviewEventId { get; set; }
+}
 
 [SugarTable("CommunityBadgeAction")]
 [SugarIndex("idx_community_badge_action_user", nameof(TenantId), OrderByType.Asc,

@@ -927,6 +927,14 @@ public partial class WikiDocumentService
         }
         await AddReviewEventAsync(document, draft, eventAction, reviewerId, reviewerNameValue, comment,
             dto.ExpectedDraftVersion + 1, now);
+        if (eventAction == WikiDocumentReviewActions.Apply && document.TenantId == 0 &&
+            document.OwnerUserId is > 0 && draft.SubmittedBy == document.OwnerUserId && reviewerId != document.OwnerUserId &&
+            _reliableOutboxService != null)
+        {
+            var appliedDocument = await _wikiDocumentRepository.QueryByIdAsync(document.Id)
+                ?? throw GovernanceTargetUnavailable();
+            await QueuePublicWikiBadgeEvaluationAsync(appliedDocument, now);
+        }
         if (document.OwnerUserId.HasValue)
         {
             await QueueWikiNotificationAsync(
@@ -1248,6 +1256,22 @@ public partial class WikiDocumentService
             DraftVersion = draftVersion,
             CreateTime = now
         });
+    }
+
+    private async Task QueuePublicWikiBadgeEvaluationAsync(WikiDocument document, DateTime occurredAtUtc)
+    {
+        if (_reliableOutboxService == null || document.TenantId != 0 ||
+            document.OwnerUserId is not > 0 || document.Version <= 0 || document.IsDeleted ||
+            document.Status != (int)WikiDocumentStatusEnum.Published ||
+            document.Visibility != (int)WikiDocumentVisibilityEnum.Public)
+            return;
+
+        var contribution = new CommunityBadgeWikiContributionTaskPayload(
+            document.Id, document.OwnerUserId.Value, document.Version, document.GovernanceVersion);
+        await _reliableOutboxService.AddAsync(
+            ReliableOutboxSources.Main, document.TenantId, ReliableTaskTypes.CommunityBadgeWikiContributionPublic,
+            contribution.GetTaskKey(), nameof(WikiDocument),
+            document.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), contribution, occurredAtUtc);
     }
 
     private async Task QueueWikiNotificationAsync(

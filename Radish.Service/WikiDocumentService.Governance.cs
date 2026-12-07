@@ -694,6 +694,11 @@ public partial class WikiDocumentService
                     operatorId,
                     ResolveOperatorName(operatorName),
                     nowUtc ?? DateTime.UtcNow));
+            var prior = result.GovernanceEvent;
+            if (prior.FromStatus != (int)WikiDocumentStatusEnum.Published ||
+                prior.FromVisibility != (int)WikiDocumentVisibilityEnum.Public || prior.FromIsDeleted)
+                await QueuePublicWikiBadgeEvaluationAsync(result.Document, prior.CreateTime);
+
             return new WikiDocumentGovernanceMutationVo
             {
                 VoDocument = WikiMapper.ToWikiDocumentDetailVo(result.Document),

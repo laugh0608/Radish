@@ -110,6 +110,17 @@ public sealed class ReliableTaskProcessor : IReliableTaskProcessor
                 await (_communityBadgeService ?? throw new InvalidOperationException("缺少社区徽章服务"))
                     .AwardForAcceptedAnswerAsync(message.TenantId, acceptance.AuthorId, acceptance.AcceptanceEventId, message.OccurredAtUtc);
                 break;
+            case ReliableTaskTypes.CommunityBadgeWikiContributionPublic:
+                var contribution = Deserialize<CommunityBadgeWikiContributionTaskPayload>(message);
+                if (message.SourceDatabase != ReliableOutboxSources.Main || message.TenantId != 0 ||
+                    message.AggregateType != nameof(WikiDocument) || contribution.DocumentId <= 0 ||
+                    contribution.OwnerId <= 0 || contribution.DocumentVersion <= 0 || contribution.GovernanceVersion < 0 ||
+                    message.AggregateId != contribution.DocumentId.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
+                    message.IdempotencyKey != contribution.GetTaskKey())
+                    throw new PermanentReliableTaskException("社区徽章 Wiki 贡献任务来源无效");
+                await (_communityBadgeService ?? throw new InvalidOperationException("缺少社区徽章服务"))
+                    .AwardForWikiContributionAsync(message.TenantId, contribution, message.OccurredAtUtc);
+                break;
             case ReliableTaskTypes.PostLiked:
                 await ProcessLikeAsync(
                     Deserialize<LikeEffectsTaskPayload>(message),

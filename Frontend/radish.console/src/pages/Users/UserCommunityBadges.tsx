@@ -5,6 +5,7 @@ import {
   changeCommunityBadgeGrant,
   FIRST_PUBLIC_ACCEPTED_ANSWER_BADGE,
   FIRST_PUBLIC_TOPIC_BADGE,
+  FIRST_PUBLIC_WIKI_CONTRIBUTION_BADGE,
   getAdminCommunityBadgeRule,
   getAdminCommunityBadges,
   setAdminCommunityBadgeRule,
@@ -24,6 +25,7 @@ interface Props {
 const badgeDefinitions = [
   { key: FIRST_PUBLIC_TOPIC_BADGE, title: 'users.badges.firstTopic' },
   { key: FIRST_PUBLIC_ACCEPTED_ANSWER_BADGE, title: 'users.badges.firstAcceptedAnswer' },
+  { key: FIRST_PUBLIC_WIKI_CONTRIBUTION_BADGE, title: 'users.badges.firstWikiContribution' },
 ] as const;
 
 export const UserCommunityBadges = ({ userId, tenantId }: Props) => {

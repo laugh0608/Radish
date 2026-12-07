@@ -3,6 +3,7 @@ using Radish.Model;
 using Radish.Repository.Base;
 using Radish.Repository.UnitOfWorks;
 using Radish.Shared.Constants;
+using Radish.Shared.CustomEnum;
 using SqlSugar;
 
 namespace Radish.Repository;
@@ -98,6 +99,52 @@ public sealed class CommunityBadgeRepository(IUnitOfWorkManage unitOfWork) :
     {
         if (await DbProtectedClient.Insertable(source).ExecuteCommandAsync() != 1)
             throw new InvalidOperationException("写入回答采纳徽章来源失败。");
+    }
+
+    public async Task<WikiDocumentReviewEvent?> GetPublicWikiApprovalAsync(
+        long tenantId, CommunityBadgeWikiContributionTaskPayload contribution)
+    {
+        if (tenantId != 0)
+            return null;
+
+        var db = DbProtectedClient;
+        if (db.CurrentConnectionConfig.DbType == DbType.PostgreSQL)
+            await LockForAwardAsync<WikiDocument>(db, contribution.DocumentId);
+
+        return await db.Queryable<WikiDocumentReviewEvent, WikiDocumentDraft, WikiDocument>(
+                (review, draft, document) => new JoinQueryInfos(
+                    JoinType.Inner, draft.Id == review.DraftId && draft.DocumentId == review.DocumentId,
+                    JoinType.Inner, document.Id == review.DocumentId))
+            .ClearFilter()
+            .Where((review, draft, document) =>
+                review.TenantId == tenantId && review.DocumentId == contribution.DocumentId &&
+                review.DocumentVersion == contribution.DocumentVersion && review.Action == WikiDocumentReviewActions.Apply &&
+                review.ActorUserId > 0 && review.ActorUserId != contribution.OwnerId &&
+                draft.TenantId == tenantId && !draft.IsDeleted &&
+                draft.ReviewState == (int)WikiDocumentDraftState.Applied &&
+                draft.DraftVersion == review.DraftVersion && draft.SubmittedBy == contribution.OwnerId &&
+                document.TenantId == tenantId && document.OwnerUserId == contribution.OwnerId &&
+                document.Version >= contribution.DocumentVersion && document.GovernanceVersion >= contribution.GovernanceVersion &&
+                document.Status == (int)WikiDocumentStatusEnum.Published &&
+                document.Visibility == (int)WikiDocumentVisibilityEnum.Public && !document.IsDeleted)
+            .Select((review, draft, document) => review)
+            .FirstAsync();
+    }
+
+    public async Task<WikiDocument?> GetPublicWikiSourceAsync(long tenantId, long grantId) =>
+        await DbProtectedClient.Queryable<CommunityBadgeWikiSource, WikiDocument>(
+                (source, document) => new JoinQueryInfos(JoinType.Inner, document.Id == source.DocumentId))
+            .ClearFilter()
+            .Where((source, document) => tenantId == 0 && source.Id == grantId && document.TenantId == tenantId &&
+                document.Status == (int)WikiDocumentStatusEnum.Published &&
+                document.Visibility == (int)WikiDocumentVisibilityEnum.Public && !document.IsDeleted)
+            .Select((source, document) => document)
+            .FirstAsync();
+
+    public async Task AddWikiSourceAsync(CommunityBadgeWikiSource source)
+    {
+        if (await DbProtectedClient.Insertable(source).ExecuteCommandAsync() != 1)
+            throw new InvalidOperationException("写入 Wiki 贡献徽章来源失败。");
     }
 
     public async Task<bool> TryInsertGrantAsync(CommunityBadgeGrant grant)

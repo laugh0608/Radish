@@ -6,11 +6,15 @@ using System.Threading.Tasks;
 using Castle.DynamicProxy;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using Radish.Api.Tests.TestCollections;
 using Radish.Common.Exceptions;
+using Radish.Common.CoreTool;
+using Radish.Common.OptionTool;
 using Radish.DbMigrate;
 using Radish.Extension.AopExtension;
+using Radish.IRepository;
 using Radish.IRepository.Base;
 using Radish.IService;
 using Radish.Model;
@@ -19,6 +23,7 @@ using Radish.Repository;
 using Radish.Repository.Base;
 using Radish.Repository.UnitOfWorks;
 using Radish.Service;
+using Radish.Shared.CustomEnum;
 using SqlSugar;
 using Xunit;
 
@@ -37,6 +42,9 @@ public sealed class CommunityBadgeIntegrationTest
 
     [Fact]
     public Task AcceptedAnswerBadge_ShouldFollowTheEffectiveAcceptanceOnSqlite() => VerifySqliteAsync(VerifyAcceptanceAsync);
+
+    [Fact]
+    public Task WikiBadge_ShouldRequireAnApprovedAndPublicOwnerContributionOnSqlite() => VerifySqliteAsync(VerifyWikiAsync);
 
     private static async Task VerifySqliteAsync(Func<DbType, string, Task> verify)
     {
@@ -60,6 +68,11 @@ public sealed class CommunityBadgeIntegrationTest
     [Trait("Database", "PostgreSQL")]
     public Task AcceptedAnswerBadge_ShouldFollowTheEffectiveAcceptanceOnPostgreSql() =>
         TemporaryPostgreSqlDatabase.RunAsync(connection => VerifyAcceptanceAsync(DbType.PostgreSQL, connection));
+
+    [Fact]
+    [Trait("Database", "PostgreSQL")]
+    public Task WikiBadge_ShouldRequireAnApprovedAndPublicOwnerContributionOnPostgreSql() =>
+        TemporaryPostgreSqlDatabase.RunAsync(connection => VerifyWikiAsync(DbType.PostgreSQL, connection));
 
     private static async Task VerifyAsync(DbType type, string connection)
     {
@@ -283,6 +296,157 @@ public sealed class CommunityBadgeIntegrationTest
         {
             using var worker = CreateScope(type, connection);
             await CreateProcessor(CreateService(worker)).ProcessAsync(task);
+        }
+    }
+
+    private static async Task VerifyWikiAsync(DbType type, string connection)
+    {
+        const string key = CommunityBadgeKeys.FirstPublicWikiContribution;
+        new ServiceCollection().ConfigureApplication();
+        using var scope = CreateScope(type, connection);
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var db = scope.GetConnectionScope("main");
+        CommunityBadgeSchemaMigration.Instance.Apply(db, services);
+        AcceptedAnswerBadgeSchemaMigration.Instance.Apply(db, services);
+        var migration = WikiContributionBadgeSchemaMigration.Instance;
+        Assert.NotEmpty(migration.Verify(db, services));
+        migration.Apply(db, services);
+        Assert.Empty(migration.Verify(db, services));
+        var cutoff = db.Queryable<CommunityBadgeRule>().InSingle(CommunityBadgeRule.FirstPublicWikiContributionId).EnabledSinceUtc;
+        migration.Apply(db, services);
+        Assert.Equal(cutoff, db.Queryable<CommunityBadgeRule>().InSingle(CommunityBadgeRule.FirstPublicWikiContributionId).EnabledSinceUtc);
+
+        db.CodeFirst.InitTables<User, WikiDocument, WikiDocumentDraft, WikiDocumentRevision>();
+        db.CodeFirst.InitTables<WikiDocumentGovernanceEvent, WikiDocumentReviewEvent, WikiDocumentCollaborator>();
+        db.CodeFirst.InitTables<Attachment, ReliableOutboxMessage>();
+        var before = DateTime.SpecifyKind(cutoff.AddMinutes(-1), DateTimeKind.Utc);
+        foreach (var id in new[] { Member, OtherMember, Admin, 32903L, 32904L })
+            await db.Insertable(new User { Id = id, UserName = $"wiki-{id}", IsEnable = true, CreateTime = before }).ExecuteCommandAsync();
+
+        var uow = new UnitOfWorkManage(scope, NullLogger<UnitOfWorkManage>.Instance);
+        var outboxRepository = new ReliableOutboxRepository(scope);
+        var wiki = CreateWikiService(new ReliableOutboxService(outboxRepository));
+        var badges = CreateService(scope);
+        var processor = CreateProcessor(badges);
+
+        await SeedDraftAsync(610, OtherMember, OtherMember, published: false);
+        await ApplyAsync(wiki, 610, Admin);
+        Assert.Empty(await TasksForAsync(610));
+        await wiki.PublishAsync(610, new() { ExpectedDocumentVersion = 2, ExpectedGovernanceVersion = 0, Reason = "publish" }, Admin, "Reviewer");
+        Assert.Empty(await TasksForAsync(610));
+        var exposed = await wiki.UpdateAccessPolicyAsync(610, new()
+        {
+            ExpectedGovernanceVersion = 1, Visibility = (int)WikiDocumentVisibilityEnum.Public, Reason = "make public"
+        }, Admin, "Reviewer");
+        Assert.Equal(2, exposed.VoEvent.VoToDocumentVersion);
+        var pending = Assert.Single(await TasksForAsync(610));
+        await Task.WhenAll(DeliverAsync(pending), DeliverAsync(pending));
+        Assert.Null((await badges.GetAdminUserAsync(0, Admin, key)).VoGrant);
+        var earned = Assert.Single(await badges.GetMineAsync(0, OtherMember));
+        Assert.Equal(key, earned.VoBadgeKey);
+        Assert.Equal("wiki-610-reviewed", earned.VoSourceWikiSlug);
+        Assert.False(earned.VoIsPublic);
+        Assert.Empty(await badges.GetPublicAsync(0, OtherMember));
+        await badges.SetVisibilityAsync(0, OtherMember, new(key, true, earned.VoRevision));
+        Assert.Equal("wiki-610-reviewed", Assert.Single(await badges.GetPublicAsync(0, OtherMember)).VoSourceWikiSlug);
+        await wiki.UpdateAccessPolicyAsync(610, new()
+        {
+            ExpectedGovernanceVersion = 2, Visibility = (int)WikiDocumentVisibilityEnum.Authenticated, Reason = "restrict"
+        }, Admin, "Reviewer");
+        Assert.Null(Assert.Single(await badges.GetPublicAsync(0, OtherMember)).VoSourceWikiSlug);
+        Assert.Empty(await badges.GetPublicAsync(9, OtherMember));
+
+        await SeedDraftAsync(620, Member, Member, published: true);
+        var failing = new Mock<IReliableOutboxService>();
+        failing.Setup(service => service.AddAsync(
+                It.IsAny<string>(), It.IsAny<long>(), ReliableTaskTypes.CommunityBadgeWikiContributionPublic,
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CommunityBadgeWikiContributionTaskPayload>(),
+                It.IsAny<DateTime>(), It.IsAny<int>()))
+            .ThrowsAsync(new InvalidOperationException("badge outbox unavailable"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ApplyAsync(CreateWikiService(failing.Object), 620, Admin));
+        Assert.Equal(1, (await db.Queryable<WikiDocument>().InSingleAsync(620L)).Version);
+        Assert.False(await db.Queryable<WikiDocumentReviewEvent>().AnyAsync(review => review.DocumentId == 620));
+        await ApplyAsync(wiki, 620, Admin);
+        await DeliverAsync(Assert.Single(await TasksForAsync(620)));
+        Assert.Equal("wiki-620-reviewed", Assert.Single(await badges.GetMineAsync(0, Member)).VoSourceWikiSlug);
+
+        await SeedDraftAsync(630, 32903, Admin, published: false);
+        await ApplyAsync(wiki, 630, Admin);
+        await wiki.UpdateAccessPolicyAsync(630, new()
+        {
+            ExpectedGovernanceVersion = 0, Visibility = (int)WikiDocumentVisibilityEnum.Public, Reason = "prepare publication"
+        }, Admin, "Reviewer");
+        await wiki.PublishAsync(630, new() { ExpectedDocumentVersion = 2, ExpectedGovernanceVersion = 1, Reason = "publish" }, Admin, "Reviewer");
+        await DeliverAsync(Assert.Single(await TasksForAsync(630)));
+        Assert.Empty(await badges.GetMineAsync(0, 32903));
+        await SeedDraftAsync(640, 32904, 32904, published: true);
+        await ApplyAsync(wiki, 640, 32904);
+        Assert.Empty(await TasksForAsync(640));
+        Assert.Empty(await badges.GetMineAsync(0, 32904));
+
+        await SeedDraftAsync(650, 32904, 32904, published: false);
+        await ApplyAsync(wiki, 650, Admin);
+        await db.Updateable<WikiDocumentReviewEvent>().SetColumns(review => review.CreateTime == before)
+            .Where(review => review.DocumentId == 650 && review.Action == WikiDocumentReviewActions.Apply).ExecuteCommandAsync();
+        await wiki.UpdateAccessPolicyAsync(650, new()
+        {
+            ExpectedGovernanceVersion = 0, Visibility = (int)WikiDocumentVisibilityEnum.Public, Reason = "prepare publication"
+        }, Admin, "Reviewer");
+        await wiki.PublishAsync(650, new() { ExpectedDocumentVersion = 2, ExpectedGovernanceVersion = 1, Reason = "publish" }, Admin, "Reviewer");
+        await DeliverAsync(Assert.Single(await TasksForAsync(650)));
+        Assert.Empty(await badges.GetMineAsync(0, 32904));
+
+        var grants = await db.Queryable<CommunityBadgeWikiSource>().ToListAsync();
+        Assert.Equal(2, grants.Count);
+        Assert.All(grants, source => Assert.True(source.ReviewEventId > 0));
+        var notifications = await db.Queryable<ReliableOutboxMessage>()
+            .Where(task => task.TaskType == ReliableTaskTypes.NotificationRequested).ToListAsync();
+        var earnedNotices = notifications.Select(task => JsonSerializer.Deserialize<NotificationRequestedTaskPayload>(task.PayloadJson)!.Notification)
+            .Where(notification => notification.Type == NotificationType.CommunityBadgeGranted).ToArray();
+        Assert.Equal(2, earnedNotices.Length);
+        Assert.All(earnedNotices, notice => Assert.Equal(key, notice.TemplateArguments!["badgeKey"]));
+
+        IWikiDocumentService CreateWikiService(IReliableOutboxService outbox) =>
+            new ProxyGenerator().CreateInterfaceProxyWithTarget<IWikiDocumentService>(new WikiDocumentService(
+                new WikiDocumentRepository(uow), new BaseRepository<WikiDocumentRevision>(uow), new BaseRepository<Attachment>(uow),
+                Mock.Of<IWikiAttachmentReferenceRepository>(), Mock.Of<IConsoleAuthorizationService>(), Options.Create(new DocumentOptions()),
+                new BaseRepository<WikiDocumentDraft>(uow), new BaseRepository<WikiDocumentCollaborator>(uow),
+                new BaseRepository<WikiDocumentReviewEvent>(uow), new BaseRepository<User>(uow), reliableOutboxService: outbox),
+                new TranAop(uow));
+
+        static Task ApplyAsync(IWikiDocumentService target, long id, long reviewer) =>
+            target.AdminReviewDraftAsync(id + 1000, new ReviewWikiDraftDto
+            {
+                Action = WikiDocumentReviewActions.Apply, ExpectedDocumentVersion = 1, ExpectedDraftVersion = 1
+            }, reviewer, "Reviewer", 0);
+
+        async Task<ReliableOutboxMessage[]> TasksForAsync(long id) =>
+            (await db.Queryable<ReliableOutboxMessage>().Where(task =>
+                task.TaskType == ReliableTaskTypes.CommunityBadgeWikiContributionPublic && task.AggregateId == id.ToString()).ToListAsync()).ToArray();
+
+        async Task DeliverAsync(ReliableOutboxMessage task)
+        {
+            using var worker = CreateScope(type, connection);
+            var snapshot = await new ReliableOutboxRepository(worker).QueryByIdAsync(ReliableOutboxSources.Main, task.Id);
+            await CreateProcessor(CreateService(worker)).ProcessAsync(snapshot!);
+        }
+
+        async Task SeedDraftAsync(long id, long owner, long submitter, bool published)
+        {
+            await db.Insertable(new WikiDocument
+            {
+                Id = id, OwnerUserId = owner, SourceType = "Custom", Version = 1, ActiveDraftId = id + 1000,
+                Title = $"Wiki {id}", Slug = $"wiki-{id}", MarkdownContent = "Original", CreateTime = before,
+                Status = (int)(published ? WikiDocumentStatusEnum.Published : WikiDocumentStatusEnum.Draft),
+                Visibility = (int)(published ? WikiDocumentVisibilityEnum.Public : WikiDocumentVisibilityEnum.Authenticated),
+                PublishedAt = published ? before : null
+            }).ExecuteCommandAsync();
+            await db.Insertable(new WikiDocumentDraft
+            {
+                Id = id + 1000, DocumentId = id, BaseDocumentVersion = 1, DraftVersion = 1,
+                ReviewState = (int)WikiDocumentDraftState.Submitted, SubmittedBy = submitter, SubmittedAt = before,
+                Title = $"Wiki {id} reviewed", Slug = $"wiki-{id}-reviewed", MarkdownContent = "Reviewed", CreateTime = before
+            }).ExecuteCommandAsync();
         }
     }
 

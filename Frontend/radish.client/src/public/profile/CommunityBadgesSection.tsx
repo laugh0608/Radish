@@ -4,6 +4,7 @@ import {
   ApiResponseError,
   FIRST_PUBLIC_ACCEPTED_ANSWER_BADGE,
   FIRST_PUBLIC_TOPIC_BADGE,
+  FIRST_PUBLIC_WIKI_CONTRIBUTION_BADGE,
   getMyCommunityBadges,
   setCommunityBadgeVisibility,
   type CommunityBadgeVo,
@@ -12,11 +13,13 @@ import {
 import { Icon } from '@radish/ui/icon';
 import { formatDateTimeByTimeZone } from '@/utils/dateTime';
 import { buildPublicForumPath } from '../forumRouteState';
+import { buildPublicDocsPath } from '../docsRouteState';
 import styles from './CommunityBadgesSection.module.css';
 
 const badgeTitles: Record<string, string> = {
   [FIRST_PUBLIC_TOPIC_BADGE]: 'profile.badges.firstTopic',
   [FIRST_PUBLIC_ACCEPTED_ANSWER_BADGE]: 'profile.badges.firstAcceptedAnswer',
+  [FIRST_PUBLIC_WIKI_CONTRIBUTION_BADGE]: 'profile.badges.firstWikiContribution',
 };
 
 interface Props {
@@ -92,6 +95,7 @@ export const CommunityBadgesSection = ({ ownProfile, publicBadges, timeZone }: P
           {list.map(badge => {
             const sourceId = badge.voSourcePostPublicId;
             const answerId = badge.voSourceAnswerPublicId ?? undefined;
+            const wikiSlug = badge.voSourceWikiSlug;
             const personal = 'voIsPublic' in badge ? badge as CommunityBadgeVo : null;
             const title = t(badgeTitles[badge.voBadgeKey] ?? 'profile.badges.contribution');
             const titleId = `${headingId}-${badge.voBadgeKey}`;
@@ -105,6 +109,9 @@ export const CommunityBadgesSection = ({ ownProfile, publicBadges, timeZone }: P
                     kind: 'detail', postId: sourceId, postPublicId: sourceId, answerPublicId: answerId,
                   })}>
                     {t(answerId ? 'profile.badges.answerSource' : 'profile.badges.source')}
+                  </a>}
+                  {wikiSlug && <a href={buildPublicDocsPath({ kind: 'detail', slug: wikiSlug })}>
+                    {t('profile.badges.wikiSource')}
                   </a>}
                 </div>
                 {personal && (

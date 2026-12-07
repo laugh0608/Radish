@@ -64,6 +64,36 @@ public sealed class CommunityBadgeService(
         }
     }
 
+    [UseTran]
+    public async Task AwardForWikiContributionAsync(
+        long tenantId, CommunityBadgeWikiContributionTaskPayload contribution, DateTime occurredAtUtc)
+    {
+        if (tenantId != 0 || contribution.OwnerId <= 0 || contribution.DocumentId <= 0 ||
+            contribution.DocumentVersion <= 0 || contribution.GovernanceVersion < 0)
+            return;
+
+        const string key = CommunityBadgeKeys.FirstPublicWikiContribution;
+        var rule = await badges.GetRuleAsync(CommunityBadgeRule.FirstPublicWikiContributionId, lockForAward: true);
+        if (!await CanAwardAsync(rule, tenantId, contribution.OwnerId, key, occurredAtUtc))
+            return;
+
+        var review = await badges.GetPublicWikiApprovalAsync(tenantId, contribution);
+        if (review == null || review.CreateTime < rule.EnabledSinceUtc)
+            return;
+
+        var grant = CreateGrant(tenantId, contribution.OwnerId, key, null, DateTime.UtcNow);
+        if (await badges.TryInsertGrantAsync(grant))
+        {
+            await badges.AddWikiSourceAsync(new CommunityBadgeWikiSource
+            {
+                Id = grant.Id,
+                DocumentId = review.DocumentId,
+                ReviewEventId = review.Id
+            });
+            await RecordGrantAsync(grant, 0, CommunityBadgeActionType.AutomaticGrant, null);
+        }
+    }
+
     public async Task<IReadOnlyList<CommunityBadgeVo>> GetMineAsync(long tenantId, long userId)
     {
         var grants = await badges.GetGrantsAsync(tenantId, userId, publicOnly: false);
@@ -79,8 +109,8 @@ public sealed class CommunityBadgeService(
         var result = new List<PublicCommunityBadgeVo>(grants.Count);
         foreach (var grant in grants)
         {
-            var (postId, answerId) = await GetPublicSourceAsync(grant);
-            result.Add(new PublicCommunityBadgeVo(grant.BadgeKey, grant.GrantedAtUtc, postId, answerId));
+            var (postId, answerId, wikiSlug) = await GetPublicSourceAsync(grant);
+            result.Add(new PublicCommunityBadgeVo(grant.BadgeKey, grant.GrantedAtUtc, postId, answerId, wikiSlug));
         }
         return result;
     }
@@ -251,25 +281,31 @@ public sealed class CommunityBadgeService(
 
     private async Task<CommunityBadgeVo> ToGrantVoAsync(CommunityBadgeGrant grant)
     {
-        var (postId, answerId) = await GetPublicSourceAsync(grant);
+        var (postId, answerId, wikiSlug) = await GetPublicSourceAsync(grant);
         return new CommunityBadgeVo(grant.BadgeKey, grant.GrantedAtUtc, postId,
-            grant.IsPublic, grant.IsRevoked, grant.Revision, answerId);
+            grant.IsPublic, grant.IsRevoked, grant.Revision, answerId, wikiSlug);
     }
 
-    private async Task<(string? PostId, string? AnswerId)> GetPublicSourceAsync(CommunityBadgeGrant grant)
+    private async Task<(string? PostId, string? AnswerId, string? WikiSlug)> GetPublicSourceAsync(CommunityBadgeGrant grant)
     {
-        if (grant.IsRevoked || grant.SourcePostId is not { } postId)
-            return (null, null);
+        if (grant.IsRevoked)
+            return (null, null, null);
+
+        if (grant.BadgeKey == CommunityBadgeKeys.FirstPublicWikiContribution)
+            return (null, null, (await badges.GetPublicWikiSourceAsync(grant.TenantId, grant.Id))?.Slug);
+
+        if (grant.SourcePostId is not { } postId)
+            return (null, null, null);
 
         if (grant.BadgeKey == CommunityBadgeKeys.FirstPublicAcceptedAnswer)
         {
             var link = await badges.GetAnswerSourceAsync(grant.Id);
             var source = link == null ? null
                 : await badges.GetPublicAcceptedAnswerAsync(grant.TenantId, grant.UserId, link.AcceptanceEventId);
-            return (source?.Post.PublicId, source?.Answer.PublicId);
+            return (source?.Post.PublicId, source?.Answer.PublicId, null);
         }
 
-        return ((await badges.GetPublicSourceAsync(grant.TenantId, grant.UserId, postId))?.PublicId, null);
+        return ((await badges.GetPublicSourceAsync(grant.TenantId, grant.UserId, postId))?.PublicId, null, null);
     }
 
     private async Task<CommunityBadgeRuleVo> ToRuleVoAsync(string badgeKey, CommunityBadgeRule rule) => new(
@@ -288,6 +324,7 @@ public sealed class CommunityBadgeService(
     {
         CommunityBadgeKeys.FirstPublicTopic => CommunityBadgeRule.FirstPublicTopicId,
         CommunityBadgeKeys.FirstPublicAcceptedAnswer => CommunityBadgeRule.FirstPublicAcceptedAnswerId,
+        CommunityBadgeKeys.FirstPublicWikiContribution => CommunityBadgeRule.FirstPublicWikiContributionId,
         _ => throw new BusinessException("徽章不存在。", 404, "CommunityBadge.NotFound")
     };
 

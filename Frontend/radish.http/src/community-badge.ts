@@ -3,12 +3,14 @@ import { createApiResponseError } from './api-response-error';
 
 export const FIRST_PUBLIC_TOPIC_BADGE = 'first-public-topic';
 export const FIRST_PUBLIC_ACCEPTED_ANSWER_BADGE = 'first-public-accepted-answer';
+export const FIRST_PUBLIC_WIKI_CONTRIBUTION_BADGE = 'first-public-wiki-contribution';
 
 export interface PublicCommunityBadgeVo {
   voBadgeKey: string;
   voGrantedAtUtc: string;
   voSourcePostPublicId: string | null;
   voSourceAnswerPublicId?: string | null;
+  voSourceWikiSlug?: string | null;
 }
 
 export interface CommunityBadgeVo extends PublicCommunityBadgeVo {

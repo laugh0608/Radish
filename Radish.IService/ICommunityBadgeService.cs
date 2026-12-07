@@ -8,6 +8,7 @@ public interface ICommunityBadgeService
 {
     Task AwardForPublishedPostAsync(long tenantId, long authorId, long postId, DateTime occurredAtUtc);
     Task AwardForAcceptedAnswerAsync(long tenantId, long authorId, long acceptanceEventId, DateTime occurredAtUtc);
+    Task AwardForWikiContributionAsync(long tenantId, CommunityBadgeWikiContributionTaskPayload contribution, DateTime occurredAtUtc);
     Task<IReadOnlyList<CommunityBadgeVo>> GetMineAsync(long tenantId, long userId);
     Task<IReadOnlyList<PublicCommunityBadgeVo>> GetPublicAsync(long tenantId, long userId);
     Task<CommunityBadgeVo> SetVisibilityAsync(long tenantId, long userId, SetCommunityBadgeVisibilityDto request);
