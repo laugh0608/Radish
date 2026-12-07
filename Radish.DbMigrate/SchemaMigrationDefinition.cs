@@ -64,6 +64,7 @@ internal static class SchemaMigrationRegistry
         CommunityBadgeSchemaMigration.Instance,
         AcceptedAnswerBadgeSchemaMigration.Instance,
         WikiContributionBadgeSchemaMigration.Instance,
-        IntegrationApiKeySchemaMigration.Instance
+        IntegrationApiKeySchemaMigration.Instance,
+        FarmSchemaMigration.Instance
     ];
 }

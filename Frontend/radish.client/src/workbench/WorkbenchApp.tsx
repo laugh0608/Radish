@@ -208,6 +208,16 @@ const workbenchGroups: WorkbenchGroup[] = [
           { labelKey: 'workbench.link.open', href: '/pet' },
         ],
       },
+      {
+        titleKey: 'workbench.item.farm.title',
+        descriptionKey: 'workbench.item.farm.description',
+        icon: 'mdi:shovel',
+        access: 'private',
+        href: '/farm',
+        links: [
+          { labelKey: 'workbench.link.open', href: '/farm' },
+        ],
+      },
     ],
   },
   {

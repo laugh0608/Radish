@@ -13,6 +13,7 @@ const MeEntry = lazy(() => import('@/me/MeEntry').then((module) => ({ default: m
 const MessagesEntry = lazy(() => import('@/messages/MessagesEntry').then((module) => ({ default: module.MessagesEntry })));
 const NotificationsEntry = lazy(() => import('@/notifications/NotificationsEntry').then((module) => ({ default: module.NotificationsEntry })));
 const PetEntry = lazy(() => import('@/pet/PetEntry').then((module) => ({ default: module.PetEntry })));
+const FarmEntry = lazy(() => import('@/farm/FarmEntry').then((module) => ({ default: module.FarmEntry })));
 const ShopEntry = lazy(() => import('@/shop/ShopEntry').then((module) => ({ default: module.ShopEntry })));
 const DocsAuthorEntry = lazy(() => import('@/docs/DocsAuthorEntry').then((module) => ({ default: module.DocsAuthorEntry })));
 const WorkbenchEntry = lazy(() => import('@/workbench/WorkbenchEntry').then((module) => ({ default: module.WorkbenchEntry })));
@@ -34,6 +35,8 @@ function resolveEntryComponent(entryKind: BrowserEntryKind): ElementType {
       return NotificationsEntry;
     case 'pet':
       return PetEntry;
+    case 'farm':
+      return FarmEntry;
     case 'me':
       return MeEntry;
     case 'circle':

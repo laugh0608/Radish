@@ -189,6 +189,8 @@ export const enShell = {
   'workbench.item.messages.description': 'Continue channel chat and notification revisit workflows.',
   'workbench.item.pet.title': 'Pet',
   'workbench.item.pet.description': 'Open the signed-in pet profile, care actions, and recent logs.',
+  'workbench.item.farm.title': 'Farm',
+  'workbench.item.farm.description': 'Grow radishes and harvest them into storage.',
   'workbench.item.console.title': 'Console',
   'workbench.item.console.description': 'Open the management backend for users with governance permissions.',
   'workbench.item.desktop.title': 'Legacy desktop',

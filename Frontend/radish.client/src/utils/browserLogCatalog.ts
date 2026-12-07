@@ -100,6 +100,7 @@ export const browserLogCatalog: BrowserLogCatalog = [
   ["DocsAuthorEditorContext", "文档协作动作失败:"],
   ["DocsAuthorEditorPage", "Markdown 附件上传失败:", {"kind": {"kind": "enum", "values": ["image", "document"]}}],
   ["EditPostModal", "Markdown 附件上传失败:", {"kind": {"kind": "enum", "values": ["image", "document"]}}],
+  ["FarmEntry", "农场登录态初始化失败"],
   ["ForumPostComposer", "Failed to load account-scoped draft:"],
   ["ForumPostComposer", "Failed to load tag options"],
   ["ForumPostComposer", "Failed to save account-scoped draft:"],

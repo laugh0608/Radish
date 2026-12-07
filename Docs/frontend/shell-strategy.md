@@ -121,6 +121,7 @@ Flutter 不复刻 WebOS 工作台，也不因次级产品线定位自动扩完�
 - 从 `/me`、`/messages` 或 `/pet` 普通点击进入公开个人页时，使用当前标签页一次性来源转交补足返回“我的状态”、“聊天”或“电子宠物”；分享链接和公开 canonical 仍只使用 `/u/usr_...`
 - 私域复访入口的路由、登录恢复、通知目标分流和验证口径见 [纯 Web 私域复访入口设计说明](/frontend/private-web-revisit)
 - 公共页与登录态页面共享同一套产品级主导航；不再把公开页、私域页和工作台页拆成三套全局入口。“更多”进入 `/workbench`，`/desktop` 保留为历史工作台入口但不作为新增功能主动作
+- 农场 `/farm` 从 `/workbench` 的私域分区进入，使用正式 Web 的登录回流与独立农场库存，访问规则见[首批农场契约](../features/farm-first-loop.md)。
 - Flutter 原生详情复制公开链接时沿用同一组 Web 公开路由：forum 使用 `/forum/post/:publicId`，docs 使用 `/docs/:slug`，shop 使用 `/shop/product/:productId`；应用内来源、评论定位和 tab 状态不进入复制链接
 - `/desktop` 仅作为 WebOS 保留入口，但允许作为历史工作台深链承接点
 - WebOS 可在 `/desktop` 内部使用 hash、query 或本地状态表达窗口恢复和局内导航，但这些状态不构成公开 URL 契约

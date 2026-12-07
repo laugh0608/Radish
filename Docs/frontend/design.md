@@ -539,6 +539,7 @@ WebOS 内部应用状态：由 /desktop 内部 hash、query 或本地状态表�
 /me - 登录态我的状态
 /messages - 登录态聊天工作区
 /pet - 登录态电子宠物
+/farm - 从工作台进入的个人农场
 /chat - 聊天室
 /admin/apps - 后台应用管理
 ```

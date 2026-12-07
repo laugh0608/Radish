@@ -30,6 +30,7 @@ export type {
 } from './notification-contract';
 
 export * from './community-badge';
+export * from './farm';
 export * from './integration-api-key';
 
 export type {

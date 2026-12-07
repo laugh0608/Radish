@@ -31,7 +31,7 @@
 
 ## 接下来的事项
 
-1. **评审农场 / 牧场的首个农场循环**。按顺位确认起始地块与种子、成熟和收获规则，以及断粮后的恢复路径。首批以能完成下一轮播种为验收目标。[农场 / 牧场提案](./community-platform-next-proposals.md#farm)
+1. **评审牧场首个经营循环**。先确认一个栏位、一种动物、自种萝卜作为饲料和一次喂养对应一次产出。实施前确定缺少饲料时如何恢复及并发领产物的规则。受信插件保留在后续顺位。[农场 / 牧场提案](./community-platform-next-proposals.md#farm)
 2. **客户端恢复后按原顺位推进**。P8-C Windows、P8-D Linux、P8-E 成组验收完成后接续客户端连接。各平台须取得目标工具链、认证 / 安全存储、窗口 / 输入与重启证据，签名、真机与分发按平台单列。客户端连接按[已确认规划](../frontend/client-server-connection-plan.md)完成同包实例选择、隔离与恢复。
 3. **按范围验收后转入维护为主**。日志完整候选、已确认 Native 平台范围和客户端连接分别验收后，再作阶段评审。批次集成与正式发行 / 生产部署分开，商店分发和外部设备条件继续按各平台门禁。
 
@@ -57,6 +57,8 @@
 正式产品线只保留 Web 与 Flutter Native；Web 优先，Flutter mobile-first、desktop stage-gated。WebOS `/desktop` 仅历史兼容，Tauri 正式弃用。
 
 ## 最近结论
+
+12 月 7 日，农场首批完成 SQLite、PostgreSQL 与隔离 PC / mobile 联验。从 Workbench 进入，完成领种、播种、五分钟成熟、收获入仓和再次播种。[农场契约](../features/farm-first-loop.md) · [验收记录](../records/farm-first-loop-2026-12-07.md)
 
 12 月 7 日，第三方 API Key 完成公开 Wiki 目录隔离试点。Console 实例授权、一次性签发、限时轮换、撤销和按应用限额已验收，正式配置默认关闭。[试点契约](../features/open-platform.md#第三方-api-key-试点) · [验收记录](../records/integration-api-key-wiki-catalog-2026-12-07.md)
 
