@@ -1219,6 +1219,42 @@ internal static partial class InitialDataSeeder
                 ControllerName = "ChannelDiscoverability",
                 ActionName = "UpdateVisibility",
                 Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50960L,
+                ApiModuleName = "Get user community badges",
+                LinkUrl = "/api/v1/CommunityBadge/AdminGetUser",
+                ControllerName = "CommunityBadge",
+                ActionName = "AdminGetUser",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50961L,
+                ApiModuleName = "Change a community badge grant",
+                LinkUrl = "/api/v1/CommunityBadge/AdminChangeGrant",
+                ControllerName = "CommunityBadge",
+                ActionName = "AdminChangeGrant",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50962L,
+                ApiModuleName = "Get community badge rule",
+                LinkUrl = "/api/v1/CommunityBadge/AdminGetRule",
+                ControllerName = "CommunityBadge",
+                ActionName = "AdminGetRule",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50963L,
+                ApiModuleName = "Set community badge rule",
+                LinkUrl = "/api/v1/CommunityBadge/AdminSetRule",
+                ControllerName = "CommunityBadge",
+                ActionName = "AdminSetRule",
+                Roles = new[] { 10000L, 10001L }
             }
         };
 

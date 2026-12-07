@@ -60,6 +60,7 @@ internal static class SchemaMigrationRegistry
         ExperienceAuthoritativeGovernanceSchemaMigration.Instance,
         RuntimeLogIngestSchemaMigration.Instance,
         RuntimeLogConsoleSchemaMigration.Instance,
-        ForumPostListCoveringIndexMigration.Instance
+        ForumPostListCoveringIndexMigration.Instance,
+        CommunityBadgeSchemaMigration.Instance
     ];
 }

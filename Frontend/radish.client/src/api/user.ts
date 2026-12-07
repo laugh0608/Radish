@@ -4,6 +4,7 @@
  */
 
 import { apiGet, apiPost, configureApiClient, createApiResponseError } from '@radish/http';
+import type { PublicCommunityBadgeVo } from '@radish/http';
 import type { TFunction } from 'i18next';
 import { getApiBaseUrl } from '@/config/env';
 import type { UserAdornment } from '@/types/userAdornment';
@@ -71,6 +72,7 @@ export interface PublicUserProfile {
   voAvatarUrl?: string | null;
   voAvatarThumbnailUrl?: string | null;
   voAdornment?: UserAdornment | null;
+  voCommunityBadges?: PublicCommunityBadgeVo[];
   voPet?: PublicPetCard | null;
 }
 

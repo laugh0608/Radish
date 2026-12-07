@@ -101,6 +101,7 @@ Radish 项目的固定文档统一维护在 `Docs/` 目录。
 - [论坛投票 MVP 设计方案](./features/forum-poll-mvp.md)
 - [论坛问答 MVP 设计方案](./features/forum-qa-mvp.md)
 - [论坛内容赞赏（胡萝卜 +1）设计方案](./features/forum-content-reward.md)
+- [社区贡献徽章](./features/community-badges.md)
 
 ## 记录与验收
 

@@ -110,6 +110,19 @@ public partial class PostService
             new PostPublishedTaskPayload(postId, post.AuthorId),
             DateTime.UtcNow);
 
+        if (post.TenantId == 0 && post.AuthorId > 0 && post.IsPublished && post.IsEnabled && !post.IsDeleted)
+        {
+            await reliableOutboxService.AddAsync(
+                ReliableOutboxSources.Main,
+                post.TenantId,
+                ReliableTaskTypes.CommunityBadgePostPublished,
+                FormattableString.Invariant($"task:community-badge-post:{postId}"),
+                nameof(Post),
+                postId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                new PostPublishedTaskPayload(postId, post.AuthorId),
+                DateTime.UtcNow);
+        }
+
         return postId;
     }
 

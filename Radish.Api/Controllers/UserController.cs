@@ -48,6 +48,7 @@ public class UserController : ControllerBase
     private readonly IUserAdornmentService _userAdornmentService;
     private readonly IPetService _petService;
     private readonly IExperienceService _experienceService;
+    private readonly ICommunityBadgeService _communityBadgeService;
     private readonly TimeOptions _timeOptions;
 
     public UserController(
@@ -61,7 +62,8 @@ public class UserController : ControllerBase
         IOptions<TimeOptions> timeOptions,
         IUserAdornmentService userAdornmentService,
         IPetService petService,
-        IExperienceService experienceService)
+        IExperienceService experienceService,
+        ICommunityBadgeService communityBadgeService)
     {
         _userService = userService;
         _currentUserAccessor = currentUserAccessor;
@@ -74,6 +76,7 @@ public class UserController : ControllerBase
         _userAdornmentService = userAdornmentService;
         _petService = petService;
         _experienceService = experienceService;
+        _communityBadgeService = communityBadgeService;
     }
 
     private CurrentUser Current => _currentUserAccessor.Current;
@@ -714,6 +717,7 @@ public class UserController : ControllerBase
         var adornment = await _userAdornmentService.GetUserAdornmentAsync(user.Uuid);
         var pet = await _petService.GetPublicCardAsync(user.Uuid, user.VoTenantId);
         var publicLevel = await ResolvePublicLevelAsync(user.Uuid);
+        var badges = await _communityBadgeService.GetPublicAsync(user.VoTenantId, user.Uuid);
 
         var profile = new UserPublicProfileVo
         {
@@ -729,6 +733,7 @@ public class UserController : ControllerBase
             VoAvatarUrl = avatar?.Url,
             VoAvatarThumbnailUrl = avatar?.ThumbnailUrl,
             VoAdornment = adornment,
+            VoCommunityBadges = badges,
             VoPet = pet
         };
 

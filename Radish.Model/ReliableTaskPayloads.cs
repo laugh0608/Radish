@@ -6,6 +6,7 @@ public static class ReliableTaskTypes
 {
     public const string AccountDisabled = "AccountDisabled";
     public const string PostPublished = "ForumPostPublishedRewards";
+    public const string CommunityBadgePostPublished = "CommunityBadgePostPublished";
     public const string PostLiked = "ForumPostLikedEffects";
     public const string CommentPublished = "ForumCommentPublishedEffects";
     public const string CommentLiked = "ForumCommentLikedEffects";

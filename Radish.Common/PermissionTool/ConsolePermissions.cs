@@ -20,6 +20,9 @@ public static class ConsolePermissions
     public const string OrdersRemark = "console.orders.remark";
     public const string UsersView = "console.users.view";
     public const string UsersDisable = "console.users.disable";
+    public const string CommunityBadgesView = "console.community-badges.view";
+    public const string CommunityBadgesGrant = "console.community-badges.grant";
+    public const string CommunityBadgesRules = "console.community-badges.rules";
     public const string ChannelDiscoverabilityView = "console.channel-discoverability.view";
     public const string ChannelDiscoverabilityManage = "console.channel-discoverability.manage";
     public const string BenefitsView = "console.benefits.view";
@@ -112,6 +115,10 @@ public static class ConsolePermissions
             ["/api/v1/Category/UpdateSort/.+"] = new[] { CategoriesSort },
             ["/api/v1/User/DisableAccount/\\d+"] = new[] { UsersDisable },
             ["/api/v1/User/GetUserList"] = new[] { UsersView },
+            ["/api/v1/CommunityBadge/AdminGetUser"] = new[] { CommunityBadgesView },
+            ["/api/v1/CommunityBadge/AdminChangeGrant"] = new[] { CommunityBadgesGrant },
+            ["/api/v1/CommunityBadge/AdminGetRule"] = new[] { CommunityBadgesRules },
+            ["/api/v1/CommunityBadge/AdminSetRule"] = new[] { CommunityBadgesRules },
             ["/api/v1/User/GetUserById/\\d+"] = new[] { UsersView },
             ["/api/v1/ChannelDiscoverability/GetPage"] = new[] { ChannelDiscoverabilityView },
             ["/api/v1/ChannelDiscoverability/GetById"] = new[] { ChannelDiscoverabilityView },
@@ -238,6 +245,9 @@ public static class ConsolePermissions
         OrdersRemark,
         UsersView,
         UsersDisable,
+        CommunityBadgesView,
+        CommunityBadgesGrant,
+        CommunityBadgesRules,
         ChannelDiscoverabilityView,
         ChannelDiscoverabilityManage,
         BenefitsView,

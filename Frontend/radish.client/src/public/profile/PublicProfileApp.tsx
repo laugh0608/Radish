@@ -55,6 +55,7 @@ import {
   resolvePublicProfileRouteIdentifier,
 } from './publicProfileNavigation';
 import { PublicPetCard } from './PublicPetCard';
+import { CommunityBadgesSection } from './CommunityBadgesSection';
 import { WebStateSlot, type WebStateSlotAction } from '@/components/web-shell';
 import { UserAdornment } from '@/components/UserAdornment';
 import styles from './PublicProfileApp.module.css';
@@ -982,6 +983,8 @@ export const PublicProfileApp = ({
               </section>
 
               {profile?.voPet ? <PublicPetCard pet={profile.voPet} /> : null}
+              {profile && <CommunityBadgesSection key={`${profile.voUserId}:${isOwnProfile}`}
+                ownProfile={isOwnProfile} publicBadges={profile.voCommunityBadges ?? []} timeZone={displayTimeZone} />}
 
               <section className={styles.contentCard}>
                 <div className={styles.contentHeader}>

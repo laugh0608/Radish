@@ -29,6 +29,8 @@ export type {
   NotificationInboxChangedVo,
 } from './notification-contract';
 
+export * from './community-badge';
+
 export type {
   UserBlockMutationRequest,
   DirectConversationBlockMutationRequest,

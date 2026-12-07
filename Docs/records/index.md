@@ -5,6 +5,7 @@
 本页是 `Docs/records/` 的统一入口，收纳批次级回归记录、人工验收清单、发布 / 回滚记录、checklist / template 与 spike / 评估观察记录。如果你要找的是“当前系统怎么工作”，请先回到 [Guide 手册索引](/guide/)。
 ## 一、通用模板与总索引
 
+- [2026-12-07 社区贡献徽章首次公开主题验收](./community-badges-first-topic-2026-12-07.md) · 双库迁移、发帖授予、公开展示与 Console 撤销
 - [2026-12-01 日终文档回顾](./day-end-doc-review-2026-12-01.md) · PR #78、论坛索引、通知摘要及接续验收
 - [2026-12-01 通知未读摘要聚合评审](./notification-inbox-summary-review-2026-12-01.md) · SQLite 并发复现、实际仓储实测与 PostgreSQL 待验范围
 - [2026-12-01 论坛公共区计数覆盖索引对照](./forum-count-index-probe-2026-12-01.md) · SQLite 与 PostgreSQL 查询对照及迁移验收

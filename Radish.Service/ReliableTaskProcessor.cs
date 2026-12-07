@@ -29,6 +29,7 @@ public sealed class ReliableTaskProcessor : IReliableTaskProcessor
     private readonly INotificationPushService? _notificationPushService;
     private readonly IUserInteractionRealtimeNotifier? _userInteractionRealtimeNotifier;
     private readonly IContentRewardAuditProjectionRepository? _contentRewardAuditProjectionRepository;
+    private readonly ICommunityBadgeService? _communityBadgeService;
 
     public ReliableTaskProcessor(
         ICoinRewardService coinRewardService,
@@ -45,9 +46,11 @@ public sealed class ReliableTaskProcessor : IReliableTaskProcessor
         INotificationPushService? notificationPushService = null,
         IUserInteractionRealtimeNotifier? userInteractionRealtimeNotifier = null,
         IContentRewardAuditProjectionRepository? contentRewardAuditProjectionRepository = null,
-        IAccountDisableService? accountDisableService = null)
+        IAccountDisableService? accountDisableService = null,
+        ICommunityBadgeService? communityBadgeService = null)
     {
         _accountDisableService = accountDisableService;
+        _communityBadgeService = communityBadgeService;
         _coinRewardService = coinRewardService;
         _coinService = coinService;
         _experienceService = experienceService;
@@ -85,6 +88,16 @@ public sealed class ReliableTaskProcessor : IReliableTaskProcessor
                 break;
             case ReliableTaskTypes.PostPublished:
                 await ProcessPostPublishedAsync(Deserialize<PostPublishedTaskPayload>(message));
+                break;
+            case ReliableTaskTypes.CommunityBadgePostPublished:
+                var topic = Deserialize<PostPublishedTaskPayload>(message);
+                if (message.SourceDatabase != ReliableOutboxSources.Main || message.TenantId != 0 ||
+                    message.AggregateType != nameof(Post) || topic.PostId <= 0 || topic.AuthorId <= 0 ||
+                    message.AggregateId != topic.PostId.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
+                    message.IdempotencyKey != FormattableString.Invariant($"task:community-badge-post:{topic.PostId}"))
+                    throw new PermanentReliableTaskException("社区徽章发布任务来源无效");
+                await (_communityBadgeService ?? throw new InvalidOperationException("缺少社区徽章服务"))
+                    .AwardForPublishedPostAsync(message.TenantId, topic.AuthorId, topic.PostId, message.OccurredAtUtc);
                 break;
             case ReliableTaskTypes.PostLiked:
                 await ProcessLikeAsync(

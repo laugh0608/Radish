@@ -31,8 +31,9 @@
 
 ## 接下来的事项
 
-1. **客户端恢复后按原顺位推进**。P8-C Windows、P8-D Linux、P8-E 成组验收完成后接续客户端连接。各平台须取得目标工具链、认证 / 安全存储、窗口 / 输入与重启证据，签名、真机与分发按平台单列。客户端连接按[已确认规划](../frontend/client-server-connection-plan.md)完成同包实例选择、隔离与恢复。
-2. **按范围验收后转入维护为主**。日志完整候选、已确认 Native 平台范围和客户端连接分别验收后，再作阶段评审。批次集成与正式发行 / 生产部署分开，商店分发和外部设备条件继续按各平台门禁。
+1. **推进社区贡献徽章的回答采纳规则**。首次发布公开主题已通过双库回归和隔离 Web 代表路径验收。下一批先确认采纳纠正后的徽章语义和公开来源，再继续 Wiki 贡献规则。[社区徽章专题](../features/community-badges.md)
+2. **客户端恢复后按原顺位推进**。P8-C Windows、P8-D Linux、P8-E 成组验收完成后接续客户端连接。各平台须取得目标工具链、认证 / 安全存储、窗口 / 输入与重启证据，签名、真机与分发按平台单列。客户端连接按[已确认规划](../frontend/client-server-connection-plan.md)完成同包实例选择、隔离与恢复。
+3. **按范围验收后转入维护为主**。日志完整候选、已确认 Native 平台范围和客户端连接分别验收后，再作阶段评审。批次集成与正式发行 / 生产部署分开，商店分发和外部设备条件继续按各平台门禁。
 
 通知摘要已完成双库验收。分页总数查询保留为独立性能候选，有收件箱分页端到端性能依据时再评审。[摘要复验与分页评估](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
 
@@ -56,6 +57,8 @@
 正式产品线只保留 Web 与 Flutter Native；Web 优先，Flutter mobile-first、desktop stage-gated。WebOS `/desktop` 仅历史兼容，Tauri 正式弃用。
 
 ## 最近结论
+
+12 月 7 日，社区贡献徽章首批交付首次发布公开主题。普通用户可在本人主页选择公开展示，管理员可在 Console 撤销，公开来源随可见性复核。双库与隔离 Web 代表链路已验收。[首批验收](../records/community-badges-first-topic-2026-12-07.md)
 
 12 月 7 日，通知摘要通过 SQLite 和隔离 PostgreSQL 的正确性与性能验收。按连接配置复用 SQL 消除了重复构造开销，5% / 80% 软删下两库大样本的 P95 在两轮复验中均下降。分页版本冲突、旧接口和同时间戳页序均通过回归。[双库验收记录](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
 

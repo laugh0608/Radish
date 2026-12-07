@@ -1,0 +1,51 @@
+.section {
+  padding: 1.25rem;
+  border: 1px solid var(--theme-border-soft);
+  border-radius: 1.25rem;
+  background: var(--theme-bg-surface);
+}
+
+.section h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+  align-items: center;
+  padding: 0.75rem;
+  border: 1px solid var(--theme-border-soft);
+  border-radius: 0.75rem;
+}
+
+.details {
+  display: grid;
+  gap: 0.25rem;
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.details time {
+  color: var(--theme-text-secondary);
+  font-size: 0.85rem;
+}
+
+.details a {
+  color: var(--theme-brand-primary);
+}
+
+.visibility {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
