@@ -7,6 +7,14 @@ namespace Radish.Model;
 public static class CommunityBadgeKeys
 {
     public const string FirstPublicTopic = "first-public-topic";
+    public const string FirstPublicAcceptedAnswer = "first-public-accepted-answer";
+
+    public static string? GetName(string? key, bool english) => key switch
+    {
+        FirstPublicTopic => english ? "First public topic" : "首次发布公开主题",
+        FirstPublicAcceptedAnswer => english ? "First public answer accepted" : "首次公开回答获采纳",
+        _ => null
+    };
 }
 
 public enum CommunityBadgeActionType
@@ -23,6 +31,7 @@ public enum CommunityBadgeActionType
 public sealed class CommunityBadgeRule : RootEntityTKey<long>
 {
     public const long FirstPublicTopicId = 1;
+    public const long FirstPublicAcceptedAnswerId = 2;
     public bool IsEnabled { get; set; }
     public DateTime EnabledSinceUtc { get; set; }
     public long Revision { get; set; }
@@ -44,6 +53,15 @@ public sealed class CommunityBadgeGrant : RootEntityTKey<long>, ITenantEntity
     public bool IsRevoked { get; set; }
     public long Revision { get; set; }
 }
+
+[SugarTable("CommunityBadgeAnswerSource")]
+public sealed class CommunityBadgeAnswerSource : RootEntityTKey<long>
+{
+    // Id 与授予记录 ID 一致，来源固定到发放时的采纳事实。
+    public long AcceptanceEventId { get; set; }
+}
+
+public sealed record CommunityBadgeAcceptedAnswer(Post Post, PostAnswer Answer, PostAnswerAcceptanceEvent Acceptance);
 
 [SugarTable("CommunityBadgeAction")]
 [SugarIndex("idx_community_badge_action_user", nameof(TenantId), OrderByType.Asc,

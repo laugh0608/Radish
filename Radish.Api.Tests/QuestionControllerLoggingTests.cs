@@ -304,7 +304,8 @@ public sealed class QuestionControllerLoggingTests
             }
             if (operation is "answer" or "accept" or "revoke")
             {
-                var item = Assert.Single(outbox);
+                Assert.Equal(operation == "accept" ? 2 : 1, outbox.Count);
+                var item = Assert.Single(outbox, task => task.TaskType == ReliableTaskTypes.NotificationRequested);
                 var notification = JsonSerializer.Deserialize<NotificationRequestedTaskPayload>(item.PayloadJson)!.Notification;
                 Assert.Equal(operation == "answer" ? OwnerId : UserId, Assert.Single(notification.ReceiverUserIds));
                 Assert.Equal(PostId, notification.BusinessId);
@@ -316,6 +317,15 @@ public sealed class QuestionControllerLoggingTests
                 Assert.Equal(ReliableTaskTypes.NotificationRequested, item.TaskType);
                 Assert.Equal(ReliableOutboxStatuses.Pending, item.Status);
                 Assert.InRange(item.OccurredAtUtc, before, DateTime.UtcNow);
+                if (operation == "accept")
+                {
+                    var badge = Assert.Single(outbox, task => task.TaskType == ReliableTaskTypes.CommunityBadgeAnswerAccepted);
+                    var acceptance = f.Db.Queryable<PostAnswerAcceptanceEvent>().Single();
+                    var payload = JsonSerializer.Deserialize<CommunityBadgeAnswerAcceptedTaskPayload>(badge.PayloadJson);
+                    Assert.Equal(new CommunityBadgeAnswerAcceptedTaskPayload(acceptance.Id, UserId), payload);
+                    Assert.Equal(acceptance.Id.ToString(), badge.AggregateId);
+                    Assert.Equal(ReliableOutboxStatuses.Pending, badge.Status);
+                }
             }
             else Assert.Empty(outbox);
             var counts = f.Counts();

@@ -9,4 +9,8 @@ public sealed record ChangeCommunityBadgeGrantDto(
     string Reason,
     long ExpectedRevision);
 
-public sealed record SetCommunityBadgeRuleDto(bool IsEnabled, string Reason, long ExpectedRevision);
+public sealed record SetCommunityBadgeRuleDto(
+    bool IsEnabled,
+    string Reason,
+    long ExpectedRevision,
+    string BadgeKey = CommunityBadgeKeys.FirstPublicTopic);

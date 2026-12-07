@@ -2,11 +2,13 @@ import { apiGet, apiPost, apiPut } from './client';
 import { createApiResponseError } from './api-response-error';
 
 export const FIRST_PUBLIC_TOPIC_BADGE = 'first-public-topic';
+export const FIRST_PUBLIC_ACCEPTED_ANSWER_BADGE = 'first-public-accepted-answer';
 
 export interface PublicCommunityBadgeVo {
   voBadgeKey: string;
   voGrantedAtUtc: string;
   voSourcePostPublicId: string | null;
+  voSourceAnswerPublicId?: string | null;
 }
 
 export interface CommunityBadgeVo extends PublicCommunityBadgeVo {
@@ -56,18 +58,22 @@ export async function setCommunityBadgeVisibility(badge: CommunityBadgeVo, isPub
   return response.data;
 }
 
-export async function getAdminCommunityBadges(userId: string): Promise<CommunityBadgeAdminVo> {
-  const response = await apiGet<CommunityBadgeAdminVo>(`${base}/AdminGetUser?userId=${encodeURIComponent(userId)}`, auth);
+export async function getAdminCommunityBadges(
+  userId: string, badgeKey = FIRST_PUBLIC_TOPIC_BADGE,
+): Promise<CommunityBadgeAdminVo> {
+  const query = new URLSearchParams({ userId, badgeKey });
+  const response = await apiGet<CommunityBadgeAdminVo>(`${base}/AdminGetUser?${query}`, auth);
   if (!response.ok || !response.data) throw createApiResponseError(response, requestFailed);
   return response.data;
 }
 
 export async function changeCommunityBadgeGrant(
   userId: string, previous: CommunityBadgeVo | null, grant: boolean, reason: string,
+  badgeKey = previous?.voBadgeKey ?? FIRST_PUBLIC_TOPIC_BADGE,
 ): Promise<CommunityBadgeVo> {
   const response = await apiPost<CommunityBadgeVo>(`${base}/AdminChangeGrant`, {
     userId,
-    badgeKey: previous?.voBadgeKey ?? FIRST_PUBLIC_TOPIC_BADGE,
+    badgeKey,
     grant,
     reason,
     expectedRevision: previous?.voRevision ?? '0',
@@ -76,8 +82,9 @@ export async function changeCommunityBadgeGrant(
   return response.data;
 }
 
-export async function getAdminCommunityBadgeRule(): Promise<CommunityBadgeRuleVo> {
-  const response = await apiGet<CommunityBadgeRuleVo>(`${base}/AdminGetRule`, auth);
+export async function getAdminCommunityBadgeRule(badgeKey = FIRST_PUBLIC_TOPIC_BADGE): Promise<CommunityBadgeRuleVo> {
+  const query = new URLSearchParams({ badgeKey });
+  const response = await apiGet<CommunityBadgeRuleVo>(`${base}/AdminGetRule?${query}`, auth);
   if (!response.ok || !response.data) throw createApiResponseError(response, requestFailed);
   return response.data;
 }
@@ -86,6 +93,7 @@ export async function setAdminCommunityBadgeRule(
   previous: CommunityBadgeRuleVo, reason: string,
 ): Promise<CommunityBadgeRuleVo> {
   const response = await apiPut<CommunityBadgeRuleVo>(`${base}/AdminSetRule`, {
+    badgeKey: previous.voBadgeKey,
     isEnabled: !previous.voIsEnabled,
     reason,
     expectedRevision: previous.voRevision,

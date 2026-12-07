@@ -1,6 +1,7 @@
 namespace Radish.Model.ViewModels;
 
-public sealed record PublicCommunityBadgeVo(string VoBadgeKey, DateTime VoGrantedAtUtc, string? VoSourcePostPublicId);
+public sealed record PublicCommunityBadgeVo(
+    string VoBadgeKey, DateTime VoGrantedAtUtc, string? VoSourcePostPublicId, string? VoSourceAnswerPublicId = null);
 
 public sealed record CommunityBadgeVo(
     string VoBadgeKey,
@@ -8,7 +9,8 @@ public sealed record CommunityBadgeVo(
     string? VoSourcePostPublicId,
     bool VoIsPublic,
     bool VoIsRevoked,
-    long VoRevision);
+    long VoRevision,
+    string? VoSourceAnswerPublicId = null);
 
 public sealed record CommunityBadgeActionVo(
     string VoBadgeKey,

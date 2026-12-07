@@ -99,6 +99,17 @@ public sealed class ReliableTaskProcessor : IReliableTaskProcessor
                 await (_communityBadgeService ?? throw new InvalidOperationException("缺少社区徽章服务"))
                     .AwardForPublishedPostAsync(message.TenantId, topic.AuthorId, topic.PostId, message.OccurredAtUtc);
                 break;
+            case ReliableTaskTypes.CommunityBadgeAnswerAccepted:
+                var acceptance = Deserialize<CommunityBadgeAnswerAcceptedTaskPayload>(message);
+                if (message.SourceDatabase != ReliableOutboxSources.Main || message.TenantId != 0 ||
+                    message.AggregateType != nameof(PostAnswerAcceptanceEvent) ||
+                    acceptance.AcceptanceEventId <= 0 || acceptance.AuthorId <= 0 ||
+                    message.AggregateId != acceptance.AcceptanceEventId.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
+                    message.IdempotencyKey != FormattableString.Invariant($"task:community-badge-accepted-answer:{acceptance.AcceptanceEventId}"))
+                    throw new PermanentReliableTaskException("社区徽章采纳任务来源无效");
+                await (_communityBadgeService ?? throw new InvalidOperationException("缺少社区徽章服务"))
+                    .AwardForAcceptedAnswerAsync(message.TenantId, acceptance.AuthorId, acceptance.AcceptanceEventId, message.OccurredAtUtc);
+                break;
             case ReliableTaskTypes.PostLiked:
                 await ProcessLikeAsync(
                     Deserialize<LikeEffectsTaskPayload>(message),

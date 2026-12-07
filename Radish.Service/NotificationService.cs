@@ -691,9 +691,9 @@ public sealed class NotificationService : INotificationService
             (NotificationType.LevelUp, true) => ("Level up", $"You advanced from Lv.{Arg("oldLevel")} to Lv.{Arg("newLevel")}."),
             (NotificationType.LevelUp, false) => ("等级提升", $"你已从 Lv.{Arg("oldLevel")} 升级到 Lv.{Arg("newLevel")}"),
             (NotificationType.CommunityBadgeGranted, true) => ("Community badge earned",
-                Arg("badgeKey") == CommunityBadgeKeys.FirstPublicTopic ? "First public topic" : notification.Content ?? string.Empty),
+                CommunityBadgeKeys.GetName(Arg("badgeKey"), english: true) ?? notification.Content ?? string.Empty),
             (NotificationType.CommunityBadgeGranted, false) => ("获得社区徽章",
-                Arg("badgeKey") == CommunityBadgeKeys.FirstPublicTopic ? "首次发布公开主题" : notification.Content ?? string.Empty),
+                CommunityBadgeKeys.GetName(Arg("badgeKey"), english: false) ?? notification.Content ?? string.Empty),
             (NotificationType.LotteryWon, true) => ("Lottery result", $"You won {Arg("prizeName", "a prize")} in {target}."),
             (NotificationType.LotteryWon, false) => ("抽奖开奖结果", $"你在《{target}》中赢得了“{Arg("prizeName", "奖品") }”"),
             _ => (notification.Title, notification.Content)

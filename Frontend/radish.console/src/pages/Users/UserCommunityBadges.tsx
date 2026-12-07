@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { AntInput as Input, AntModal as Modal, Button, Space, Tag, formatLocalizedDateTime } from '@radish/ui';
 import {
   changeCommunityBadgeGrant,
+  FIRST_PUBLIC_ACCEPTED_ANSWER_BADGE,
+  FIRST_PUBLIC_TOPIC_BADGE,
   getAdminCommunityBadgeRule,
   getAdminCommunityBadges,
   setAdminCommunityBadgeRule,
@@ -19,14 +21,46 @@ interface Props {
   tenantId: string;
 }
 
+const badgeDefinitions = [
+  { key: FIRST_PUBLIC_TOPIC_BADGE, title: 'users.badges.firstTopic' },
+  { key: FIRST_PUBLIC_ACCEPTED_ANSWER_BADGE, title: 'users.badges.firstAcceptedAnswer' },
+] as const;
+
 export const UserCommunityBadges = ({ userId, tenantId }: Props) => {
-  const { t, i18n } = useTranslation();
-  const reasonId = useId();
-  const language = i18n.resolvedLanguage ?? i18n.language;
+  const { t } = useTranslation();
   const { user: operator } = useUser();
   const canView = usePermission(CONSOLE_PERMISSIONS.communityBadgesView) && operator?.voTenantId === tenantId;
   const canGrant = usePermission(CONSOLE_PERMISSIONS.communityBadgesGrant) && canView;
   const canManage = usePermission(CONSOLE_PERMISSIONS.communityBadgesRules) && operator?.voTenantId === '0';
+
+  if (!canView && !canManage) return null;
+  return (
+    <section className="admin-feature-card">
+      <h3>{t('users.badges.title')}</h3>
+      <Space direction="vertical" size="middle">
+        {badgeDefinitions.map(({ key, title }) => (
+          <UserCommunityBadge key={`${userId}:${key}:${canView}:${canGrant}:${canManage}`}
+            userId={userId} badgeKey={key} title={t(title)} canView={canView} canGrant={canGrant} canManage={canManage} />
+        ))}
+      </Space>
+    </section>
+  );
+};
+
+interface BadgeProps {
+  userId: string;
+  badgeKey: string;
+  title: string;
+  canView: boolean;
+  canGrant: boolean;
+  canManage: boolean;
+}
+
+const UserCommunityBadge = ({ userId, badgeKey, title, canView, canGrant, canManage }: BadgeProps) => {
+  const { t, i18n } = useTranslation();
+  const titleId = useId();
+  const reasonId = useId();
+  const language = i18n.resolvedLanguage ?? i18n.language;
   const [info, setInfo] = useState<CommunityBadgeAdminVo>();
   const [rule, setRule] = useState<CommunityBadgeRuleVo>();
   const [failed, setFailed] = useState(false);
@@ -41,14 +75,14 @@ export const UserCommunityBadges = ({ userId, tenantId }: Props) => {
   useEffect(() => {
     const version = ++generation.current;
     const onError = () => { if (version === generation.current) setFailed(true); };
-    if (canView) void getAdminCommunityBadges(userId).then(value => {
+    if (canView) void getAdminCommunityBadges(userId, badgeKey).then(value => {
       if (version === generation.current) setInfo(value);
     }).catch(onError);
-    if (canManage) void getAdminCommunityBadgeRule().then(value => {
+    if (canManage) void getAdminCommunityBadgeRule(badgeKey).then(value => {
       if (version === generation.current) setRule(value);
     }).catch(onError);
-    return () => { generation.current++; };
-  }, [canManage, canView, requestVersion, userId]);
+    return () => { generation.current = version + 1; };
+  }, [badgeKey, canManage, canView, requestVersion, userId]);
 
   const reload = () => {
     setInfo(undefined);
@@ -69,7 +103,7 @@ export const UserCommunityBadges = ({ userId, tenantId }: Props) => {
       if (isRule && rule)
         await setAdminCommunityBadgeRule(rule, reason.trim());
       else if (info)
-        await changeCommunityBadgeGrant(userId, info.voGrant, command === 'grant', reason.trim());
+        await changeCommunityBadgeGrant(userId, info.voGrant, command === 'grant', reason.trim(), badgeKey);
       if (version === generation.current) {
         setCommand(undefined);
         setReason('');
@@ -88,7 +122,6 @@ export const UserCommunityBadges = ({ userId, tenantId }: Props) => {
     }
   };
 
-  if (!canView && !canManage) return null;
   const showHistory = (actions: CommunityBadgeActionVo[]) => actions.length > 0 && (
     <ul>
       {actions.map(action => (
@@ -102,15 +135,14 @@ export const UserCommunityBadges = ({ userId, tenantId }: Props) => {
   );
 
   return (
-    <section className="admin-feature-card">
-      <h3>{t('users.badges.title')}</h3>
+    <section aria-labelledby={titleId}>
+      <h4 id={titleId}>{title}</h4>
       {failed && <Space wrap><span role="alert">{t('users.badges.loadFailed')}</span><Button onClick={reload}>{t('users.badges.retry')}</Button></Space>}
       {mutationError && <p role="alert">{mutationError}</p>}
       {!failed && ((canView && !info) || (canManage && !rule)) && <p role="status">{t('users.badges.loading')}</p>}
       {canView && info && (
         <>
           <Space wrap>
-            <strong>{t('users.badges.firstTopic')}</strong>
             <Tag>{t(info.voGrant ? info.voGrant.voIsRevoked ? 'users.badges.revoked' : 'users.badges.awarded' : 'users.badges.none')}</Tag>
             {canGrant && <Button disabled={saving} onClick={() => setCommand(info.voGrant && !info.voGrant.voIsRevoked ? 'revoke' : 'grant')}>
               {t(info.voGrant && !info.voGrant.voIsRevoked ? 'users.badges.revoke' : 'users.badges.grant')}
@@ -131,7 +163,7 @@ export const UserCommunityBadges = ({ userId, tenantId }: Props) => {
           {showHistory(rule.voActions)}
         </div>
       )}
-      <Modal open={!!command} title={command ? t(`users.badges.${command}`) : undefined}
+      <Modal open={!!command} title={command ? `${t(`users.badges.${command}`)} · ${title}` : undefined}
         onOk={submit} confirmLoading={saving} okButtonProps={{ disabled: !reason.trim() }}
         onCancel={() => { if (!pending.current) { setCommand(undefined); setReason(''); } }}>
         <label htmlFor={reasonId}>{t('users.badges.reason')}</label>

@@ -399,6 +399,14 @@ public sealed class ForumQuestionService : IForumQuestionService
         }
         await CompleteAsync(begin, ContentSubmissionResultTypes.PostAnswerAcceptanceEvent, acceptanceEvent.Id, next.PublicId);
         await EnqueueAcceptanceNotificationsAsync(context, previous, next, safeName, operatorId, now);
+        if (tenantId == 0 && context.Post.IsEnabled)
+        {
+            await _reliableOutboxService.AddAsync(
+                ReliableOutboxSources.Main, tenantId, ReliableTaskTypes.CommunityBadgeAnswerAccepted,
+                FormattableString.Invariant($"task:community-badge-accepted-answer:{acceptanceEvent.Id}"),
+                nameof(PostAnswerAcceptanceEvent), acceptanceEvent.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                new CommunityBadgeAnswerAcceptedTaskPayload(acceptanceEvent.Id, next.AuthorId), now);
+        }
         context.Question.AcceptanceRevision = expectedAcceptanceRevision + 1;
         context.Question.AcceptedAnswerId = next.Id;
         context.Question.AcceptedAnswerContentRevision = next.ContentRevision;

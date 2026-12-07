@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ApiResponseError,
+  FIRST_PUBLIC_ACCEPTED_ANSWER_BADGE,
   FIRST_PUBLIC_TOPIC_BADGE,
   getMyCommunityBadges,
   setCommunityBadgeVisibility,
@@ -12,6 +13,11 @@ import { Icon } from '@radish/ui/icon';
 import { formatDateTimeByTimeZone } from '@/utils/dateTime';
 import { buildPublicForumPath } from '../forumRouteState';
 import styles from './CommunityBadgesSection.module.css';
+
+const badgeTitles: Record<string, string> = {
+  [FIRST_PUBLIC_TOPIC_BADGE]: 'profile.badges.firstTopic',
+  [FIRST_PUBLIC_ACCEPTED_ANSWER_BADGE]: 'profile.badges.firstAcceptedAnswer',
+};
 
 interface Props {
   ownProfile: boolean;
@@ -38,7 +44,7 @@ export const CommunityBadgesSection = ({ ownProfile, publicBadges, timeZone }: P
     }).catch(() => {
       if (version === loadGeneration.current) setReadError(true);
     });
-    return () => { loadGeneration.current++; };
+    return () => { loadGeneration.current = version + 1; };
   }, [ownProfile, loadVersion]);
 
   const reload = () => {
@@ -85,22 +91,25 @@ export const CommunityBadgesSection = ({ ownProfile, publicBadges, timeZone }: P
         <ul className={styles.list}>
           {list.map(badge => {
             const sourceId = badge.voSourcePostPublicId;
+            const answerId = badge.voSourceAnswerPublicId ?? undefined;
             const personal = 'voIsPublic' in badge ? badge as CommunityBadgeVo : null;
-            const title = badge.voBadgeKey === FIRST_PUBLIC_TOPIC_BADGE
-              ? t('profile.badges.firstTopic') : t('profile.badges.contribution');
+            const title = t(badgeTitles[badge.voBadgeKey] ?? 'profile.badges.contribution');
+            const titleId = `${headingId}-${badge.voBadgeKey}`;
             return (
               <li key={badge.voBadgeKey} className={styles.badge}>
                 <Icon icon="mdi:medal-outline" size={25} />
                 <div className={styles.details}>
-                  <strong>{title}</strong>
+                  <strong id={titleId}>{title}</strong>
                   <time dateTime={badge.voGrantedAtUtc}>{formatDateTimeByTimeZone(badge.voGrantedAtUtc, timeZone)}</time>
-                  {sourceId && <a href={buildPublicForumPath({ kind: 'detail', postId: sourceId, postPublicId: sourceId })}>
-                    {t('profile.badges.source')}
+                  {sourceId && <a href={buildPublicForumPath({
+                    kind: 'detail', postId: sourceId, postPublicId: sourceId, answerPublicId: answerId,
+                  })}>
+                    {t(answerId ? 'profile.badges.answerSource' : 'profile.badges.source')}
                   </a>}
                 </div>
                 {personal && (
                   <label className={styles.visibility}>
-                    <input type="checkbox" checked={personal.voIsPublic} disabled={saving}
+                    <input type="checkbox" checked={personal.voIsPublic} disabled={saving} aria-describedby={titleId}
                       onChange={event => void update(personal, event.target.checked)} />
                     {t('profile.badges.show')}
                   </label>

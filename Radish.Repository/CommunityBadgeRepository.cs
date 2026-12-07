@@ -2,6 +2,7 @@ using Radish.IRepository;
 using Radish.Model;
 using Radish.Repository.Base;
 using Radish.Repository.UnitOfWorks;
+using Radish.Shared.Constants;
 using SqlSugar;
 
 namespace Radish.Repository;
@@ -9,19 +10,13 @@ namespace Radish.Repository;
 public sealed class CommunityBadgeRepository(IUnitOfWorkManage unitOfWork) :
     BaseRepository<CommunityBadgeGrant>(unitOfWork), ICommunityBadgeRepository
 {
-    public async Task<CommunityBadgeRule> GetRuleAsync(bool lockForAward = false)
+    public async Task<CommunityBadgeRule> GetRuleAsync(long ruleId, bool lockForAward = false)
     {
         var db = DbProtectedClient;
         if (lockForAward && db.CurrentConnectionConfig.DbType == DbType.PostgreSQL)
-        {
-            var table = RepositorySqlHelper.GetTableIdentifier<CommunityBadgeRule>(db);
-            var id = RepositorySqlHelper.GetColumnIdentifier<CommunityBadgeRule>(db, nameof(CommunityBadgeRule.Id));
-            await db.Ado.SqlQueryAsync<long>(
-                $"SELECT {id} FROM {table} WHERE {id} = @id FOR SHARE",
-                new SugarParameter("@id", CommunityBadgeRule.FirstPublicTopicId));
-        }
+            await LockForAwardAsync<CommunityBadgeRule>(db, ruleId);
 
-        return await db.Queryable<CommunityBadgeRule>().InSingleAsync(CommunityBadgeRule.FirstPublicTopicId)
+        return await db.Queryable<CommunityBadgeRule>().InSingleAsync(ruleId)
             ?? throw new InvalidOperationException("社区徽章规则缺失，请检查 Main 数据库迁移。");
     }
 
@@ -57,6 +52,53 @@ public sealed class CommunityBadgeRepository(IUnitOfWorkManage unitOfWork) :
             .OrderBy(post => post.PublishTime)
             .OrderBy(post => post.Id)
             .FirstAsync();
+
+    public async Task<CommunityBadgeAcceptedAnswer?> GetPublicAcceptedAnswerAsync(
+        long tenantId, long authorId, long acceptanceEventId, bool lockForAward = false)
+    {
+        if (tenantId != 0)
+            return null;
+
+        var db = DbProtectedClient;
+        if (lockForAward && db.CurrentConnectionConfig.DbType == DbType.PostgreSQL)
+        {
+            var questionId = await db.Queryable<PostAnswerAcceptanceEvent>().ClearFilter()
+                .Where(item => item.Id == acceptanceEventId && item.TenantId == tenantId)
+                .Select(item => item.PostQuestionId).FirstAsync();
+            if (questionId <= 0)
+                return null;
+            // 与采纳纠正使用同一问题行排序，锁后按最新版本重新检查。
+            await LockForAwardAsync<PostQuestion>(db, questionId);
+        }
+
+        var source = await db.Queryable<PostAnswerAcceptanceEvent, PostQuestion, Post, PostAnswer>(
+                (acceptance, question, post, answer) => new JoinQueryInfos(
+                    JoinType.Inner, question.Id == acceptance.PostQuestionId && question.PostId == acceptance.PostId,
+                    JoinType.Inner, post.Id == question.PostId,
+                    JoinType.Inner, answer.Id == acceptance.CurrentAnswerId && answer.PostId == post.Id))
+            .ClearFilter()
+            .Where((acceptance, question, post, answer) =>
+                acceptance.Id == acceptanceEventId && acceptance.TenantId == tenantId &&
+                (acceptance.EventType == PostAnswerAcceptanceEventTypes.Accepted ||
+                 acceptance.EventType == PostAnswerAcceptanceEventTypes.Replaced) &&
+                question.TenantId == tenantId && !question.IsDeleted && question.IsSolved &&
+                question.AcceptanceRevision == acceptance.AcceptanceRevision && question.AcceptedAnswerId == answer.Id &&
+                post.TenantId == tenantId && post.IsPublished && post.IsEnabled && !post.IsDeleted &&
+                answer.TenantId == tenantId && answer.AuthorId == authorId &&
+                answer.IsEnabled && answer.IsAccepted && !answer.IsDeleted)
+            .Select((acceptance, question, post, answer) => new { Acceptance = acceptance, Post = post, Answer = answer })
+            .FirstAsync();
+        return source == null ? null : new CommunityBadgeAcceptedAnswer(source.Post, source.Answer, source.Acceptance);
+    }
+
+    public async Task<CommunityBadgeAnswerSource?> GetAnswerSourceAsync(long grantId) =>
+        await DbProtectedClient.Queryable<CommunityBadgeAnswerSource>().InSingleAsync(grantId);
+
+    public async Task AddAnswerSourceAsync(CommunityBadgeAnswerSource source)
+    {
+        if (await DbProtectedClient.Insertable(source).ExecuteCommandAsync() != 1)
+            throw new InvalidOperationException("写入回答采纳徽章来源失败。");
+    }
 
     public async Task<bool> TryInsertGrantAsync(CommunityBadgeGrant grant)
     {
@@ -107,9 +149,9 @@ public sealed class CommunityBadgeRepository(IUnitOfWorkManage unitOfWork) :
             throw new InvalidOperationException("写入社区徽章审计失败。");
     }
 
-    public async Task<IReadOnlyList<CommunityBadgeAction>> GetActionsAsync(long tenantId, long userId) =>
+    public async Task<IReadOnlyList<CommunityBadgeAction>> GetActionsAsync(long tenantId, long userId, string badgeKey) =>
         await DbProtectedClient.Queryable<CommunityBadgeAction>().ClearFilter()
-            .Where(item => item.TenantId == tenantId && item.UserId == userId)
+            .Where(item => item.TenantId == tenantId && item.UserId == userId && item.BadgeKey == badgeKey)
             .OrderByDescending(item => item.Id)
             .Take(100)
             .ToListAsync();
@@ -118,4 +160,13 @@ public sealed class CommunityBadgeRepository(IUnitOfWorkManage unitOfWork) :
         DbProtectedClient.Queryable<Post>().ClearFilter()
             .Where(post => tenantId == 0 && post.TenantId == tenantId && post.AuthorId == authorId &&
                            post.IsPublished && post.IsEnabled && !post.IsDeleted);
+
+    private static Task<List<long>> LockForAwardAsync<TEntity>(ISqlSugarClient db, long targetId)
+    {
+        var table = RepositorySqlHelper.GetTableIdentifier<TEntity>(db);
+        var id = RepositorySqlHelper.GetColumnIdentifier<TEntity>(db, nameof(CommunityBadgeRule.Id));
+        return db.Ado.SqlQueryAsync<long>(
+            $"SELECT {id} FROM {table} WHERE {id} = @id FOR SHARE",
+            new SugarParameter("@id", targetId));
+    }
 }

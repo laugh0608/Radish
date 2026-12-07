@@ -61,6 +61,7 @@ internal static class SchemaMigrationRegistry
         RuntimeLogIngestSchemaMigration.Instance,
         RuntimeLogConsoleSchemaMigration.Instance,
         ForumPostListCoveringIndexMigration.Instance,
-        CommunityBadgeSchemaMigration.Instance
+        CommunityBadgeSchemaMigration.Instance,
+        AcceptedAnswerBadgeSchemaMigration.Instance
     ];
 }

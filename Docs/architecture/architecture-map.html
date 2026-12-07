@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-07">2026-12-07</time> · dev <code>1c49206f</code></small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-07">2026-12-07</time> · dev <code>1adcf13f</code></small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -134,7 +134,7 @@ noscript {display:block;padding:20px}
 
 <script type="application/json" id="map-data">
 [
-  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。Web 已发布，社区徽章首条规则通过双库与隔离 Web 验收，客户端建设暂停。", "source": "planning/current.md", "upstream": [], "highlights": ["community-badges", "soft-delete", "session", "native", "logging", "candidate"]},
+  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。Web 已发布，社区徽章公开主题和回答采纳规则通过双库与隔离 Web 验收，客户端建设暂停。", "source": "planning/current.md", "upstream": [], "highlights": ["community-badges", "soft-delete", "session", "native", "logging", "candidate"]},
   {"id": "community", "parent": "radish", "title": "社区与治理", "status": "分期交付", "stage": "内容、关系与信任", "note": "从发现一个帖子，到参与讨论、收到提醒，再到举报处置和知识协作。", "source": "planning/topics.md", "upstream": []},
   {"id": "product", "parent": "radish", "title": "产品与体验", "status": "分期交付", "stage": "激励与多端", "note": "社区资产、成长与商城由服务端记账。用户通过 Web 或按平台验收的 Flutter 安装包使用社区。", "source": "development-plan.md", "upstream": []},
   {"id": "engineering", "parent": "radish", "title": "工程基础", "status": "分期交付", "stage": "平台与交付", "note": "后端宿主、数据、任务和验证体系共同支撑业务。运行候选与发行产物分别验收。", "source": "architecture/overview.md", "upstream": []},
@@ -142,8 +142,8 @@ noscript {display:block;padding:20px}
   {"id": "relations", "parent": "community", "title": "关系与消息", "status": "阶段已验", "stage": "Web · 私聊及 F4-B–F", "note": "频道与私聊、通知复访、轻量回执已按各自 Web 批次关闭。实时断线后以服务端持久状态恢复。", "source": "development-plan.md", "upstream": []},
   {"id": "identity", "parent": "community", "title": "身份与治理", "status": "分期交付", "stage": "F4-I/J/K · 会话候选", "note": "以账号、权限和租户边界约束业务操作。案件、申诉和屏蔽已有首批验收，隔夜恢复只在隔离候选获验。", "source": "planning/topics.md#identity-governance", "upstream": []},
   {"id": "knowledge", "parent": "community", "title": "知识与创作", "status": "阶段已验", "stage": "Web · F4-G/L", "note": "公开阅读、共享草稿、审核发布及附件访问构成 Wiki 路径。作者协作与附件隐私按各自批次关闭。", "source": "planning/topics.md#knowledge", "upstream": []},
-  {"id": "incentives", "parent": "product", "title": "激励体系", "status": "分期交付", "stage": "F1 · F4-H/N/S", "note": "经验、宠物、资产和商城为社区互动提供反馈。社区贡献徽章已接入公开主题。", "source": "planning/topics.md#incentives", "upstream": []},
-  {"id": "community-badges", "parent": "incentives", "title": "社区贡献徽章", "status": "阶段已验", "stage": "Web · 首次发布公开主题", "note": "公开主题触发授予和通知，本人控制公开展示，Console 支持人工撤销。双库与隔离 Web 代表路径已验收。", "source": "features/community-badges.md", "upstream": ["posts", "notifications", "user", "console", "outbox"], "code": "Radish.Service/CommunityBadgeService.cs"},
+  {"id": "incentives", "parent": "product", "title": "激励体系", "status": "分期交付", "stage": "F1 · F4-H/N/S", "note": "经验、宠物、资产和商城为社区互动提供反馈。社区贡献徽章已接入公开主题与回答采纳。", "source": "planning/topics.md#incentives", "upstream": []},
+  {"id": "community-badges", "parent": "incentives", "title": "社区贡献徽章", "status": "阶段已验", "stage": "Web · 公开主题与回答采纳", "note": "公开主题与有效采纳触发徽章。本人控制公开展示，来源随当前公开性与采纳状态复核。下一批为 Wiki 贡献。", "source": "features/community-badges.md", "upstream": ["posts", "notifications", "user", "console", "outbox"], "code": "Radish.Service/CommunityBadgeService.cs"},
   {"id": "experience", "parent": "product", "title": "多端体验", "status": "分期交付", "stage": "Web / Flutter Native", "note": "普通 Web 是正式主线。Flutter 共享层和目标平台分别验收，历史壳层单独标示。", "source": "planning/topics.md#experience", "upstream": []},
   {"id": "platform", "parent": "engineering", "title": "平台与交付", "status": "分期交付", "stage": "宿主、数据与工程", "note": "从 Gateway、API 和应用服务追到存储、日志及交付。查看工程节点可核对其实现与直接项目引用。", "source": "planning/topics.md#platform-delivery", "upstream": []},
   {"id": "discover", "parent": "content", "title": "公开发现", "status": "已实现", "stage": "Web · /discover", "note": "根路径进入公开内容流，聚合可见帖子与社区亮点，支持搜索及筛选。", "source": "features/discover-public-app.md", "upstream": ["posts", "taxonomy"], "code": "Radish.Service/PublicDiscoverService.cs"},

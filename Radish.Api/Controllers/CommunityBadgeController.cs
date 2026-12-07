@@ -35,9 +35,10 @@ public sealed class CommunityBadgeController(
     [HttpGet]
     [RequireConsolePermission(ConsolePermissions.UsersView)]
     [RequireConsolePermission(ConsolePermissions.CommunityBadgesView)]
-    public async Task<MessageModel<CommunityBadgeAdminVo>> AdminGetUser(long userId) =>
+    public async Task<MessageModel<CommunityBadgeAdminVo>> AdminGetUser(
+        long userId, string badgeKey = CommunityBadgeKeys.FirstPublicTopic) =>
         MessageModel<CommunityBadgeAdminVo>.Success(
-            "获取徽章历史成功", await badges.GetAdminUserAsync(Current.TenantId, userId));
+            "获取徽章历史成功", await badges.GetAdminUserAsync(Current.TenantId, userId, badgeKey));
 
     [HttpPost]
     [RequireConsolePermission(ConsolePermissions.UsersView)]
@@ -50,8 +51,8 @@ public sealed class CommunityBadgeController(
     [HttpGet]
     [RequireConsolePermission(ConsolePermissions.UsersView)]
     [RequireConsolePermission(ConsolePermissions.CommunityBadgesRules)]
-    public async Task<MessageModel<CommunityBadgeRuleVo>> AdminGetRule() =>
-        MessageModel<CommunityBadgeRuleVo>.Success("获取规则成功", await badges.GetRuleAsync(Current.TenantId));
+    public async Task<MessageModel<CommunityBadgeRuleVo>> AdminGetRule(string badgeKey = CommunityBadgeKeys.FirstPublicTopic) =>
+        MessageModel<CommunityBadgeRuleVo>.Success("获取规则成功", await badges.GetRuleAsync(Current.TenantId, badgeKey));
 
     [HttpPut]
     [RequireConsolePermission(ConsolePermissions.UsersView)]

@@ -72,7 +72,7 @@
 | [商城履约](../features/shop-product-effect-entitlement-fulfillment.md) | F1，原权益与履约验收 | 身份与治理、平台 |
 | [宠物路线](../features/radish-pet-roadmap.md)、[宠物说明](../guide/radish-pet-system.md) | F4-H 及原已纳入范围 | 关系、公开主页 |
 | [内容赞赏](../features/forum-content-reward.md)、[排行榜](../features/leaderboard.md) | F4-N / S，原范围与验收 | 内容互动、身份治理 |
-| [社区贡献徽章](../features/community-badges.md) | 首条公开主题规则已验收，下一批为公开回答获采纳 | 内容互动、关系与消息、知识与创作、身份治理 |
+| [社区贡献徽章](../features/community-badges.md) | 公开主题和回答获采纳规则已验收，下一批为公开 Wiki 贡献获批 | 内容互动、关系与消息、知识与创作、身份治理 |
 | [农场 / 牧场](./community-platform-next-proposals.md#farm) | 待确认提案，验证独立休闲循环 | 多端 |
 
 已有资产变更、权益生效和公开展示在同一批次有一致验证；后置经济扩展不因归组成为当前待办。

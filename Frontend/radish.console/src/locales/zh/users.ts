@@ -1,6 +1,7 @@
 export const zhUsers = {
   'users.badges.title': '社区贡献徽章',
   'users.badges.firstTopic': '首次发布公开主题',
+  'users.badges.firstAcceptedAnswer': '首次公开回答获采纳',
   'users.badges.rule': '自动授予规则',
   'users.badges.loading': '正在加载徽章…',
   'users.badges.loadFailed': '暂时无法加载徽章或规则。',

@@ -7,6 +7,7 @@ public static class ReliableTaskTypes
     public const string AccountDisabled = "AccountDisabled";
     public const string PostPublished = "ForumPostPublishedRewards";
     public const string CommunityBadgePostPublished = "CommunityBadgePostPublished";
+    public const string CommunityBadgeAnswerAccepted = "CommunityBadgeAnswerAccepted";
     public const string PostLiked = "ForumPostLikedEffects";
     public const string CommentPublished = "ForumCommentPublishedEffects";
     public const string CommentLiked = "ForumCommentLikedEffects";
@@ -24,6 +25,7 @@ public static class ReliableTaskTypes
 public sealed record AccountDisableAudit(long OperatorId, string Reason);
 
 public sealed record PostPublishedTaskPayload(long PostId, long AuthorId);
+public sealed record CommunityBadgeAnswerAcceptedTaskPayload(long AcceptanceEventId, long AuthorId);
 
 public sealed record LikeEffectsTaskPayload(
     long NotificationId,
