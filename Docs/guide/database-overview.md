@@ -64,6 +64,7 @@
 
 ### 多库边界
 
+- 社区徽章、第三方 API Key 和农场使用 Main 有序迁移 `20261207_026…030`。徽章异步投递复用 Main Outbox，通知仍写入 Message。API Key 从 OpenIddict 读取应用资格，在 Main 管理授权、凭据验证值、配额和审计。农场在 Main 一并提交地块、玩法库存与操作流水。[迁移定义](../../Radish.DbMigrate/SchemaMigrationDefinition.cs)
 - `Log` 作为共享日志库，不要把它当普通业务库使用
 - L3-A 新增 `runtime_log_event` / `runtime_log_rejection_bucket`，由 Log scope 的 `20261105_023_runtime_log_ingest` migration 管理；不继承旧分表与业务软删除。默认关闭接收，既有日志 / 审计表保留，配置与本地验证边界见[接收入库方案](../features/unified-logging-l3-ingest-plan.md)
 - `Message` 与 `Chat` 的存在，意味着高频消息类数据已经开始按职责隔离
@@ -104,7 +105,7 @@
 
 ### 手写 SQL 的物理标识符
 
-- 论坛互动人查询、帖子 / 评论点赞更新及 Message 库通知摘要通过 `RepositorySqlHelper` 读取实体表列映射，再遵循 PostgreSQL `PgSqlIsAutoToLower` 配置生成带引号的物理标识符。通知摘要复用两张表的映射，在单条语句中读取权威状态并汇总可见未读分组。[通知摘要读路径](../features/notification-center-deepening.md#notification-inbox-read)
+- 论坛互动人查询、帖子 / 评论点赞更新和通知摘要等手写 SQL 通过 `RepositorySqlHelper` 读取实体表列映射，再遵循 PostgreSQL `PgSqlIsAutoToLower` 配置生成带引号的物理标识符。通知摘要按 Message 连接配置复用 SQL 文本，每次独立绑定租户、用户和软删除条件，在同一条查询中读取权威状态并汇总未读分组。[通知摘要读路径](../features/notification-center-deepening.md#notification-inbox-read)
 - 结构迁移仍须通过数据库元数据确认真实表列名；不要用统一改名或重建生产表掩盖查询映射问题。相关修复不修改现有表或数据，SQLite / PostgreSQL 测试范围见[部署反馈记录](../records/test-deployment-maintenance-2026-09-19.md)。
 
 ### Service / Repository 分层
