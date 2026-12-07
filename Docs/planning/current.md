@@ -31,7 +31,7 @@
 
 ## 接下来的事项
 
-1. **评审第三方 API Key 首批范围**。按提案确认首个集成场景与最小只读接口清单，再确定 Console 签发、作用域、停用和审计的验收边界。[第三方 API Key 提案](./community-platform-next-proposals.md#api-keys)
+1. **评审农场 / 牧场的首个农场循环**。按顺位确认起始地块与种子、成熟和收获规则，以及断粮后的恢复路径。首批以能完成下一轮播种为验收目标。[农场 / 牧场提案](./community-platform-next-proposals.md#farm)
 2. **客户端恢复后按原顺位推进**。P8-C Windows、P8-D Linux、P8-E 成组验收完成后接续客户端连接。各平台须取得目标工具链、认证 / 安全存储、窗口 / 输入与重启证据，签名、真机与分发按平台单列。客户端连接按[已确认规划](../frontend/client-server-connection-plan.md)完成同包实例选择、隔离与恢复。
 3. **按范围验收后转入维护为主**。日志完整候选、已确认 Native 平台范围和客户端连接分别验收后，再作阶段评审。批次集成与正式发行 / 生产部署分开，商店分发和外部设备条件继续按各平台门禁。
 
@@ -57,6 +57,8 @@
 正式产品线只保留 Web 与 Flutter Native；Web 优先，Flutter mobile-first、desktop stage-gated。WebOS `/desktop` 仅历史兼容，Tauri 正式弃用。
 
 ## 最近结论
+
+12 月 7 日，第三方 API Key 完成公开 Wiki 目录隔离试点。Console 实例授权、一次性签发、限时轮换、撤销和按应用限额已验收，正式配置默认关闭。[试点契约](../features/open-platform.md#第三方-api-key-试点) · [验收记录](../records/integration-api-key-wiki-catalog-2026-12-07.md)
 
 12 月 7 日，社区贡献徽章完成首次发布公开主题、首次公开回答获采纳和首次公开 Wiki 贡献获批。本人可选公开展示，Console 按徽章治理，来源按当前匿名可读性和授予规则复核。[公开主题验收](../records/community-badges-first-topic-2026-12-07.md) · [回答采纳验收](../records/community-badges-accepted-answer-2026-12-07.md) · [Wiki 贡献验收](../records/community-badges-wiki-contribution-2026-12-07.md)
 

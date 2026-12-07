@@ -68,11 +68,26 @@ public partial class WikiDocumentService : BaseService<WikiDocument, WikiDocumen
         _reliableOutboxService = reliableOutboxService;
     }
 
-    public async Task<PageModel<WikiDocumentVo>> GetPublicListAsync(
+    public Task<PageModel<WikiDocumentVo>> GetPublicListAsync(
         int pageIndex = 1,
         int pageSize = 20,
         string? keyword = null,
-        long? parentId = null)
+        long? parentId = null) =>
+        GetPublicListCoreAsync(pageIndex, pageSize, keyword, parentId, null);
+
+    public async Task<PageModel<IntegrationWikiCatalogItemVo>> GetIntegrationPublicCatalogAsync(int pageIndex, int pageSize)
+    {
+        var page = await GetPublicListCoreAsync(pageIndex, pageSize, null, null, 0);
+        return new PageModel<IntegrationWikiCatalogItemVo>
+        {
+            Page = page.Page, PageSize = page.PageSize, PageCount = page.PageCount, DataCount = page.DataCount,
+            Data = page.Data.Select(item => new IntegrationWikiCatalogItemVo(
+                item.VoSlug, item.VoTitle, item.VoSummary, item.VoVersion, item.VoPublishedAt, item.VoModifyTime)).ToList()
+        };
+    }
+
+    private async Task<PageModel<WikiDocumentVo>> GetPublicListCoreAsync(
+        int pageIndex, int pageSize, string? keyword, long? parentId, long? tenantId)
     {
         if (pageIndex < 1)
         {
@@ -85,6 +100,8 @@ public partial class WikiDocumentService : BaseService<WikiDocument, WikiDocumen
         }
 
         var whereExpression = BuildPublicReadExpression();
+        if (tenantId is { } tenant)
+            whereExpression.And(document => document.TenantId == tenant);
         if (!ShouldIncludeBuiltInDocuments())
         {
             whereExpression.And(document => document.SourceType != BuiltInSourceType);

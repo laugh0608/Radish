@@ -10,6 +10,10 @@ public static class ConsolePermissions
     public const string ApplicationsEdit = "console.applications.edit";
     public const string ApplicationsDelete = "console.applications.delete";
     public const string ApplicationsResetSecret = "console.applications.reset-secret";
+    public const string IntegrationApiKeysView = "console.applications.api-keys.view";
+    public const string IntegrationApiKeysManagePolicy = "console.applications.api-keys.manage-policy";
+    public const string IntegrationApiKeysIssue = "console.applications.api-keys.issue";
+    public const string IntegrationApiKeysRevoke = "console.applications.api-keys.revoke";
     public const string ProductsView = "console.products.view";
     public const string ProductsCreate = "console.products.create";
     public const string ProductsEdit = "console.products.edit";
@@ -130,6 +134,11 @@ public static class ConsolePermissions
             ["/api/v1/Client/UpdateClient/.+"] = new[] { ApplicationsEdit },
             ["/api/v1/Client/DeleteClient/.+"] = new[] { ApplicationsDelete },
             ["/api/v1/Client/ResetClientSecret/.+"] = new[] { ApplicationsResetSecret },
+            ["/api/v1/IntegrationApiKey/GetPolicy/.+"] = new[] { ApplicationsView, IntegrationApiKeysView },
+            ["/api/v1/IntegrationApiKey/SetPolicy/.+"] = new[] { ApplicationsView, IntegrationApiKeysManagePolicy },
+            ["/api/v1/IntegrationApiKey/Issue/.+"] = new[] { ApplicationsView, IntegrationApiKeysIssue },
+            ["/api/v1/IntegrationApiKey/Rotate/.+/.+"] = new[] { ApplicationsView, IntegrationApiKeysIssue },
+            ["/api/v1/IntegrationApiKey/Revoke/.+/.+"] = new[] { ApplicationsView, IntegrationApiKeysRevoke },
             ["/api/v1/Shop/GetCategories"] = new[] { ProductsView },
             ["/api/v1/Shop/AdminGetProducts"] = new[] { ProductsView },
             ["/api/v1/Shop/AdminGetProduct/\\d+"] = new[] { ProductsView },
@@ -235,6 +244,10 @@ public static class ConsolePermissions
         ApplicationsEdit,
         ApplicationsDelete,
         ApplicationsResetSecret,
+        IntegrationApiKeysView,
+        IntegrationApiKeysManagePolicy,
+        IntegrationApiKeysIssue,
+        IntegrationApiKeysRevoke,
         ProductsView,
         ProductsCreate,
         ProductsEdit,

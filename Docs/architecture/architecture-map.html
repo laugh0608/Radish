@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-07">2026-12-07</time> · dev <code>4184e2cd</code></small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-07">2026-12-07</time> · dev <code>6c97c43a</code></small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -134,7 +134,7 @@ noscript {display:block;padding:20px}
 
 <script type="application/json" id="map-data">
 [
-  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。Web 已发布，社区徽章完成公开主题、回答采纳及 Wiki 贡献三条规则，客户端建设暂停。", "source": "planning/current.md", "upstream": [], "highlights": ["community-badges", "soft-delete", "session", "native", "logging", "candidate"]},
+  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。Web 已发布，社区徽章完成三个首发规则，第三方 API Key 完成公开 Wiki 目录隔离试点，客户端建设暂停。", "source": "planning/current.md", "upstream": [], "highlights": ["community-badges", "soft-delete", "session", "native", "logging", "candidate"]},
   {"id": "community", "parent": "radish", "title": "社区与治理", "status": "分期交付", "stage": "内容、关系与信任", "note": "从发现一个帖子，到参与讨论、收到提醒，再到举报处置和知识协作。", "source": "planning/topics.md", "upstream": []},
   {"id": "product", "parent": "radish", "title": "产品与体验", "status": "分期交付", "stage": "激励与多端", "note": "社区资产、成长与商城由服务端记账。用户通过 Web 或按平台验收的 Flutter 安装包使用社区。", "source": "development-plan.md", "upstream": []},
   {"id": "engineering", "parent": "radish", "title": "工程基础", "status": "分期交付", "stage": "平台与交付", "note": "后端宿主、数据、任务和验证体系共同支撑业务。运行候选与发行产物分别验收。", "source": "architecture/overview.md", "upstream": []},
@@ -176,7 +176,7 @@ noscript {display:block;padding:20px}
   {"id": "claims", "parent": "auth", "title": "CurrentUser 与 Claim", "status": "已实现", "stage": "运行时身份", "note": "业务层经统一身份访问器读取用户、租户和角色信息。协议签发与历史兼容由身份专题维护。", "source": "architecture/identity-claim-convergence.md", "upstream": ["auth"]},
   {"id": "session", "parent": "auth", "title": "普通 Web 隔夜恢复", "status": "候选已验", "stage": "PR #78 已合入 · 正式开关关闭", "note": "服务端管理普通 Web 会话。停用撤销、旧页迁移和 WebOS 凭据隔离已在隔离候选的 PC 与移动触屏浏览器复验。", "source": "features/auth-session-overnight-recovery-plan.md", "upstream": ["auth", "web-client"]},
   {"id": "apps", "parent": "auth", "title": "OIDC 应用管理", "status": "已实现", "stage": "Console · /applications", "note": "管理员维护 OpenIddict 客户端、Grant、Scope、回调和密钥轮换。", "source": "features/open-platform.md", "upstream": ["oidc-db", "permission"], "code": "Radish.Api/Controllers/ClientController.cs"},
-  {"id": "api-key", "parent": "apps", "title": "第三方 API Key", "status": "待评审", "stage": "六项提案", "note": "拟为机器主体提供受限的集成凭据。首家集成方和只读用例仍待确认。", "source": "planning/community-platform-next-proposals.md#api-keys", "upstream": ["apps"]},
+  {"id": "api-key", "parent": "apps", "title": "第三方 API Key", "status": "阶段已验", "stage": "公开 Wiki 目录试点", "note": "应用级签发、轮换、撤销和额度已通过隔离验收。试点默认关闭，待真实集成场景启用。", "source": "features/open-platform.md#第三方-api-key-试点", "upstream": ["apps", "knowledge", "main-db"], "code": "Radish.Service/IntegrationApiKeyService.cs"},
   {"id": "federation", "parent": "user", "title": "长期公开标识与联邦", "status": "已后置", "stage": "PublicId / FederationId", "note": "已指定内外标识方向，全量 PublicId 迁移及 ActivityPub、WebFinger 继续后置。", "source": "architecture/id-and-federation-roadmap.md", "upstream": ["user"]},
   {"id": "governance", "parent": "identity", "title": "权限与信任治理", "status": "分期交付", "stage": "Console / Web", "note": "角色、治理案件、证据和申诉分别保留授权与审计记录。", "source": "guide/content-moderation.md", "upstream": ["auth"]},
   {"id": "permission", "parent": "governance", "title": "用户、角色与 Console 权限", "status": "已实现", "stage": "资源 / 菜单 / 按钮", "note": "服务端裁决资源权限，管理端消费相同资源映射。用户停用与读取具有独立权限。", "source": "guide/console-permission-governance.md", "upstream": ["user", "tenant"], "code": "Radish.Service/ConsoleAuthorizationService.cs"},

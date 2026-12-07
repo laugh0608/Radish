@@ -174,6 +174,28 @@ Scope permission 表达客户端可请求的范围，业务 API 的最终权限�
 - 软删除客户端不会进入 Console 列表，也不能通过详情或写接口继续操作。
 - API 与前端日志禁止记录 Secret、Bearer token 或完整敏感请求体。
 
+### 第三方 API Key 试点
+
+首个场景是后台服务同步公开 Wiki 目录。实例管理员从 Console「应用管理」进入既有机密应用的「第三方 API Key」，分别管理授权、签发或轮换、撤销。应用需处于启用状态并支持 `client_credentials`。应用资格直接从 OpenIddict 权威存储读取，API Key 授权、验证值、限额和审计由 Main 保存。试点作用域为 `wiki.catalog.read`，授权限实例默认租户。
+
+| 操作 | 契约 |
+| --- | --- |
+| 查看 | 显示授权状态、作用域、请求额度、密钥状态和最近 50 条审计 |
+| 签发 | 填写原因与 1 至 365 天有效期，成功响应一次性展示明文。响应使用 `Cache-Control: no-store` |
+| 轮换 | 生成新密钥并设置 0 至 60 分钟重叠期，旧密钥到达重叠截止或原到期时间时失效，以较早者为准 |
+| 撤销与停用 | 单条撤销立即失效。停用授权使该代密钥失效，重新启用后需签发新密钥。OpenIddict 应用停用、软删除或移除机密客户端凭据授权后，该应用请求会被拒绝 |
+
+机器端点为 `GET /api/v1/Integration/WikiCatalog`，凭据随 HTTPS 请求头 `X-Radish-Api-Key` 发送。分页参数 `pageIndex` 与 `pageSize` 分别允许 1 至 10000 和 1 至 100。目录使用原匿名 Wiki 规则，只返回默认租户的已发布公开文档元数据，包括 Slug、标题、摘要、版本和时间。密钥状态、应用资格、授权和额度均按请求核对。无效、到期或撤销凭据返回 `401`，应用资格或授权失效返回 `403`，额度超限返回 `429` 和 `Retry-After`。
+
+| 配置 | 试点口径 |
+| --- | --- |
+| `IntegrationApiKeys:Enabled` | 默认关闭，启用前先应用 Main 迁移 `20261207_029_integration_api_key` |
+| `IntegrationApiKeys:ActiveValidationKeyId` / `ValidationKeys:<id>` | 启用时提供当前版本和 32 至 64 字节的 Base64 验证密钥。应由宿主安全配置注入，保留仍在使用的旧验证版本至相应凭据退役 |
+| `IntegrationApiKeys:RequestsPerMinute` | 默认每应用每分钟 60 次。共享 Main 的 API 实例共用 UTC 分钟计数，轮换期间两把密钥共用额度 |
+| `IntegrationApiKeys:TrustedIngressNetworks` / `TrustedGatewayNetworks` | Gateway 默认接收自身终止的 TLS，API 默认只接受回环 Gateway 传来的 HTTPS 标记。反向部署时分别登记可信入口与 Gateway 所在网段 |
+
+应用级命令记录时间、操作者、理由和安全标识。一次性明文和验证密钥均不进入通用审计正文。机器身份只用于目录策略，个人会话和用户委托沿既有 OpenIddict 流程。[隔离试点验收](../records/integration-api-key-wiki-catalog-2026-12-07.md)
+
 ## 8. 未来第三方开放平台
 
 以下能力尚未进入当前开发范围，需要独立专题设计后才能实施：
@@ -181,8 +203,8 @@ Scope permission 表达客户端可请求的范围，业务 API 的最终权限�
 1. 开发者身份、组织与自助应用注册。
 2. 草稿、待审核、通过、驳回、停用与恢复状态机。
 3. 第三方可申请 Scope 白名单与敏感 Scope 审核。
-4. 配额、调用统计、异常授权审计和告警。
-5. 开发者文档、SDK、Webhook 与密钥轮换协作流程。
+4. 自助配额、调用统计、异常授权审计和告警。
+5. 开发者文档、SDK、Webhook 与面向第三方的密钥轮换协作流程。
 
 未来设计不得复用当前软删除字段冒充审核状态，也不得在缺少产品状态机时给现有 Console 增加“第三方审核”占位入口。
 

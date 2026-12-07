@@ -5,6 +5,7 @@
 本页是 `Docs/records/` 的统一入口，收纳批次级回归记录、人工验收清单、发布 / 回滚记录、checklist / template 与 spike / 评估观察记录。如果你要找的是“当前系统怎么工作”，请先回到 [Guide 手册索引](/guide/)。
 ## 一、通用模板与总索引
 
+- [2026-12-07 第三方 API Key 公开 Wiki 目录试点验收](./integration-api-key-wiki-catalog-2026-12-07.md) · 一次性签发、轮换、撤销与并发额度
 - [2026-12-07 社区贡献徽章首次公开 Wiki 贡献获批验收](./community-badges-wiki-contribution-2026-12-07.md) · Wiki 审核、公开发布和徽章来源
 - [2026-12-07 社区贡献徽章首次公开回答获采纳验收](./community-badges-accepted-answer-2026-12-07.md) · 双库回归、公开回答深链与采纳撤销
 - [2026-12-07 社区贡献徽章首次公开主题验收](./community-badges-first-topic-2026-12-07.md) · 双库迁移、发帖授予、公开展示与 Console 撤销

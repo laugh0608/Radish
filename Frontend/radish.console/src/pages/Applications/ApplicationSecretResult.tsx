@@ -12,6 +12,7 @@ import type { ClientSecretResult } from '@/types/oidc';
 
 export interface ApplicationSecretDisclosure {
   operation: 'create' | 'rotate';
+  credential?: 'api-key';
   result: ClientSecretResult;
 }
 
@@ -63,9 +64,10 @@ export const ApplicationSecretResult = ({ disclosure, onClose }: ApplicationSecr
     }
   };
 
-  const title = t(disclosure.operation === 'create'
-    ? 'applications.secret.createdTitle'
-    : 'applications.secret.resetTitle');
+  const apiKey = disclosure.credential === 'api-key';
+  const title = apiKey
+    ? t(disclosure.operation === 'create' ? 'applications.apiKeys.secretIssued' : 'applications.apiKeys.secretRotated')
+    : t(disclosure.operation === 'create' ? 'applications.secret.createdTitle' : 'applications.secret.resetTitle');
   const content = (
     <div className="applications-secret-result">
       <div className="applications-secret-result__warning" role="alert">
@@ -73,11 +75,11 @@ export const ApplicationSecretResult = ({ disclosure, onClose }: ApplicationSecr
         <span>{t('applications.secret.oneTimeDescription')}</span>
       </div>
       <div className="applications-secret-result__field">
-        <span>{t('applications.secret.clientIdLabel')}</span>
+        <span>{t(apiKey ? 'applications.apiKeys.keyId' : 'applications.secret.clientIdLabel')}</span>
         <strong>{disclosure.result.clientId}</strong>
       </div>
       <div className="applications-secret-result__field">
-        <span>{t('applications.secret.clientSecretLabel')}</span>
+        <span>{t(apiKey ? 'applications.apiKeys.secretField' : 'applications.secret.clientSecretLabel')}</span>
         <code>{disclosure.result.clientSecret}</code>
       </div>
       <Button onClick={() => void copySecret()}>{t(copied ? 'applications.secret.copiedAction' : 'applications.secret.copy')}</Button>
