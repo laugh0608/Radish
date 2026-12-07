@@ -48,6 +48,32 @@ public sealed class NotificationInboxSummaryRepositoryTest
         TemporaryPostgreSqlDatabase.RunAsync(connectionString =>
             VerifyInboxAsync(CreateConfig(DbType.PostgreSQL, connectionString)));
 
+    [Fact]
+    [Trait("Database", "PostgreSQL")]
+    public Task Summary_ShouldUseEachPostgreSqlConnectionIdentifierMapping() =>
+        TemporaryPostgreSqlDatabase.RunAsync(async lowercaseConnectionString =>
+        {
+            using var lowercase = CreateScope(CreateConfig(DbType.PostgreSQL, lowercaseConnectionString));
+            InitializeSchema(lowercase);
+            Assert.Equal(0, (await CreateRepository(lowercase).GetSummaryAsync(TenantId, UserId)).Revision);
+
+            await TemporaryPostgreSqlDatabase.RunAsync(async preservingCaseConnectionString =>
+            {
+                var config = CreateConfig(DbType.PostgreSQL, preservingCaseConnectionString);
+                config.MoreSettings = new ConnMoreSettings
+                {
+                    PgSqlIsAutoToLower = false,
+                    PgSqlIsAutoToLowerCodeFirst = false
+                };
+                using var preservingCase = new SqlSugarScope(config);
+                var db = InitializeSchema(preservingCase);
+                var selects = CaptureSelects(db);
+
+                Assert.Equal(0, (await CreateRepository(preservingCase).GetSummaryAsync(TenantId, UserId)).Revision);
+                Assert.Contains("\"NotificationInboxState\"", Assert.Single(selects), StringComparison.Ordinal);
+            });
+        });
+
     private static async Task VerifySummaryAsync(ConnectionConfig config)
     {
         using var scope = CreateScope(config);

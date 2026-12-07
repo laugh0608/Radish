@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-01">2026-12-01</time> · dev <code>0f2507d2</code></small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-07">2026-12-07</time> · dev <code>6dd2c21b</code></small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -134,7 +134,7 @@ noscript {display:block;padding:20px}
 
 <script type="application/json" id="map-data">
 [
-  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。正式 Web 已发布，当前优先补齐已规划功能。通知未读摘要下一步为隔离 PostgreSQL 验收，客户端建设暂停。", "source": "planning/current.md", "upstream": [], "highlights": ["soft-delete", "session", "native", "logging", "candidate"]},
+  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。正式 Web 已发布，当前优先补齐已规划功能。通知未读摘要已完成双库验收，客户端建设暂停。", "source": "planning/current.md", "upstream": [], "highlights": ["soft-delete", "session", "native", "logging", "candidate"]},
   {"id": "community", "parent": "radish", "title": "社区与治理", "status": "分期交付", "stage": "内容、关系与信任", "note": "从发现一个帖子，到参与讨论、收到提醒，再到举报处置和知识协作。", "source": "planning/topics.md", "upstream": []},
   {"id": "product", "parent": "radish", "title": "产品与体验", "status": "分期交付", "stage": "激励与多端", "note": "社区资产、成长与商城由服务端记账。用户通过 Web 或按平台验收的 Flutter 安装包使用社区。", "source": "development-plan.md", "upstream": []},
   {"id": "engineering", "parent": "radish", "title": "工程基础", "status": "分期交付", "stage": "平台与交付", "note": "后端宿主、数据、任务和验证体系共同支撑业务。运行候选与发行产物分别验收。", "source": "architecture/overview.md", "upstream": []},
@@ -167,7 +167,7 @@ noscript {display:block;padding:20px}
   {"id": "chat-pin", "parent": "chat", "title": "消息置顶", "status": "阶段已验", "stage": "F4-E", "note": "有权用户置顶与取消置顶，从置顶列表回到原消息。", "source": "features/chat-message-pin-design.md", "upstream": ["chat"], "code": "Radish.Service/ChatMessagePinService.cs"},
   {"id": "receipt", "parent": "chat", "title": "轻量阅读回执", "status": "阶段已验", "stage": "F4-F", "note": "根据参与者与会话读游标显示限定的阅读状态。", "source": "features/chat-message-read-receipt-design.md", "upstream": ["chat"], "code": "Radish.Service/ChatReadReceiptService.cs"},
   {"id": "channels", "parent": "chat", "title": "频道发现策略", "status": "已实现", "stage": "Console / 频道可见性", "note": "按配置裁决频道曝光与可发现范围，管理端提供对应治理入口。", "source": "guide/console-modules.md", "upstream": ["chat-db", "permission"], "code": "Radish.Service/ChannelDiscoverabilityService.cs"},
-  {"id": "notifications", "parent": "relations", "title": "通知中心与收件箱", "status": "阶段已验", "stage": "F4-B · 摘要读侧 SQLite 已验", "note": "分组收件箱和目标回访已验收。权威摘要在同一语句读取版本、总数和分类计数，读侧变更待 PostgreSQL 验收。", "source": "features/notification-center-deepening.md#notification-inbox-read", "upstream": ["message-db", "realtime", "outbox"], "code": "Radish.Service/NotificationService.cs"},
+  {"id": "notifications", "parent": "relations", "title": "通知中心与收件箱", "status": "阶段已验", "stage": "F4-B · 摘要双库已验", "note": "分组收件箱和目标回访已验收。单语句摘要与 SQL 文本复用通过 SQLite 和隔离 PostgreSQL 正确性及性能验收。", "source": "features/notification-center-deepening.md#notification-inbox-read", "upstream": ["message-db", "realtime", "outbox"], "code": "Radish.Service/NotificationService.cs"},
   {"id": "inbox", "parent": "notifications", "title": "未读同步与重连对账", "status": "已实现", "stage": "NotificationInboxChanged", "note": "通知 Hub 发布 revision 提示。首次连接、重连与页面重新聚焦时，客户端读取权威摘要及分组。", "source": "guide/notification-realtime.md", "upstream": ["notifications"], "code": "Radish.Api/Hubs/NotificationHub.cs"},
   {"id": "user", "parent": "identity", "title": "账号、公开身份与个人资料", "status": "已实现", "stage": "用户身份语义", "note": "登录名、邮箱、展示名和公开索引各有用途。公开资料仅投影允许展示的字段。", "source": "architecture/user-identity-semantics.md", "upstream": ["main-db"], "code": "Radish.Service/UserService.cs"},
   {"id": "profile", "parent": "user", "title": "我的资料与访问记录", "status": "已实现", "stage": "私域 · /me", "note": "本人查看私域入口与访问历史，公开主页只读公开身份。", "source": "frontend/private-web-revisit.md", "upstream": ["user"], "code": "Radish.Service/UserBrowseHistoryService.cs"},
@@ -262,7 +262,7 @@ noscript {display:block;padding:20px}
   {"id": "jobs-db", "parent": "data", "title": "Hangfire · 任务库", "status": "已实现", "stage": "独立调度存储", "note": "由 Hangfire provider 管理任务调度与执行状态。", "source": "guide/database-overview.md", "upstream": []},
   {"id": "cache", "parent": "data", "title": "内存缓存 / Redis", "status": "已实现", "stage": "按运行配置选择", "note": "本地默认内存，部署可启用 Redis。缓存用于未读、公开 head 与配置等路径。", "source": "planning/redis-cache-governance.md", "upstream": []},
   {"id": "tenant", "parent": "data", "title": "租户隔离", "status": "已实现", "stage": "租户筛选与连接", "note": "对当前用户的租户和资源归属实施数据隔离，仓储层按契约过滤实体。", "source": "architecture/tenant-isolation.md", "upstream": ["infra"]},
-  {"id": "soft-delete", "parent": "data", "title": "软删除查询与索引迁移", "status": "阶段已验", "stage": "论坛双库已验 · 通知待 PostgreSQL", "note": "论坛覆盖索引通过 SQLite 与隔离 PostgreSQL 迁移验收。通知未读摘要单条聚合查询已通过 SQLite 版本一致性与兼容验证。", "source": "planning/community-platform-next-proposals.md#soft-delete", "upstream": ["posts", "notifications", "repo", "migrate"]},
+  {"id": "soft-delete", "parent": "data", "title": "软删除查询与索引迁移", "status": "阶段已验", "stage": "论坛索引、通知摘要双库已验", "note": "论坛覆盖索引通过双库迁移验收。复用摘要 SQL 后，两库热读在 5% / 80% 软删分布下的大样本 P95 均下降。", "source": "planning/community-platform-next-proposals.md#soft-delete", "upstream": ["posts", "notifications", "repo", "migrate"]},
   {"id": "services", "parent": "platform", "title": "共用运行能力", "status": "已实现", "stage": "文件、实时与可靠写入", "note": "内容、关系、治理和激励复用文件处理、后台任务、系统设置与写入契约。", "source": "architecture/framework.md", "upstream": []},
   {"id": "uploads", "parent": "services", "title": "文件、附件与分片上传", "status": "已实现", "stage": "上传与访问", "note": "普通与分片上传经过配额和文件校验。附件服务持有存储和受权访问边界。", "source": "features/file-upload-design.md", "upstream": ["quota", "rust", "service"], "code": "Radish.Service/AttachmentService.cs"},
   {"id": "quota", "parent": "uploads", "title": "上传配额与过期结算", "status": "阶段已验", "stage": "内存 / Redis · 定向回归", "note": "已修复过期预留与整数精度，结算、重试和日容量遵循相同规则。", "source": "features/upload-quota-boundary-fix-plan.md", "upstream": ["cache"], "code": "Radish.Service/UploadRateLimitService.cs"},

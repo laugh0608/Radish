@@ -1,13 +1,13 @@
 # 社区功能与平台治理六项提案
 
-初始盘点依据为 2026-11-21 的 `dev@7232ef65`。普通 Web 会话完成隔离候选联验后已合入 `master`。软删除查询已完成论坛索引双库验收，通知摘要读侧等待 PostgreSQL 验收。社区徽章、第三方 API Key、农场 / 牧场和插件系统仍处于提案阶段。客户端平台建设及客户端连接继续暂停。[当前进行中](./current.md) · [能力专题地图](./topics.md)
+初始盘点依据为 2026-11-21 的 `dev@7232ef65`。普通 Web 会话完成隔离候选联验后已合入 `master`。论坛索引和通知摘要已通过双库验收。社区徽章、第三方 API Key、农场 / 牧场和插件系统仍处于提案阶段。客户端平台建设及客户端连接继续暂停。[当前进行中](./current.md) · [能力专题地图](./topics.md)
 
 ## 推进顺位
 
 | 建议顺位 | 专题 | 可独立验收的第一份交付 |
 | --- | --- | --- |
 | 1 | [Token 过期与隔夜恢复](#session) | 定位掉线原因，验证普通 Web 用户隔夜恢复及服务端撤销 |
-| 2 | [软删除查询效率](#soft-delete) | 双库热点对照及论坛覆盖索引迁移已验收，通知摘要读侧待 PostgreSQL 验收 |
+| 2 | [软删除查询效率](#soft-delete) | 双库热点对照、论坛覆盖索引迁移和通知摘要已验收 |
 | 3 | [社区徽章](#badges) | 贡献自动授予、人工授予与撤销、个人徽章页和通知 |
 | 4 | [第三方 API Key](#api-keys) | 管理员签发的应用凭据可访问指定只读接口，权限、撤销、配额与审计闭环 |
 | 5 | [农场 / 牧场](#farm) | 先验证播种、等待和收获，再以自产饲料接入喂养与领取产物 |
@@ -97,7 +97,7 @@
 
 **当前边界。** [通用 Repository](../../Radish.Repository/Base/BaseRepository.cs)按实体能力附加租户范围与 `IsDeleted = false`，部分路径允许明确包含已删除数据。帖子列表、通知分组和互动表已有包含 `IsDeleted` 的组合索引；布尔条件开销、实际筛选能力、排序和分页代价需要看生成 SQL、数据分布及执行计划。默认本地为 SQLite，部署主要为 PostgreSQL，两边分别验证。[数据库总览](../guide/database-overview.md)
 
-2026-12-01 已完成帖子分页与通知收件箱的双库基线。论坛公共区计数覆盖索引通过 Main 有序迁移落地，SQLite 与隔离 PostgreSQL 均验证了迁移、回滚与分页顺序。通知未读摘要按独立读侧切片推进，其单语句聚合已通过 SQLite 验证。[双库基线](../records/soft-delete-query-baseline-2026-12-01.md) · [论坛迁移](../records/forum-count-index-probe-2026-12-01.md#迁移验证) · [通知摘要](../records/notification-inbox-summary-review-2026-12-01.md)
+2026-12-01 已完成帖子分页与通知收件箱的双库基线。论坛公共区计数覆盖索引通过 Main 有序迁移落地，SQLite 与隔离 PostgreSQL 均验证了迁移、回滚与分页顺序。通知未读摘要的单语句聚合与 SQL 文本复用于 12 月 7 日通过双库正确性和性能验收。[双库基线](../records/soft-delete-query-baseline-2026-12-01.md) · [论坛迁移](../records/forum-count-index-probe-2026-12-01.md#迁移验证) · [通知摘要](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
 
 | 切片 | 执行与验收 |
 | --- | --- |

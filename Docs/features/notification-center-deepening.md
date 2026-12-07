@@ -328,7 +328,7 @@ F4-B-B 使用 ledger migration `20260718_003_notification_inbox_governance`，�
 
 - 列表先查询 `NotificationInboxGroup`，再按最新通知 ID 定向读取月表，不按类型扫描全部分表。
 - cursor 使用 `Revision + LastOccurredAtUtc + GroupId`。revision 不一致时要求刷新，避免组上浮导致漏项或重复。
-- 分页前读取当前 revision，取页后用完整摘要的 revision 复核。完整摘要由一条 SQL 同时读取权威状态和未读分类组数，避免并发提交造成版本和分类计数混读。
+- 分页前读取当前 revision，取页后用完整摘要的 revision 复核。完整摘要由一条 SQL 同时读取权威状态和未读分类组数，避免并发提交造成版本和分类计数混读。SQL 文本按 Message 连接配置复用，每次读取独立绑定查询参数。
 - 分类、只看未读和时间范围在仓储查询中完成；总数和分类计数来自组 / 摘要查询，不使用当前 20 条前端切片。
 - 标记组已读在事务内更新该组未读关系、组计数和摘要；并发到达的新事件必须保留未读。
 - 全部已读可按全部或单个分类执行，并返回新的权威摘要。

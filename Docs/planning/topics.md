@@ -104,7 +104,7 @@ Web 优先覆盖 PC / mobile，Flutter Native 按平台阶段交付；拥有壳�
 | [上传与文件](../features/file-upload-design.md)、[配额修正切片](../features/upload-quota-boundary-fix-plan.md) | 已有文件契约及指定修复范围 | 内容、知识、依赖治理 |
 | [运行配置](../guide/runtime-configuration-boundaries.md)、[系统设置](../guide/system-settings-governance.md) | 原配置 / 设置契约及实施范围 | 身份与治理 |
 | [插件系统](./community-platform-next-proposals.md#plugins) | 待确认提案，由实际扩展点确定首批范围 | 身份与治理、各业务域 |
-| [软删除查询效率](./community-platform-next-proposals.md#soft-delete) | 论坛覆盖索引完成双库迁移验收，通知摘要待 PostgreSQL 验收 | 数据库、论坛、通知 |
+| [软删除查询效率](./community-platform-next-proposals.md#soft-delete) | 论坛覆盖索引完成双库迁移验收，通知摘要完成双库正确性与性能验收 | 数据库、论坛、通知 |
 | [验证基线](../guide/validation-baseline.md)、[发布工程](p3-12-e8-release-engineering-maturity-security-closure.md)、[部署](../deployment/guide.md) | 验证 / 交付规则与历史阶段证据；当前候选独立验收 | 全部能力主线 |
 
 依赖替换需覆盖精确产物、行为与对应分发材料；日志需按 L 批次验收，发布另按授权执行。工程候选仅从[候选清单](engineering-improvement-candidates.md)选取，不自动中断 current 顺位。

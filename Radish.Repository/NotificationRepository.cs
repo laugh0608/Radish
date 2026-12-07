@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Data;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using Radish.Common;
@@ -15,6 +16,9 @@ namespace Radish.Repository;
 /// <summary>通知事件、用户分组和权威摘要的 Message 库事务边界。</summary>
 public sealed class NotificationRepository : BaseRepository<Notification>, INotificationInboxRepository
 {
+    // 同一个 Message 连接配置在各请求中使用相同的实体映射。
+    private static readonly ConditionalWeakTable<ConnectionConfig, string> SummarySqlByConnection = new();
+
     public NotificationRepository(IUnitOfWorkManage unitOfWorkManage) : base(unitOfWorkManage)
     {
     }
@@ -920,6 +924,27 @@ public sealed class NotificationRepository : BaseRepository<Notification>, INoti
     private async Task<NotificationInboxSummarySnapshot> ReadSummaryAsync(long tenantId, long userId)
     {
         var db = DbProtectedClient;
+        var sql = SummarySqlByConnection.GetOrAdd(db.CurrentConnectionConfig, static (_, client) => BuildSummarySql(client), db);
+        using var result = await db.Ado.GetDataTableAsync(sql,
+            new SugarParameter("@tenantId", tenantId),
+            new SugarParameter("@userId", userId),
+            new SugarParameter("@isDeleted", false));
+        var state = result.Rows[0];
+        var categories = result.Rows.Cast<DataRow>().Where(row => !row.IsNull("Category"));
+        var countsByCategory = categories.ToDictionary(
+            row => row.Field<string>("Category")!,
+            row => row.Field<long>("CategoryGroupCount"),
+            StringComparer.Ordinal);
+        return new NotificationInboxSummarySnapshot(
+            state.Field<long?>("Revision") ?? 0,
+            state.Field<long?>("UnreadGroupCount") ?? countsByCategory.Values.Sum(),
+            state.Field<long?>("UnreadOccurrenceCount") ?? categories.Sum(row => row.Field<long>("CategoryOccurrenceCount")),
+            countsByCategory,
+            state.Field<DateTime?>("LastChangedAtUtc") ?? DateTime.UnixEpoch);
+    }
+
+    private static string BuildSummarySql(ISqlSugarClient db)
+    {
         var stateEntity = db.EntityMaintenance.GetEntityInfo<NotificationInboxState>();
         var groupEntity = db.EntityMaintenance.GetEntityInfo<NotificationInboxGroup>();
         var stateTable = RepositorySqlHelper.GetTableIdentifier(db, stateEntity);
@@ -937,7 +962,7 @@ public sealed class NotificationRepository : BaseRepository<Notification>, INoti
         var groupUnreadOccurrences = RepositorySqlHelper.GetColumnIdentifier(db, groupEntity, nameof(NotificationInboxGroup.UnreadOccurrenceCount));
 
         // 同一语句读取状态和分类计数。常量行保留空收件箱与缺失状态行的兼容语义。
-        var sql = $"""
+        return $"""
             SELECT s.{revision} AS "Revision",
                    s.{unreadGroupCount} AS "UnreadGroupCount",
                    s.{unreadOccurrenceCount} AS "UnreadOccurrenceCount",
@@ -958,22 +983,6 @@ public sealed class NotificationRepository : BaseRepository<Notification>, INoti
                 GROUP BY {category}
             ) AS c ON 1 = 1
             """;
-        using var result = await db.Ado.GetDataTableAsync(sql,
-            new SugarParameter("@tenantId", tenantId),
-            new SugarParameter("@userId", userId),
-            new SugarParameter("@isDeleted", false));
-        var state = result.Rows[0];
-        var categories = result.Rows.Cast<DataRow>().Where(row => !row.IsNull("Category"));
-        var countsByCategory = categories.ToDictionary(
-            row => row.Field<string>("Category")!,
-            row => row.Field<long>("CategoryGroupCount"),
-            StringComparer.Ordinal);
-        return new NotificationInboxSummarySnapshot(
-            state.Field<long?>("Revision") ?? 0,
-            state.Field<long?>("UnreadGroupCount") ?? countsByCategory.Values.Sum(),
-            state.Field<long?>("UnreadOccurrenceCount") ?? categories.Sum(row => row.Field<long>("CategoryOccurrenceCount")),
-            countsByCategory,
-            state.Field<DateTime?>("LastChangedAtUtc") ?? DateTime.UnixEpoch);
     }
 
     private async Task AcquireTransactionLockAsync(string identity)
