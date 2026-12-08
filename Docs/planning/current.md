@@ -11,8 +11,8 @@
 - **阶段**：`Phase 4：长期维护与功能完成`
 - **当前子阶段**：`F4 既有功能持续完成`
 - **工程第一顺位**：`已规划功能完成主线`；2026-11-04 项目所有者明确要求优先补齐功能缺口，再转入以长期运营 / 维护为主的节奏，依赖来源补证等后置。
-- **客户端开发暂停（2026-11-21）**。Flutter Native 平台建设与客户端连接保留原方案和顺位。已选定的普通 Web 会话专题完成隔离候选验收，正式开关保持关闭。[社区功能与平台治理六项提案](./community-platform-next-proposals.md)
-- **规划复核日期**为 2026-11-10，所有者确认日志、Native、客户端连接的收口顺序。该次规划以 `8d6cc63a` 集成的成果为基线。[规划复核记录](../records/planning-closeout-2026-11-10.md)
+- **客户端开发暂停（2026-11-21）**。恢复后先在 macOS 实现客户端连接。Windows / Linux 平台建设留到发布准备期。已选定的普通 Web 会话专题完成隔离候选验收，正式开关保持关闭。[社区功能与平台治理六项提案](./community-platform-next-proposals.md)
+- **2026-12-08 规划复核**将 Windows / Linux 移至发布准备期。2026-11-10 曾按日志、Native、客户端连接排序。11 月规划以 `8d6cc63a` 集成的成果为基线。[规划复核记录](../records/planning-closeout-2026-11-10.md)
 - **日志出口评审（2026-11-21）**。OrbStack 隔离候选通过登记来源、诊断及数据保全评审。继续接受普通运行日志首次同步前的崩溃窗口，满卷未观测尾段数量保持未知。实际部署预检与慢 SQL 安全指纹单列。[出口评审](../records/unified-logging-exit-review-2026-11-21.md) · [最终联验](../records/unified-logging-exit-console-2026-11-21.md)
 - **源码候选版本**：`26.8.2`；尚未创建该候选的 test tag、GitHub Release、发布镜像或部署。
 - **最近正式发布**：`v26.8.1-release`（2026-08-15，正式 tag 与五镜像已发布）。生产部署与长期运维由项目所有者独立负责，不作为当前开发顺位或功能验收前置。
@@ -32,8 +32,8 @@
 ## 接下来的事项
 
 1. **先评审牧场首个经营循环**。建议以一个栏位、一种动物起步，确认首次入栏方式、每次喂养消耗的自产萝卜数、等待时长和单次产物。缺少饲料时回农场补种。规则确认后再实现，在 SQLite 与 PostgreSQL 验收并发与重试时饲料只扣一次、同一批产物只入仓一次，并在 PC / mobile 从 Workbench 验证喂养、刷新恢复和领取。完成这批后再评审受信插件。[农场 / 牧场提案](./community-platform-next-proposals.md#farm)
-2. **客户端恢复后按原顺位推进**。P8-C Windows、P8-D Linux、P8-E 成组验收完成后接续客户端连接。各平台须取得目标工具链、认证 / 安全存储、窗口 / 输入与重启证据，签名、真机与分发按平台单列。客户端连接按[已确认规划](../frontend/client-server-connection-plan.md)完成同包实例选择、隔离与恢复。
-3. **按范围验收后转入维护为主**。日志完整候选、已确认 Native 平台范围和客户端连接分别验收后，再作阶段评审。批次集成与正式发行 / 生产部署分开，商店分发和外部设备条件继续按各平台门禁。
+2. **客户端恢复后先在 Mac 上完成连接功能。** 以现有 macOS Native 客户端验收同包实例选择、认证与缓存隔离、切换及恢复。[客户端连接规划](../frontend/client-server-connection-plan.md)
+3. **功能收口后集中验收桌面平台。** 日志候选与计划内产品功能完成、准备正式发布并转入长期维护时，再启动 P8-C Windows、P8-D Linux 和 P8-E 成组验收。届时按平台核对工具链、安全存储、窗口输入、重启和分发条件。日常功能迭代在本机 macOS 验证，产品需要的数据库和浏览器按功能使用。
 
 通知摘要已完成双库验收。分页总数查询保留为独立性能候选，有收件箱分页端到端性能依据时再评审。[摘要复验与分页评估](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
 
@@ -77,9 +77,11 @@
 - iOS 近期 Internal TestFlight 临时复用生产 Gateway 的裁决继续有效，但 D2 / D3 尚未执行；该裁决不授权访问生产数据或执行 Apple 外部操作。
 - 以上具体契约以[Flutter Native 专题](/features/flutter-native-product-ui-design)和对应记录为准。
 
-## 客户端暂停点：P8-C Windows readiness
+<a id="客户端暂停点p8-c-windows-readiness"></a>
 
-日常 VM 实测 Windows 11 25H2 ARM64 build `26200.9711`，C: 可用 13.29 GiB。现有 Git、ARM64 MSVC 与 Windows SDK 可复用，实际缺项为 Flutter / Dart、VS 的 x86/x64 C++、ARM64 ATL、CMake / Ninja。先核算安装空间，并从目标用户会话确认 Flutter 引导使用原生 ARM64 PowerShell。Windows CleanBase 的来宾核对安排在获准的候选副本。[只读盘点](../records/f4-flutter-native-p8c-windows-readiness-2026-11-21.md)
+## 发布准备期的 P8-C Windows readiness
+
+日常 VM 实测 Windows 11 25H2 ARM64 build `26200.9711`，C: 可用 13.29 GiB。现有 Git、ARM64 MSVC 与 Windows SDK 可复用，实际缺项为 Flutter / Dart、VS 的 x86/x64 C++、ARM64 ATL、CMake / Ninja。发布准备期启动 P8-C 后，重新核算安装空间，并从目标用户会话确认 Flutter 引导使用原生 ARM64 PowerShell。Windows CleanBase 的来宾核对安排在获准的候选副本。[只读盘点](../records/f4-flutter-native-p8c-windows-readiness-2026-11-21.md)
 
 候选按原生 ARM64 Flutter、Win32 runner、系统浏览器 OIDC、用户级 DPAPI、非敏感 preferences、窗口输入与关闭重启验收。工具安装、runner 生成、隔离服务启动和候选验收按说明范围分别确认。[命令、影响、证据与清理](../features/flutter-native-p8c-windows-plan.md)
 
