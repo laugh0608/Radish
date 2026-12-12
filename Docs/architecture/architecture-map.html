@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-12">2026-12-12</time> · dev <code>64487ef4</code> · 另含工作区详情页与会话复验</small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-12">2026-12-12</time> · dev <code>032c6bf0</code></small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -150,7 +150,7 @@ noscript {display:block;padding:20px}
   {"id": "forum", "parent": "content", "title": "论坛与讨论", "status": "阶段已验", "stage": "正式 Web · 读写闭环", "note": "公开详情可阅读、互动、回到登录现场。创作入口承接发帖，服务层统一处理内容写入。", "source": "features/forum-public-app.md", "upstream": ["api"]},
   {"id": "taxonomy", "parent": "forum", "title": "分类与标签", "status": "已实现", "stage": "论坛索引", "note": "分类提供板块，标签按稳定标识组织帖子。Console 维护分类和标签。", "source": "features/forum-category-tag.md", "upstream": ["main-db"], "code": "Radish.Service/TagService.cs"},
   {"id": "posts", "parent": "forum", "title": "发帖与帖子分页", "status": "已实现", "stage": "列表 / 详情 / 创作", "note": "帖子分页、详情及创作使用同一业务数据，写操作带作者约束。默认列表计数覆盖索引已通过 SQLite 与隔离 PostgreSQL 的迁移及分页核对。", "source": "guide/forum-content-write-reliability-governance.md", "upstream": ["taxonomy", "write"], "code": "Radish.Repository/PostRepository.cs"},
-  {"id": "comments", "parent": "forum", "title": "评论、点赞与高亮", "status": "已实现", "stage": "两级回帖", "note": "根评论与子回复为两级结构，支持点赞、高亮及 CommentHub 提示。工作区复验了 UTC 编辑期限。默认窗口为 5 分钟，普通作者在边界时刻仍可编辑。", "source": "features/comment-highlight.md", "upstream": ["posts", "realtime"], "code": "Radish.Service/CommentService.cs"},
+  {"id": "comments", "parent": "forum", "title": "评论、点赞与高亮", "status": "已实现", "stage": "两级回帖", "note": "根评论与子回复为两级结构，支持点赞、高亮及 CommentHub 提示。编辑期限按 UTC 计算。默认窗口为 5 分钟，普通作者在边界时刻仍可编辑。", "source": "features/comment-highlight.md", "upstream": ["posts", "realtime"], "code": "Radish.Service/CommentService.cs"},
   {"id": "quick", "parent": "forum", "title": "轻回应墙", "status": "已实现", "stage": "Phase 1", "note": "帖子详情提供轻回应入口。系统设置与 Console 控制展示和治理，Android 也有受限读写。", "source": "features/forum-quick-reaction-wall.md", "upstream": ["posts", "settings"], "code": "Radish.Service/PostQuickReplyService.cs"},
   {"id": "stickers", "parent": "forum", "title": "表情包与内容 Reaction", "status": "已实现", "stage": "表情资源 / 帖子与评论", "note": "管理端维护表情资源，用户对帖子或评论作出表情回应，聊天表情有独立消息契约。", "source": "features/emoji-sticker-system.md", "upstream": ["uploads"], "code": "Radish.Service/ReactionService.cs"},
   {"id": "poll", "parent": "forum", "title": "帖子投票", "status": "已实现", "stage": "投票 MVP", "note": "帖子绑定选项与投票结果。投票资格和提交规则由服务端处理。", "source": "features/forum-poll-mvp.md", "upstream": ["posts"], "code": "Radish.Service/PostPollService.cs"},

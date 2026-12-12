@@ -61,7 +61,7 @@
 
 ## 最近结论
 
-12 月 12 日的[日终回顾](../records/day-end-doc-review-2026-12-12.md)区分了 `dev@64487ef4` 已提交的双实例主流程与随后在本机工作区验证的详情页、评论编辑和会话修复。下列复验结论对应各自候选。
+12 月 12 日，双实例主流程、评论编辑、论坛详情和会话恢复均已提交至 `dev`，代码基线为 `032c6bf0`。各次复验的候选与提交对应关系见[日终回顾](../records/day-end-doc-review-2026-12-12.md)。
 
 12 月 12 日，[macOS 会话与回调复验](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)覆盖同包重启、令牌过期、刷新超时、并发 401 和刷新中退出。刷新未完成时不能切站，旧站迟到结果不会恢复身份。应用已在前台也会主动取回调。更换临时签名时可[等待钥匙串或以游客进入](../features/flutter-native-product-ui-design.md#macos-session-recovery)，跨签名自动沿用登录没有保证。
 
