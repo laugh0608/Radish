@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-07">2026-12-07</time> · dev <code>b76e5f03</code></small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-12">2026-12-12</time> · dev <code>c55a4530</code></small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -134,7 +134,7 @@ noscript {display:block;padding:20px}
 
 <script type="application/json" id="map-data">
 [
-  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。源码候选已验收通知摘要、三条贡献徽章、公开 Wiki 目录 API Key 及首个农场循环。下一顺位评审牧场，客户端建设暂停。", "source": "planning/current.md", "upstream": [], "highlights": ["farm", "community-badges", "api-key", "soft-delete", "session", "native", "logging", "candidate"]},
+  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。源码候选已验收通知摘要、三条贡献徽章、公开 Wiki 目录 API Key 及首个农场循环。客户端建设暂停，牧场首批评审结束时复核恢复条件。", "source": "planning/current.md", "upstream": [], "highlights": ["farm", "community-badges", "api-key", "soft-delete", "session", "native", "logging", "candidate"]},
   {"id": "community", "parent": "radish", "title": "社区与治理", "status": "分期交付", "stage": "内容、关系与信任", "note": "从发现一个帖子，到参与讨论、收到提醒，再到举报处置和知识协作。", "source": "planning/topics.md", "upstream": []},
   {"id": "product", "parent": "radish", "title": "产品与体验", "status": "分期交付", "stage": "激励与多端", "note": "社区资产、成长与商城由服务端记账。用户通过 Web 或按平台验收的 Flutter 安装包使用社区。", "source": "development-plan.md", "upstream": []},
   {"id": "engineering", "parent": "radish", "title": "工程基础", "status": "分期交付", "stage": "平台与交付", "note": "后端宿主、数据、任务和验证体系共同支撑业务。运行候选与发行产物分别验收。", "source": "architecture/overview.md", "upstream": []},
@@ -202,7 +202,7 @@ noscript {display:block;padding:20px}
   {"id": "order", "parent": "shop", "title": "购买、订单与履约", "status": "阶段已验", "stage": "F1-A/E", "note": "通过支付证据和操作身份创建订单，按订单快照发放，Console 可定位失败阶段。", "source": "features/shop-product-effect-entitlement-fulfillment.md", "upstream": ["catalog", "coin", "paypass"], "code": "Radish.Service/OrderService.cs"},
   {"id": "inventory", "parent": "shop", "title": "背包、消耗品与权益", "status": "阶段已验", "stage": "F1-B–E", "note": "背包处理消耗品使用及回放。权益支持选择、到期、撤销和回看。徽章、称号及主题分别按注册资源生效。", "source": "features/shop-product-effect-entitlement-fulfillment.md", "upstream": ["order"], "code": "Radish.Service/UserInventoryService.cs"},
   {"id": "farm", "parent": "incentives", "title": "个人农场", "status": "阶段已验", "stage": "Web · 首个经营循环", "note": "工作台进入个人地块，完成领种、五分钟成熟、收获入仓和再播种。双库用同一事务维护地块、库存和凭证。", "source": "features/farm-first-loop.md", "upstream": ["auth", "main-db"], "code": "Radish.Service/FarmService.cs"},
-  {"id": "ranch", "parent": "farm", "title": "牧场", "status": "待评审", "stage": "自产饲料与单次产出", "note": "先确认一种动物、一个栏位、喂养与领取产物的规则，再进入实现。", "source": "planning/community-platform-next-proposals.md#farm", "upstream": ["farm"]},
+  {"id": "ranch", "parent": "farm", "title": "牧场", "status": "待评审", "stage": "自产饲料与单次产出", "note": "评审社区复访场景、一种动物和一个栏位的单次产出规则，决定保留首批或暂缓。", "source": "planning/community-platform-next-proposals.md#farm", "upstream": ["farm"]},
   {"id": "web-client", "parent": "experience", "title": "正式 Web · radish.client", "status": "已发布", "stage": "PC / mobile", "note": "公开、私域与作者工作流由 React 19 + Vite 承载。浏览器经 Gateway 访问 API 和身份服务。", "source": "planning/current.md", "upstream": ["http", "ui", "gateway"], "code": "Frontend/radish.client/package.json"},
   {"id": "public-web", "parent": "web-client", "title": "公开页面与分享", "status": "阶段已验", "stage": "F4-R · Public", "note": "Discover、论坛、Docs、商品、个人主页和榜单提供公开路由，由共享页面基座承接 PC 与移动访问。", "source": "frontend/public-web-unified-experience-design.md", "upstream": ["discover", "forum", "wiki", "leaderboard", "seo"]},
   {"id": "private-web", "parent": "web-client", "title": "私域、作者与 Workbench", "status": "阶段已验", "stage": "F4-R · Private / Author", "note": "/workbench 汇集低频入口。农场沿 /farm 回流，创作页保留来源和草稿。", "source": "frontend/private-web-revisit.md", "upstream": ["chat", "notifications", "pet", "farm", "author"]},
@@ -226,8 +226,8 @@ noscript {display:block;padding:20px}
   {"id": "macos", "parent": "native", "title": "macOS", "status": "阶段已验", "stage": "P8-B2 · 本地 development Go", "note": "本地独立 Debug app 完成签名校验与运行态验收。正式签名、公证、安装包和分发另验。", "source": "planning/current.md", "upstream": ["native-ui"], "code": "Clients/radish.flutter/macos"},
   {"id": "windows", "parent": "native", "title": "Windows", "status": "已暂停", "stage": "P8-C · readiness", "note": "完成 ARM64 VM 只读盘点，工具链、空间和用户会话仍需准备。当前 runtime 为 unsupported 内存壳。", "source": "features/flutter-native-p8c-windows-plan.md", "upstream": ["native-ui"]},
   {"id": "linux", "parent": "native", "title": "Linux", "status": "已暂停", "stage": "P8-D · 平台待建设", "note": "共享 expanded UI 可复用，平台 runtime 为 unsupported 内存壳。认证、安全存储和重启待验。", "source": "planning/current.md", "upstream": ["native-ui"]},
-  {"id": "group-gate", "parent": "native", "title": "桌面成组验收", "status": "已暂停", "stage": "P8-E", "note": "恢复客户端后，按 Windows、Linux 平台建设结果与 macOS 既有范围组批验收。", "source": "planning/current.md", "upstream": ["windows", "linux", "macos"]},
-  {"id": "instances", "parent": "native", "title": "官方与自部署实例连接", "status": "已暂停", "stage": "已确认规划 · 平台验收后", "note": "目标是同一安装包选择端点，按实例隔离身份与缓存，并支持切换及恢复。官方端点与两实例验收仍待交付。", "source": "frontend/client-server-connection-plan.md", "upstream": ["group-gate", "auth"]},
+  {"id": "group-gate", "parent": "native", "title": "桌面成组验收", "status": "已暂停", "stage": "P8-E", "note": "发布准备期按 Windows、Linux 平台建设结果与 macOS 既有范围组批验收。", "source": "planning/current.md", "upstream": ["windows", "linux", "macos"]},
+  {"id": "instances", "parent": "native", "title": "官方与自部署实例连接", "status": "已暂停", "stage": "恢复后先在 macOS 验收", "note": "目标是同一安装包选择端点，按实例隔离身份与缓存，并支持切换及恢复。官方端点与两实例验收仍待交付。", "source": "frontend/client-server-connection-plan.md", "upstream": ["macos", "auth"]},
   {"id": "legacy", "parent": "experience", "title": "历史壳层", "status": "兼容维护", "stage": "产品线收束", "note": "早期桌面壳有不同维护边界。正式产品继续使用 Web 和 Flutter Native。", "source": "frontend/shell-strategy.md", "upstream": []},
   {"id": "webos", "parent": "legacy", "title": "WebOS · /desktop", "status": "兼容维护", "stage": "仅阻断级修复", "note": "保留 Dock、窗口与旧应用入口，供历史兼容和迁移使用。", "source": "frontend/webos-shell-architecture.md", "upstream": ["web-client"], "code": "Frontend/radish.client/src/desktop"},
   {"id": "tauri", "parent": "legacy", "title": "Tauri", "status": "已弃用", "stage": "历史资产", "note": "旧安装壳退出开发、CI、构建、签名、发布和验收范围。", "source": "planning/current.md", "upstream": [], "code": "Clients/radish-tauri"},
@@ -292,7 +292,7 @@ noscript {display:block;padding:20px}
   {"id": "ci", "parent": "delivery", "title": "验证基线与 CI", "status": "已实现", "stage": "本地 / 候选", "note": "合并由六个质量组件聚合把关，覆盖仓库卫生、前端 lint、快速基线、后端、身份与原生产物。npm / NuGet 独立审计按需手动执行。", "source": "guide/validation-baseline.md", "upstream": ["tests"], "code": ".github/workflows"},
   {"id": "images", "parent": "delivery", "title": "镜像与部署编排", "status": "已实现", "stage": "五个业务镜像 / Compose", "note": "DbMigrate、API、Auth、Gateway 与 Frontend 分镜像交付。发布入口在实际推送前按最终镜像扫描结果裁决，部署与回滚按目标实例执行。", "source": "deployment/guide.md", "upstream": ["migrate", "gateway", "web-client", "console"], "code": "Deploy/docker-compose.yaml"},
   {"id": "release", "parent": "delivery", "title": "最近正式发布", "status": "已发布", "stage": "v26.8.1-release · 2026-08-15", "note": "正式 tag 与五镜像已发布，生产部署和长期运维由所有者独立负责。", "source": "planning/current.md", "upstream": ["images", "ci", "release-policy"]},
-  {"id": "candidate", "parent": "delivery", "title": "当前源码候选", "status": "待发布", "stage": "26.8.2", "note": "当前为源码候选，本版本的 test tag、GitHub Release、发布镜像与部署尚待实际执行。", "source": "planning/current.md", "upstream": ["ci", "release-policy"], "code": "version.json"},
+  {"id": "candidate", "parent": "delivery", "title": "当前源码候选", "status": "待发布", "stage": "26.8.2", "note": "本地同号测试标签指向较早提交。当前候选的测试发布、镜像与部署按实际提交另验。", "source": "planning/current.md", "upstream": ["ci", "release-policy"], "code": "version.json"},
   {"id": "proposals", "parent": "platform", "title": "平台扩展与改进候选", "status": "待评审", "stage": "建议与后置范围", "note": "平台插件与工程改进各有评审入口。软删除查询按数据分支记录已交付范围及验收进度。", "source": "planning/engineering-improvement-candidates.md", "upstream": []},
   {"id": "plugins", "parent": "proposals", "title": "插件系统", "status": "待评审", "stage": "六项提案", "note": "先确定一个真实的受信扩展点，再评审契约、启停和版本兼容。", "source": "planning/community-platform-next-proposals.md#plugins", "upstream": []},
   {"id": "quality", "parent": "proposals", "title": "工程改进候选", "status": "待评审", "stage": "六项工程建议", "note": "涵盖类型检查、Outbox 租约、Console 安全边界、Web 加载、Flutter CI 与维护热点，按批选择。", "source": "planning/engineering-improvement-candidates.md", "upstream": ["ci", "outbox"]},
