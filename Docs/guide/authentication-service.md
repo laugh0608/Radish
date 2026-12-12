@@ -38,8 +38,8 @@ Radish.Gateway
 
 - 普通 Web 在同源 HTTPS Gateway 下读取 `/web/session/status` 选择登录模式。`cookie` 模式使用 `radish-web`，Auth 接收 `/web/session/callback` 并完成授权码兑换。浏览器重开后通过 Cookie 恢复，新的短 bearer 只驻留内存。
 - 明确返回 `legacy` 时，旧 Web 继续走 `/oidc/callback` 与 `/connect/token`。网络故障或缺少会话模式的响应进入待恢复状态。Console 和 Flutter 继续使用各自原有入口。
-- Native 的 [`GET /connect/radish-instance`](../frontend/client-server-connection-plan.md#discovery) 用于登录前确认实例与协议兼容性。该匿名只读入口默认关闭，复用 Gateway 的 Auth 路由，不发放凭据。现有 OIDC 元数据、客户端注册与令牌端点不变。
-- [macOS 实例认证隔离](../frontend/client-server-connection-plan.md#auth-binding)在登录、回调、恢复和刷新时复验实例。[切换服务器](../frontend/client-server-connection-plan.md#runtime-switch)须先退出，确认并复验目标后清理当前登录尝试与暂停会话，重新装配认证客户端。成功和错误回调都需要唯一且匹配的 `state` 和 `iss`。旧版 macOS 用户需重新登录，Android 和 iOS 沿用原流程。
+- Native 的 [`GET /connect/radish-instance`](../frontend/client-server-connection-plan.md#discovery) 用于登录前确认实例与协议兼容性。该匿名只读入口默认关闭，复用 Gateway 的 Auth 路由，不发放凭据。它与[标准 OIDC 发现文档](./gateway.md#oidc-discovery)的路由和用途不同。
+- [macOS 实例认证隔离](../frontend/client-server-connection-plan.md#auth-binding)在登录、回调、恢复和刷新时复验实例。[切换服务器](../frontend/client-server-connection-plan.md#runtime-switch)须先退出，确认并复验目标后清理当前登录尝试与暂停会话，重新装配认证客户端。成功和错误回调都需要唯一且匹配的 `state` 和 `iss`。旧版 macOS 用户需重新登录。原生通道只通知有回调待取。冷启动、恢复前台与收到通知时，Flutter 统一读取并校验。[钥匙串等待、刷新与失败恢复](../features/flutter-native-product-ui-design.md#macos-session-recovery)限于 macOS，Android 和 iOS 沿用原流程。
 
 ### 核心组件
 

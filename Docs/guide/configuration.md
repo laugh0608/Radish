@@ -276,7 +276,7 @@ services:
 
 补充说明：
 
-- 开发运行下，`Radish.Api` 继续通过 `Authority=http://localhost:5200` 做 OIDC 元数据发现。
+- 未设置 `RADISH_PUBLIC_URL` 时，`Radish.Api` 使用 `Authority=http://localhost:5200` 直接向 Auth 获取 OIDC 元数据。配置非空值后启用[部署态本地验签](./authentication.md#api-jwt-validation)。两条路径都不能证明 [Gateway 标准发现入口](./gateway.md#oidc-discovery)可达。
 - 测试部署与生产部署下，`Radish.Api` 需要额外读取与 `Radish.Auth` 共享的 signing 证书路径和密码：
   - `OpenIddict__Encryption__SigningCertificatePath`
   - `OpenIddict__Encryption__SigningCertificatePassword`

@@ -87,7 +87,7 @@ Web 优先覆盖 PC / mobile，Flutter Native 按平台阶段交付；拥有壳�
 | --- | --- | --- |
 | [家族 UI 与页面族](../features/family-ui-convergence-design.md) | F4-R；页面族及主题任务在原专题 | 全部业务能力、平台 |
 | [Flutter Native](../features/flutter-native-product-ui-design.md) | P1–P8；任务、平台验收及缺口在原专题，下一工作由 current 排序 | 身份、关系、内容 |
-| [客户端连接](../frontend/client-server-connection-plan.md) | 同一安装包的实例发现、选择、认证、数据隔离与切换恢复，先在 macOS 验证 | 身份、平台与交付 |
+| [客户端连接](../frontend/client-server-connection-plan.md) | 同一安装包的实例发现、选择、认证、数据隔离与切换恢复。macOS 本地双实例、官方端点与其他平台分别验收 | 身份、平台与交付 |
 | [Web 完全化整合](p3-12-web-completion-webos-retirement.md) | P3-12 历史阶段包，引用业务专题，不另维护当前业务状态 | 全部业务能力 |
 
 一个平台的构建、模拟器、设备运行、签名和分发分别判断。P8-C 等未通过项不能由 Web 或其他 Native 平台的 Go 代签。

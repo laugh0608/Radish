@@ -8,37 +8,29 @@ Radish 采用 **OIDC（OpenID Connect）** 架构实现统一身份认证，基�
 
 ### 1.1 系统拓扑
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                  Radish.Auth (OIDC Server)              │
-│  端口: http://localhost:5200 （本地开发）               │
-│  ─────────────────────────────────────────────────────  │
-│  • 用户管理（注册/登录/密码重置）                         │
-│  • 角色与权限管理                                        │
-│  • 租户管理（多租户支持）                                 │
-│  • Token 签发/刷新/撤销                                  │
-│  • OIDC 端点                                            │
-└──────────────┬──────────────────────────────────────────┘
-               │
-    ┌──────────┴──────────┬────────────┬───────────┐
-    ▼                     ▼            ▼           ▼
-┌─────────┐        ┌──────────┐   ┌────────┐  ┌─────────┐
-│Radish.Api│       │radish.   │   │ Scalar │  │ Admin   │
-│:5100     │       │client    │   │API Docs│  │Dashboard│
-│(资源服务器)│       │:3000    │   │        │  │(预留)    │
-└─────────┘        └──────────┘   └────────┘  └─────────┘
-```
+公开入口为 [Radish.Gateway](./gateway.md)。本机默认使用 `https://localhost:5000`，部署时使用本实例的公开地址。
+
+| 入口 | 处理方 | 职责 |
+| --- | --- | --- |
+| `/Account/**`、`/connect/**`、`/web/session/**` | Radish.Auth（本机 5200） | 交互登录、OIDC 与普通 Web 会话 |
+| `/api/**`、`/scalar/**` | Radish.Api（本机 5100） | 业务授权、资源与 API 文档 |
+| `/console/**`、其余前端路径 | Console、Client（本机 3100、3000） | 控制台与社区 Web |
+| 原生登录回调 | 系统浏览器 → Flutter | `radish://oidc/callback` 登录，`radish://oidc/logout-complete` 退出 |
 
 ### 1.2 核心优势
 
-- **单点登录（SSO）**：一次登录可访问所有已注册的客户端应用
+- **单点登录（SSO）**。同一实例内可以复用有效的浏览器登录状态，各客户端仍需完成各自的授权流程。
 - **标准化协议**：遵循 OAuth 2.0 / OIDC 规范，便于集成第三方身份提供商
 - **安全性**：支持 PKCE、Refresh Token 轮换、Token 撤销
 - **可扩展性**：认证服务可独立水平扩展
 
+<a id="oidc-metadata"></a>
+
 ## 2. OIDC 端点
 
-Radish.Auth 提供以下标准 OIDC 端点：
+[Auth 配置](../../Radish.Auth/Program.cs)决定协议端点。默认 Gateway 转发 `/connect/**`，标准发现文档会进入[前端根路由](./gateway.md#oidc-discovery)。向 Auth 直接取得文档不能证明公开入口可用。签名公钥地址由该文档的 `jwks_uri` 给出。
+
+[原生实例发现](../frontend/client-server-connection-plan.md#discovery)使用独立的 `GET /connect/radish-instance`。它只声明产品、实例 UUID、签发方、兼容版本和能力，默认关闭。Flutter 从已验证的 Gateway 派生授权和令牌地址。
 
 | 端点 | 路径 | 说明 |
 | --- | --- | --- |
@@ -48,7 +40,7 @@ Radish.Auth 提供以下标准 OIDC 端点：
 | 用户信息 | `/connect/userinfo` | 获取当前用户信息 |
 | 登出 | `/connect/endsession` | 结束 OIDC 会话 |
 | 撤销 | `/connect/revoke` | 撤销 Token |
-| 内省 | `/connect/introspect` | Token 验证（资源服务器使用） |
+| 内省 | `/connect/introspect` | 查询令牌状态，API 的默认验签方式见[资源服务器配置](#api-jwt-validation) |
 
 ## 3. 授权类型
 
@@ -83,7 +75,7 @@ Radish.Auth 提供以下标准 OIDC 端点：
 
 ### 3.2 Client Credentials
 
-适用于服务间调用（无用户参与）。
+用于获得授权的服务间调用。下例中的 `radish-background-service` 是示意名称，Auth 不会自动为它登记客户端。
 
 ```csharp
 // 请求示例
@@ -111,99 +103,24 @@ grant_type=refresh_token
 
 ## 4. 客户端注册
 
-客户端在 Auth 中登记。内置登记由 `OpenIddictSeedHostedService` 在 Auth 启动时维护。
-
-> 当前官方客户端（`radish-client / radish-console / radish-scalar`）的 Gateway 回调地址会跟随 `OpenIddict:Server:Issuer` 动态生成。
-> `radish-client` 继续承载旧 Web 登录路径、WebOS 与 Flutter 原生客户端。普通 Web 同源会话启用后使用独立机密客户端 `radish-web`，其回调为 `/web/session/callback`，由 Auth 完成 PKCE 授权码兑换。[客户端登记](../../Radish.Auth/OpenIddict/WebAuthClient.cs)
-> 本地默认会落到 `https://localhost:5000/...`，生产环境则必须把 `Issuer` 覆盖为真实外部 HTTPS 域名。
-> Auth 与 API 共用 `OidcPublicEndpoints` 解析 `OpenIddict:Server:Issuer`。Compose 将同一个 `RADISH_PUBLIC_URL` 注入两个宿主。
+[Auth 启动登记](../../Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs)使用 [OidcPublicEndpoints](../../Radish.Common/HttpContextTool/OidcPublicEndpoints.cs) 解析 `OpenIddict:Server:Issuer`。公开 Gateway 默认为 `https://localhost:5000`。部署时使其与 `RADISH_PUBLIC_URL` 一致。登记依据是部署配置，不能从原生客户端输入的服务器地址新增回调。
 
 ### 4.1 Scalar API 文档
 
-```csharp
-var endpoints = new OidcPublicEndpoints(configuration);
+`radish-scalar` 使用授权码、显式同意和公开入口的 `/scalar/oauth2-callback`。页面发起授权时使用 PKCE S256。见 [Scalar OAuth 配置](#scalar-oauth)。
 
-new OpenIddictApplicationDescriptor
-{
-    ClientId = "radish-scalar",
-    DisplayName = "Radish API Documentation",
-    ConsentType = ConsentTypes.Explicit, // 显示授权确认页（用于测试）
-    RedirectUris = {
-        endpoints.ScalarCallback
-    },
-    Permissions =
-    {
-        Permissions.Endpoints.Authorization,
-        Permissions.Endpoints.Token,
-        Permissions.GrantTypes.AuthorizationCode,
-        Permissions.ResponseTypes.Code,
-        Permissions.Prefixes.Scope + "openid",
-        Permissions.Prefixes.Scope + "profile",
-        Permissions.Prefixes.Scope + "radish-api"
-    }
-}
-```
+### 4.2 Web、控制台与 Flutter
 
-**使用方式**：
-1. 通过当前公开 Gateway 打开 `/scalar/v1`
-2. 点击右上角 **Authenticate** 按钮
-3. 选择 **oauth2** 认证方式，点击 **Authorize**
-4. 使用当前环境有效账号登录；仅当本地或受控测试环境显式开启开发默认用户种子时，才可使用开发演示账号 `admin / admin123456` 或 `test / test123456`
-5. 确认授权后，所有 API 请求将自动携带 Bearer Token
-
-### 4.2 官方公开客户端（旧 Web / Flutter 共享 `radish-client`）
-
-```csharp
-var publicBaseUri = new OidcPublicEndpoints(configuration).BaseUri;
-
-new OpenIddictApplicationDescriptor
-{
-    ClientId = "radish-client",
-    DisplayName = "Radish Official Client",
-    ConsentType = ConsentTypes.Implicit, // 官方客户端默认走 SSO
-    RedirectUris = {
-        new Uri(publicBaseUri, "oidc/callback"),
-        new Uri("http://localhost:3000/oidc/callback"),
-        new Uri("radish://oidc/callback")
-    },
-    PostLogoutRedirectUris = {
-        publicBaseUri,
-        new Uri("http://localhost:3000"),
-        new Uri("http://localhost:3000/"),
-        new Uri("radish://oidc/logout-complete")
-    },
-    Permissions =
-    {
-        Permissions.Endpoints.Authorization,
-        Permissions.Endpoints.Token,
-        Permissions.Endpoints.EndSession,
-        Permissions.GrantTypes.AuthorizationCode,
-        Permissions.GrantTypes.RefreshToken,
-        Permissions.ResponseTypes.Code,
-        Permissions.Scopes.OpenId,
-        Permissions.Scopes.Profile,
-        Permissions.Scopes.OfflineAccess, // 启用 refresh_token
-        Permissions.Prefixes.Scope + "radish-api"
-    }
-}
-```
+| 客户端 | 用途 | 登录回调 |
+| --- | --- | --- |
+| `radish-client` | 旧 Web 与 WebOS | 公开入口的 `/oidc/callback`，另保留本地 3000 开发入口 |
+| `radish-client` | Android、iOS、macOS 共用授权码和刷新流程 | `radish://oidc/callback`，实例切换不新增 client ID |
+| `radish-console` | 管理控制台 | 公开入口的 `/console/callback`，另保留本地 3100 开发入口 |
+| [`radish-web`](../../Radish.Auth/OpenIddict/WebAuthClient.cs) | 显式启用普通 Web 同源会话时登记的机密客户端 | `/web/session/callback` 由 Auth 换码 |
 
 ### 4.3 后台服务（Client Credentials）
 
-```csharp
-new OpenIddictApplicationDescriptor
-{
-    ClientId = "radish-background-service",
-    ClientSecret = "generated-secret", // 生产环境使用强密钥
-    DisplayName = "Radish Background Service",
-    Permissions =
-    {
-        Permissions.Endpoints.Token,
-        Permissions.GrantTypes.ClientCredentials,
-        Permissions.Prefixes.Scope + "radish-api"
-    }
-}
-```
+服务端允许 `client_credentials` 流程。调用方需要单独登记机密客户端及获准的授权类型和作用域。Flutter 沿用公开客户端，应用包不持有机密客户端的密钥。
 
 ### 4.4 客户端动态管理
 
@@ -330,137 +247,32 @@ Authorization: Bearer {admin_token}
 > - 公开客户端（`clientType: "public"`）返回 `clientSecret: null`，且不能执行 Secret 轮换
 > - `requireClientSecret` 仅保留为旧请求兼容字段；新请求应显式使用 `clientType`
 
+<a id="api-jwt-validation"></a>
+
 ## 5. 资源服务器配置
 
-Radish.Api 作为资源服务器验证 Token（当前本地开发配置已经与 Radish.Auth 对接）：
+[API 启动逻辑](../../Radish.Api/Program.cs)根据 [ApiJwtRuntimeProfile](../../Radish.Api/HealthChecks/ApiJwtRuntimeProfile.cs) 选择验签方式。
 
-```csharp
-// Program.cs
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        // 开发运行：Authority 指向 Auth Server 地址
-        options.Authority = "http://localhost:5200";
-        options.RequireHttpsMetadata = false;
-
-        options.TokenValidationParameters = ApiJwtValidationPolicy.Create(
-            jwtIssuer,
-            jwtSigningKey);
-    });
-
-builder.Services.AddAuthorizationBuilder()
-    // Client 策略在 audience 验证通过后，继续要求 scope 包含 radish-api。
-    .AddPolicy("Client", policy => policy.RequireAssertion(ctx =>
-        UserClaimReader.HasScope(ctx.User, UserScopes.RadishApi)).Build())
-
-    .AddPolicy("System", policy => policy.RequireRole("System").Build())
-    .AddPolicy("SystemOrAdmin", policy => policy.RequireRole("System", "Admin").Build())
-
-    // 动态权限策略
-    .AddPolicy("RadishAuthPolicy", policy => policy.Requirements.Add(new PermissionRequirement()));
-```
-
-补充说明：
-
-- **开发运行**：`Radish.Api` 继续通过 `Authority = http://localhost:5200` 回拉 OIDC metadata / JWKS。
-- **测试部署 / 生产部署**：`Radish.Api` 不再依赖容器内 `localhost:5200`、`127.0.0.1` 或外部域名回拉 metadata / JWKS，而是直接复用 `Radish.Auth` 的 signing `.pfx` 做本地 JWT 验签。
-- **部署态 Issuer**：由 `RADISH_PUBLIC_URL` 或 `OpenIddict:Server:Issuer` 推导，`ValidIssuers` 会同时接受带 `/` 与不带 `/` 的形式。
-- **Audience 与 Scope**：access token 必须同时满足 `aud=radish-api` 和 Client Policy 的 `scope=radish-api`；两者分别约束令牌目标资源与客户端授权范围，不互相替代。
-- **部署态挂载要求**：`Radish.Api` 必须只读挂载同一份 Auth signing 证书，并通过 `OpenIddict__Encryption__SigningCertificatePath / SigningCertificatePassword` 获取它；若未来扩为多实例 `Auth`，这份证书必须改为共享挂载目录、共享卷或外部密钥服务。
+- 未配置 `RADISH_PUBLIC_URL` 时，开发模式通过 `Authority=http://localhost:5200` 从 Auth 读取元数据。发现文档本身可读后，仍须核对其中的 `jwks_uri` 对 API 是否可达。
+- 配置非空的 `RADISH_PUBLIC_URL` 后，API 从只读挂载加载 Auth 的签名证书并本地验签。需要有效的签发方和签名证书，配置见[部署说明](./configuration.md)。部署态验签成功不能证明 Gateway 已提供发现文档或公钥。
+- [验签策略](../../Radish.Api/Security/ApiJwtValidationPolicy.cs)同时核对签名、有效期、签发方和 `aud=radish-api`，时钟容差为零。API 允许配置的签发方带或不带末尾斜线。macOS 回调则逐字核对发现响应中的 `voIssuer`。
+- `Client` 策略另需 `scope` 包含 `radish-api`。角色与动态权限由各接口的策略继续裁决。
 
 ## 6. 前端集成
 
 普通 Web 登录入口统一调用 `redirectToLogin()`。开启同源会话后，浏览器通过 HTTPS Gateway 的 `/web/session/*` 登录、恢复和退出。Auth 保管长期凭据，页面在内存中使用短 access token。默认关闭时，旧 Web 仍通过 `/oidc/callback` 与 `/connect/token` 使用 `radish-client`。历史 `/desktop` 与 Flutter 各自沿用原回调。[认证服务接线](./authentication-service.md) · [普通 Web 配置与验收](../features/auth-session-overnight-recovery-plan.md#web-session-repair)
 
-6.1–6.3 为公开 OIDC 客户端集成示例。项目实际会话接线以 [认证服务统一指南](./authentication-service.md) 为准。
+### 6.1 Web 与 Console
 
-### 6.1 配置
+[共享 OIDC 接线](../../Frontend/radish.http/src/oidc-callback.ts)从配置的授权服务器基址生成 `/connect/authorize` 和 `/connect/token`。这些固定路径可用时，依赖标准发现的外部客户端仍需单独核对元数据入口。业务 API 统一使用 `@radish/http`。
 
-使用 `oidc-client-ts` 或 `react-oidc-context`：
+### 6.2 Flutter 原生客户端
 
-```typescript
-// shared/auth/oidc-config.ts
-import { UserManagerSettings } from 'oidc-client-ts';
+Android、iOS 和 macOS 通过系统浏览器发起授权码流程。Flutter 保存一次性授权尝试，绑定 `state`、PKCE S256、回调地址与发起时间，有效期 15 分钟。授权码由 Flutter 换取令牌。授权尝试与会话使用 Android Keystore 或 Apple Keychain 支持的安全存储。显式退出使用 `/connect/endsession`。
 
-export const oidcConfig: UserManagerSettings = {
-  authority: 'https://localhost:5000',
-  client_id: 'radish-client',
-  redirect_uri: 'http://localhost:3000/oidc/callback',
-  post_logout_redirect_uri: 'http://localhost:3000',
-  scope: 'openid profile radish-api offline_access',
-  response_type: 'code',
-  automaticSilentRenew: false,
-  // 若要启用 silent renew，需先在 Auth 客户端种子中补注册对应回调地址
-};
-```
-
-### 6.2 认证流程
-
-```typescript
-// shared/auth/auth-provider.tsx
-import { AuthProvider } from 'react-oidc-context';
-import { oidcConfig } from './oidc-config';
-
-export const AppAuthProvider = ({ children }) => (
-  <AuthProvider {...oidcConfig}>
-    {children}
-  </AuthProvider>
-);
-
-// 使用
-import { useAuth } from 'react-oidc-context';
-
-const LoginButton = () => {
-  const auth = useAuth();
-
-  if (auth.isLoading) return <div>Loading...</div>;
-  if (auth.error) return <div>Error: {auth.error.message}</div>;
-
-  if (auth.isAuthenticated) {
-    return (
-      <div>
-        Welcome, {auth.user?.profile.name}
-        <button onClick={() => auth.signoutRedirect()}>Logout</button>
-      </div>
-    );
-  }
-
-  return <button onClick={() => auth.signinRedirect()}>Login</button>;
-};
-```
-
-### 6.3 API 调用
-
-```typescript
-// shared/api/client.ts
-import { useAuth } from 'react-oidc-context';
-
-export const useApiClient = () => {
-  const auth = useAuth();
-
-  return async (url: string, options?: RequestInit) => {
-    const headers = new Headers(options?.headers);
-
-    if (auth.user?.access_token) {
-      headers.set('Authorization', `Bearer ${auth.user.access_token}`);
-    }
-
-    return fetch(url, { ...options, headers });
-  };
-};
-```
-
-### 6.4 Flutter 原生客户端（当前 Android / iOS 口径）
-
-- Flutter 继续复用同一个官方客户端 `radish-client`，不额外分叉新的 OIDC `client_id`
-- Android 与 iOS 都使用系统浏览器发起 `/connect/authorize`，授权回调固定为 `radish://oidc/callback`；原生壳层只负责接收 callback 并透传给 Flutter，由 Flutter 调用 `/connect/token` 换取 `access_token / refresh_token`
-- 原生显式登出统一走 `/connect/endsession`，登出回调为 `radish://oidc/logout-complete`
-- session token 与 OIDC authorization attempt 使用 Android Keystore / iOS Keychain 支撑的安全存储；authorization attempt 自打开系统浏览器起有效 `15` 分钟，state、PKCE、redirect、TTL 与 replay 校验均 fail closed，并保持一次性消费
-- Android Activity 与 iOS UIScene 都覆盖运行中和冷启动 callback；App 启动与回到前台时消费唯一 pending callback。浏览器未完成回调就返回 App 时，Flutter 壳层显式进入 `Sign-in needs attention`，不伪造登录成功
-- `profile` 与 forum detail 来源下的登录会先记录原始 tab / handoff 目标，换取 Token 成功后自动续接原上下文；这些非敏感 follow-up 与 Forum / Docs recent 使用 Dart `shared_preferences`
-- compact 壳层的认证状态位于页面顶部可换行状态条，避免登录相关状态和动作在窄屏下横向溢出
-- iOS 仅在显式 opt-in 且 Gateway 仍为 loopback host 时允许 App 内请求接受本地开发证书；系统 Safari 仍必须建立独立的本地 HTTPS 信任，不能用关闭 TLS 校验替代
-- 这条链路已进入 Flutter Native Android / iOS 平台基线，但不等于完整账户治理、完整通知中心、真机签名或分发门禁已经完成
+- Android 与 iOS 继续使用构建配置，运行中或冷启动接收回调。iOS 仅在明确启用且目标为回环地址时允许应用内开发证书例外，系统浏览器独立验证 HTTPS。
+- macOS 无论使用构建服务器还是[运行时启用的服务器](../frontend/client-server-connection-plan.md#runtime-switch)，授权尝试与会话都绑定 origin、实例 UUID 和签发方。成功与失败回调都要核对唯一的 `state` 和 `iss`，再复验实例。旧版无绑定的登录记录不复用。登录回跳只随对应授权尝试生效，最近访问按[实例和账户](../frontend/client-server-connection-plan.md#local-privacy)隔离。
+- macOS [本机复验候选](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)新增前台回调通知。通知不携带授权内容，Flutter 仍通过原通道取回一次。冷启动、钥匙串等待和刷新失败的处理见[会话恢复](../features/flutter-native-product-ui-design.md#macos-session-recovery)。
 
 <a id="scalar-oauth"></a>
 
@@ -905,20 +717,7 @@ var hasPermission = PermissionItems
 
 ### 11.4 OIDC 证书管理
 
-- 仓库根目录新增 `Certs/` 文件夹，默认提供一个仅供开发/联调使用的 `dev-auth-cert.pfx`，密码为 `RadishDevCert123!`（已加入 `.gitignore`，只保留示例证书）。
-- `Radish.Auth/appsettings.json` 预置了以下配置，并由 `Program.cs` 自动加载证书（注意路径区分大小写，Linux 环境需保持 `Certs` 首字母大写）：
-
-```json
-"OpenIddict": {
-  "Encryption": {
-    "UseDevelopmentKeys": false,
-    "SigningCertificatePath": "../Certs/dev-auth-cert.pfx",
-    "SigningCertificatePassword": "RadishDevCert123!",
-    "EncryptionCertificatePath": "../Certs/dev-auth-cert.pfx",
-    "EncryptionCertificatePassword": "RadishDevCert123!"
-  }
-}
-```
+[Auth 配置](../../Radish.Auth/appsettings.json)中的开发证书仅限本地使用。[Auth 启动时](../../Radish.Auth/Program.cs)按内容根目录解析相对路径，Linux 需注意文件名大小写。部署时配置正式的签名和加密证书，限制私钥与密码的访问范围。原生发现所用 HTTPS 证书与签发令牌用的 OIDC 证书分别核对。
 
 #### 证书生成示例
 
@@ -947,89 +746,37 @@ var hasPermission = PermissionItems
 
 Auth 启动时会在 `Program.cs` 中调用 `LoadOpenIddictCertificate`，相对路径会基于 `builder.Environment.ContentRootPath` 解析成绝对路径，因此在生产环境只需确保证书被挂载到容器内并设置正确的 `OpenIddict__Encryption__*` 环境变量即可。
 
-#### 自动生成与复用策略
-
-当前仓库已补容器启动入口脚本，支持在测试部署与生产部署中“缺失时自动生成、存在时直接复用”：
-
-- `RADISH_AUTH_CERT_AUTO_GENERATE=true` 时，若 `SigningCertificatePath` / `EncryptionCertificatePath` 指向的 `.pfx` 不存在，容器会在启动前自动生成
-- 证书文件会写入挂载目录，因此重启容器时不会重复生成
-- 若证书文件已存在，启动脚本只做复用，不会覆盖现有证书
-- 测试部署与生产部署下，`Radish.Api` 也会只读复用同一份 signing 证书做本地 JWT 验签
-- 若后续扩为多实例 `Auth`，所有实例必须共享同一组 OIDC 证书，不能各自独立生成
-
-推荐环境口径如下：
-
-- 开发运行：继续使用仓库内置开发证书或开发密钥
-- 测试部署：自动生成测试用 signing / encryption `.pfx`
-- 生产部署：自动生成或预置正式 OIDC 证书，但必须持久化到共享挂载目录
-
 #### 部署与覆盖配置
 
-1. **放置证书**：将 `auth-signing.pfx`、`auth-encryption.pfx` 拷贝到宿主机安全目录（例如 `/etc/radish/certs/`），以 `600` 权限挂载到容器（`/app/certs`）。
-2. **覆盖配置**：在生产环境变量中设置（本地调试才使用 `appsettings.Local.json`）：
-   ```
-   RADISH_AUTH_CERT_AUTO_GENERATE=true
-   OpenIddict__Encryption__UseDevelopmentKeys=false
-   OpenIddict__Encryption__SigningCertificatePath=/app/certs/auth-signing.pfx
-   OpenIddict__Encryption__SigningCertificatePassword=<生产密码>
-   OpenIddict__Encryption__EncryptionCertificatePath=/app/certs/auth-encryption.pfx
-   OpenIddict__Encryption__EncryptionCertificatePassword=<生产密码>
-   ```
-   同时为 `Radish.Api` 提供同一份 signing 证书的只读挂载，并设置：
-   ```
-   OpenIddict__Encryption__SigningCertificatePath=/app/certs/auth-signing.pfx
-   OpenIddict__Encryption__SigningCertificatePassword=<生产密码>
-   ```
-3. **滚动重启 Auth**：逐台/逐 Pod 重启 Auth 服务，发布后访问 `/.well-known/openid-configuration` 与 `/.well-known/jwks`，确认 `kid` 已切换至新证书；旧 Token 应该立即验签失败。
+- Auth 通过 `OpenIddict__Encryption__UseDevelopmentKeys=false` 启用配置的证书。签名使用 `OpenIddict__Encryption__SigningCertificatePath` 和 `OpenIddict__Encryption__SigningCertificatePassword`，加密使用同前缀的 `EncryptionCertificatePath` 和 `EncryptionCertificatePassword`。
+- 启用 `RADISH_AUTH_CERT_AUTO_GENERATE=true` 时，[容器入口](../../Scripts/docker/auth-entrypoint.sh)为缺失的证书生成 PFX，已存在的文件继续复用。证书目录应持久化，同一实例的 Auth 副本共享同一组证书。
+- 部署态 API 使用同一份签名证书的只读挂载和对应密码，见[资源服务器配置](#api-jwt-validation)。
 
-#### 滚动更新与密钥轮换
+#### 签名证书轮换核对
 
-1. **提前生成下一版证书**，建议以“`auth-signing-2025Q1.pfx`”等命名区分版本。
-2. **上传并挂载新证书**，但暂不更新环境变量，确保文件可被容器访问。
-3. **更新配置指向新证书**：
-   ```bash
-   export AUTH_CERT_PASSWORD=<new-password>
-   docker compose exec auth bash -c 'printenv | grep OpenIddict__Encryption'
-   # 修改部署清单或 Compose/Helm values，指向新的 .pfx 与密码
-   ```
-4. **按批次重启 Auth**（Kubernetes 可 `kubectl rollout restart deploy/radish-auth`；Compose 可 `docker compose up -d auth`）。
-5. **验证 JWKS**：
-   ```bash
-   curl https://radish.com/.well-known/jwks | jq '.keys[].kid'
-   ```
-   确保新 `kid` 已生效，再次调用受保护 API 验证 Token。
-6. **清理旧证书**：确认所有客户端已获取新 Token 后，删除旧 `.pfx` 文件并吊销旧密码，避免被继续使用。
-
-- **注意**：`dev-auth-cert.pfx` 只能用于本地开发，生产环境一定要替换证书与密码，并限制证书文件的访问权限。
-- **补充**：若生产环境启用 `RADISH_AUTH_CERT_AUTO_GENERATE=true`，必须保证 `/app/certs` 对应的挂载目录可持久化；否则容器重建后会生成新的 OIDC 密钥，旧 Token 会立即失效。
+1. 为新证书使用独立路径，核对 Auth 和 API 的挂载与配置，保留回退所需材料。两端加载的签名证书不一致时，已签发的令牌可能无法通过验证。
+2. 配置切换后分别核对签发端与所有验签端。通过已确认的发现入口检查 `issuer`，从实际 `jwks_uri` 读取公钥标识 `kid`。不要从域名拼接固定的公钥路径。
+3. 用新签发的令牌验证受保护 API，并按实际加载的公钥检查旧令牌的处理结果。仅凭 Auth 返回的新 `kid` 无法判断每个 API 实例的验签状态。待切换及回退窗口结束后再处理旧证书。
 
 ## 12. 调试与排障
 
 ### 12.1 发现文档
 
+本机按 [Auth 开发配置](../../Radish.Auth/Properties/launchSettings.json)直接检查宿主元数据时，可在已启动的环境中匿名读取以下地址。
+
 ```bash
-curl https://localhost:7100/.well-known/openid-configuration
+curl -fsS http://localhost:5200/.well-known/openid-configuration | jq '{issuer, authorization_endpoint, token_endpoint, jwks_uri}'
 ```
+
+另行核对公开 Gateway 的同路径是否返回预期 JSON、签发方和可用的公钥地址。若返回前端 HTML 或 502，先查[默认转发目标](./gateway.md#oidc-discovery)。macOS 登录前的实例复验失败则检查 `/connect/radish-instance`、实例配置与 HTTPS 信任。
 
 ### 12.2 获取 Token（测试）
 
-```bash
-# Authorization Code 流程需要浏览器交互
-# Client Credentials 可直接调用
-curl -X POST https://localhost:7100/connect/token \
-  -d "grant_type=client_credentials" \
-  -d "client_id=radish-background-service" \
-  -d "client_secret=xxx" \
-  -d "scope=radish-api"
-```
+使用已登记客户端的授权码流程。本机默认经 `https://localhost:5000/connect/authorize` 登录并通过 `/connect/token` 换码。刷新失败时先区分网络超时与明确的 `invalid_grant`。
 
 ### 12.3 验证 Token
 
-```bash
-# 调用 userinfo 端点
-curl https://localhost:7100/connect/userinfo \
-  -H "Authorization: Bearer {access_token}"
-```
+在同一实例上核对 `/connect/userinfo` 和受保护的业务 API。两者分别由 Auth 和 API 处理，业务读取还受 audience、scope 和权限约束。诊断记录中不要保存令牌、授权码或会话 Cookie。
 
 ### 12.4 常见问题
 
@@ -1094,43 +841,11 @@ OpenIddict 本地默认使用 SQLite，测试 / 生产使用 PostgreSQL；`AuthO
 
 ### 15.3 客户端配置
 
-Scalar 使用的客户端配置（在 Auth 项目的 `OpenIddictSeedHostedService` 中初始化）：
-
-```csharp
-var endpoints = new OidcPublicEndpoints(configuration);
-
-new OpenIddictApplicationDescriptor
-{
-    ClientId = "radish-scalar",
-    DisplayName = "Radish API Documentation",
-    ConsentType = ConsentTypes.Explicit,
-    RedirectUris = {
-        endpoints.ScalarCallback
-    },
-    Permissions =
-    {
-        Permissions.Endpoints.Authorization,
-        Permissions.Endpoints.Token,
-        Permissions.GrantTypes.AuthorizationCode,
-        Permissions.ResponseTypes.Code,
-        Permissions.Scopes.OpenId,
-        Permissions.Scopes.Profile,
-        Permissions.Prefixes.Scope + "radish-api"
-    },
-    Requirements =
-    {
-        Requirements.Features.ProofKeyForCodeExchange // 强制 PKCE
-    }
-}
-```
+回调、授权类型和作用域以 [Auth 的 Scalar 登记](../../Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs)为准。公开回调由 [OidcPublicEndpoints](../../Radish.Common/HttpContextTool/OidcPublicEndpoints.cs) 生成。
 
 ## 16. 扩展规划
 
 - **第三方登录**：GitHub、微信、钉钉等 OAuth Provider
 - **MFA**：TOTP、短信验证码
 - **设备管理**：记住设备、异常登录检测
-- **API Key**：为开发者提供静态 API 密钥访问
-
----
-
-> 本文档随第三阶段开发持续更新，如有变更请同步修改 `DevelopmentLog.md`。
+- [第三方 API Key](../features/open-platform.md#第三方-api-key-试点)已完成公开 Wiki 目录隔离试点，正式配置默认关闭，与 OIDC 客户端分别管理。

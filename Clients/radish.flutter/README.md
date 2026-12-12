@@ -11,6 +11,7 @@
 - 当前为 Android、iOS 与 macOS 已建立平台基座的原生客户端；macOS 应用最低版本为 13.0，本机双实例主流程已通过，Windows / Linux 在共享 UI 和平台门禁通过后分别产品化
 - `discover / forum / docs / profile` 四个高价值入口的首批真实只读页面
 - 最小登录、退出、会话恢复与 Android / iOS / macOS 系统浏览器 OIDC 回调；session token 与 OIDC authorization attempt 通过 Android Keystore / Apple Keychain 支撑的安全存储持久化，macOS 游客最近访问仅存内存，已登录按实例和账户分区，登录回跳随本次授权尝试保存；Android 首次升级按“新 owner 缺失 -> 读取旧值 -> 写入并回读确认 -> 清除旧值”幂等迁移。请求前统一处理临近过期 token，同一 token 并发 refresh 合并，首次 `401` 只强制 refresh 后重试一次，只有 `invalid_grant` 清除会话
+- macOS [会话恢复](../../Docs/features/flutter-native-product-ui-design.md#macos-session-recovery)会等待必要的刷新和保存。钥匙串读取超过 10 秒可选择游客模式，系统读取结束前无法登录或切站。窗口已在前台也能收到回调通知。
 - Native OIDC authorization attempt 自打开系统浏览器起有效 `15` 分钟，以覆盖系统浏览器交互、开发证书确认与 Activity / Flutter owner 重建；state、PKCE、redirect 绑定、超时与重放校验继续 fail closed，并保持一次性消费
 - forum feed、forum detail、问答回答、评论分页、子评论分页、评论发布 / 回复、作者编辑帖子正文 / 根评论、作者跳转与 detail 原地登录续接；回答失败重试复用 `forum-answer:` 提交意图 key，评论 / 回复失败重试复用 `forum-comment:` 提交意图 key，帖子 / 评论编辑失败重试复用 `forum-post-edit:` / `forum-comment-edit:` 提交意图 key
 - forum detail 轻回应发布后局部体验：输入与服务端统一为最多 `10` 字，发布成功后即时前插到轻回应墙并给出局部成功反馈，发布失败只在轻回应区提示；从轻回应区发起登录后会回到当前轻回应区继续发布
@@ -21,6 +22,7 @@
 - `profile` 最近公开帖子回看：公开主页与我的主页可继续加载更多公开帖子，并回到对应 forum detail
 - `profile` 最近公开评论回看：公开主页与我的主页可继续加载更多公开评论，并回到对应 forum detail / 评论上下文
 - docs 最近阅读与直达复访：`discover` 文档精选、docs 列表与我的 `profile` 最近文档可打开原生 docs 详情，并按来源返回
+- [论坛详情返回保护](../../Docs/features/flutter-native-product-ui-design.md#forum-detail-leave)覆盖根评论、回复、轻回应、回答、正文编辑和根评论编辑。提交期间会阻止返回，失败保留当前页输入。回答提交后按单条回执合并，保留已有回答与采纳状态。
 - docs 正文内链跳转：公开文档正文中的 `/docs/:slug`、完整公开 URL、`docs/:slug`、`./:slug` 与普通相对 slug 文档链接会继续打开原生 docs 详情；页内锚点、附件路径和非 docs 链接仍按文本展示
 - docs 关键词搜索复访：docs tab 可搜索公开文档，搜索结果继续复用原生列表、分页、刷新与详情打开路径
 - leaderboard 公开主页回流：经验榜用户可打开原生公开主页，并通过 Android 返回键回到榜单
@@ -114,7 +116,7 @@ node tool/prepare-serif-font.mjs
 
 ## Flutter 环境切换
 
-macOS 从游客菜单验证、保存并确认启用服务器。保存候选不会切换。已有启用记录时启动前重新验证，失败时可重试或重选。其他平台及没有启用记录时沿用构建配置，缺省开发入口如下。
+macOS 从游客菜单验证、保存并确认启用服务器。保存候选不会切换。已有启用记录时启动前重新验证，失败时可重试或重选。首次使用构建服务器时，如需登录，须在 Auth [配置实例 UUID](../../Docs/guide/configuration.md#native-discovery)，并使用系统信任的 HTTPS 入口。未启用发现时可作为游客访问构建服务器。其他平台及没有启用记录时沿用构建配置，缺省开发入口如下。
 
 ```text
 https://localhost:5000

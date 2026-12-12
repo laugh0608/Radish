@@ -5,6 +5,7 @@
 本页是 `Docs/records/` 的统一入口，收纳批次级回归记录、人工验收清单、发布 / 回滚记录、checklist / template 与 spike / 评估观察记录。如果你要找的是“当前系统怎么工作”，请先回到 [Guide 手册索引](/guide/)。
 ## 一、通用模板与总索引
 
+- [2026-12-12 日终文档回顾](./day-end-doc-review-2026-12-12.md) · 三个提交、本机工作区复验、架构图与 Gateway 发现入口
 - [2026-12-07 日终文档回顾](./day-end-doc-review-2026-12-07.md) · 六个开发提交、架构图复核与牧场接续
 - [2026-12-07 农场首个经营循环验收](./farm-first-loop-2026-12-07.md) · 双库并发与五分钟实际成熟
 - [2026-12-07 第三方 API Key 公开 Wiki 目录试点验收](./integration-api-key-wiki-catalog-2026-12-07.md) · 一次性签发、轮换、撤销与并发额度
@@ -163,9 +164,7 @@
 
 ## 三、Flutter Native 记录
 
-- [2026-12-12 macOS 双实例运行联验](./f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md) · 同一 Release 的 A → B → A、同编号数据隔离、故障恢复与待处理问题
-
-- [2026-12-12 macOS 双实例验收准备](./f4-flutter-native-macos-dual-instance-preparation-2026-12-12.md) · 构建下限、双架构候选摘要、环境隔离与清理范围
+- 2026-12-12 macOS 双实例 · [构建与隔离准备](./f4-flutter-native-macos-dual-instance-preparation-2026-12-12.md) · [A → B → A 与故障恢复](./f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md) · [论坛详情页六类输入、评论编辑时间与回答回执复验](./f4-flutter-native-macos-detail-leave-2026-12-12.md) · [会话过期、回调时序与切站](./f4-flutter-native-macos-session-recovery-2026-12-12.md)
 
 - [2026-11-21 Flutter Native P8-C Windows 只读盘点](./f4-flutter-native-p8c-windows-readiness-2026-11-21.md) · 日常 VM 来宾证据、工具缺口及待授权命令
 

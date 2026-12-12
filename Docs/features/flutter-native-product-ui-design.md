@@ -1,6 +1,6 @@
 # Flutter Native 产品化与 UI 重构
 
-> 状态：`P6 Android UI AVD RC Go`、`P7-C iOS Simulator Go`、`P7-D1 Internal TestFlight minimal readiness Go` 与 `P8-B2 macOS local runtime acceptance Go` 已关闭；`P7-D2 / D3` 暂缓，客户端开发已恢复，先在 macOS 推进实例连接。P8-C / D / E 排在发布准备期。
+> 状态：`P6 Android UI AVD RC Go`、`P7-C iOS Simulator Go`、`P7-D1 Internal TestFlight minimal readiness Go` 与 `P8-B2 macOS local runtime acceptance Go` 已关闭；`P7-D2 / D3` 暂缓。macOS 已完成[本机双实例切换](../frontend/client-server-connection-plan.md#dual-instance)、[详情页返回](#forum-detail-leave)与[会话恢复](#macos-session-recovery)复验。P8-C / D / E 排在发布准备期。
 >
 > 最后更新：2026-12-12（Asia/Shanghai，平台运行证据仍按原日期）
 >
@@ -174,6 +174,31 @@ lib/app/app.dart
 - Profile / 公开主页与最近访问。
 
 这些路径覆盖公开阅读、登录恢复、写入、长内容、分页、局部反馈和来源返回，最适合证明新设计系统是否能承载真实业务。
+
+<a id="forum-detail-leave"></a>
+
+#### 帖子详情页返回时的输入保护
+
+macOS、Android 和 iOS 共用[帖子详情页](../../Clients/radish.flutter/lib/features/forum/presentation/forum_detail_page.dart)。页面顶部返回和系统交给 Flutter 的返回请求遵守同一规则。
+
+| 当前输入 | 返回时的行为 |
+| --- | --- |
+| 正在发布或保存 | 留在详情页，等提交结束后由用户再次返回 |
+| 评论、回复、轻回应或回答含非空白文字 | 询问「放弃未提交的内容？」。选择「继续编辑」或关闭提示，保留文字与回复对象。明确选择「放弃并离开」才退出 |
+| 正文或自己的根评论正在编辑 | 与开始编辑时的原文比较。清空原文也算修改，恢复原文或取消编辑后该项不再阻止返回 |
+| 没有待提交的改动 | 直接返回 |
+
+评论和回复共用一个输入框，六类输入都只保存在当前详情页内存中。成功只清除对应输入，失败保留内容供重试。调整窗口宽度和刷新同一会话的令牌不丢稿，换帖、换实例或切换账户后不复用旧内容。此规则不处理关闭应用、进程终止或跨次恢复。
+
+输入和提交状态变化时同步更新路由的 `PopEntry`，避免首字输入后立即返回丢稿。iOS 有改动或正在提交时禁用侧滑返回，用户仍可通过顶部返回按钮请求离开。内容清空且没有在途提交时恢复侧滑。
+
+[详情页组件测试](../../Clients/radish.flutter/test/forum_detail_page_test.dart)在三种 Flutter 目标平台配置下验证顶部返回，并覆盖 iOS 侧滑、继续编辑、明确放弃后重进、提交与重试、多处输入、归属变化和迟到请求。[macOS 同编号帖复验](../records/f4-flutter-native-macos-detail-leave-2026-12-12.md)覆盖两站六类输入的继续、放弃、提交和重进，含[评论编辑期限](./forum-edit-history.md)内保存、过期拒绝与失败留稿。
+
+#### 回答提交与回读
+
+[回答请求](../../Clients/radish.flutter/lib/features/forum/data/forum_repository.dart)通过 `postIdentifier` 优先传帖子公开标识，旧详情缺少公开标识时使用内部编号字符串。沿用同一提交意图 ID，网络失败或回执异常不自动重发。创建接口返回[单条写入回执](./forum-answer-lifecycle-governance-design.md#answer-mutation)。[帖子详情](../../Radish.Service/Posts/PostService.Query.cs)只带首屏，最多 20 条。回答较多时，新回答可能在重进后排到首屏之外。
+
+[详情控制器](../../Clients/radish.flutter/lib/features/forum/presentation/forum_detail_controller.dart)检查当前帖子内部编号、已知的帖子公开标识和回答作者。匹配后按回答 ID 去重，保留已加载的回答与采纳状态，按详情默认顺序追加新回答。总数取 `voAnswerCount`，不能用当前可见条数推算。较早发起的刷新不能覆盖合并结果。只有当前输入仍属于提交时的页面和身份且回执通过校验，才清空回答。未能核对时保留输入，可先刷新详情确认服务端是否已经写入。
 
 ### 6.3 第三优先：知识与交易复访
 
@@ -396,7 +421,7 @@ Radish 薄组件层：Button、Card、Field、Chip、State、Section、Navigatio
 
 功能完善、准备正式发布并转入长期维护时，按 P8-C Windows、P8-D Linux、P8-E 集中验收。每个平台先固定工具链 / runner、身份 / OIDC、安全存储 / preferences、窗口 / 输入及退出 / 重启的剩余清单；已有共享层与其他平台结果只按适用域复用，不重做整套 UI，也不代替目标平台运行。
 
-平台资源或工具链不可达时，输出具名阻塞与恢复条件，不自动建立新的 VM / 管理框架、安装工具或改变 CleanBase。当前先在 macOS 实现[客户端连接](../frontend/client-server-connection-plan.md)，P8-C / D / E 的未验项目随发布候选分别核对。
+平台资源或工具链不可达时，输出具名阻塞与恢复条件，不自动建立新的 VM / 管理框架、安装工具或改变 CleanBase。[本机双实例验收](../frontend/client-server-connection-plan.md#dual-instance)限定于 macOS。P8-C / D / E 的未验项目随发布候选分别核对。
 
 已声明范围的运行与成组门禁关闭才记对应平台退出；真机、签名、公证、安装包及商店分发继续按原平台分别验收。阶段性功能收口不要求所有外部条件同时清零，也不把模拟器 / 本地 Go 升级为正式分发。
 
@@ -430,6 +455,18 @@ P6-B 已完成真实服务、compact / medium API 35 AVD、系统浏览器 OIDC�
 
 2026-12-12 恢复 macOS 连接专题。[首批发现](../frontend/client-server-connection-plan.md#discovery)已完成独立校验。[第二批服务器选择](../frontend/client-server-connection-plan.md#selection)已通过离线测试，游客可在账户菜单或登录前验证、保存自部署地址，启动时重新校验。[第三批认证](../frontend/client-server-connection-plan.md#auth-binding)绑定当前实例，未开启发现的初始构建服务器只允许游客访问。旧版 macOS 会话保留但须重新登录。[第四批本地私域隔离](../frontend/client-server-connection-plan.md#local-privacy)将游客最近访问限定在内存内，登录后按实例和账户恢复记录。内置主题在本机共用，权益由当前账户重新获取。[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已完成本机双实例主流程联验。已登录须先退出，游客菜单区分保存和启用。确认时提示未发布的论坛发帖草稿，启动复验失败可重试或重选。P6–P8 的既有结论不覆盖运行时选择、旧数据归属或双实例切换。当前顺位见[当前进行中](../planning/current.md)。
 
+<a id="macos-session-recovery"></a>
+
+### macOS 启动与会话恢复
+
+已启用的服务器先经过[启动复验](../frontend/client-server-connection-plan.md#runtime-switch)。装配完成后，[启动页](../../Clients/radish.flutter/lib/app/app.dart)显示「正在恢复会话」。需要刷新时，等有效结果保存成功再展示个人主页、权益和私有通知。
+
+- 首次读取登录会话超过 10 秒，显示「正在等待钥匙串」。选择「继续等待」会再等 10 秒后提示，始终复用同一次系统读取。小窗口可滚动查看说明与操作。
+- 选择「以游客身份进入」会保留本机记录，忽略该次读取迟到的结果。可浏览公开内容，壳层提示系统仍在读取，期间禁用登录和切换服务器。读取结束后恢复操作，保持游客身份。
+- [刷新失败](../frontend/client-server-connection-plan.md#auth-binding)且原令牌已过期时，提示用户重启重试或重新登录。服务器明确判定会话失效时，清除失效记录并提示重新登录。不会要求改变钥匙串授权。
+
+登录返回时，应用即使已在前台也会主动检查回调，无须用户再次切换窗口。退出会使旧请求失效，仍有刷新进行时暂时不能切站。完成后从「服务器选择」重新核对并确认即可。[本机复验记录](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)
+
 <a id="macos-build-compatibility"></a>
 
 ### macOS 当前编译边界
@@ -438,4 +475,4 @@ P6-B 已完成真实服务、compact / medium API 35 AVD、系统浏览器 OIDC�
 
 Flutter 准备与装配阶段使用[项目内的 lipo 适配脚本](../../Clients/radish.flutter/macos/Flutter/BuildTools/lipo)。只拆分一次同时校验 arm64 和 x86_64 的调用，每个架构均须通过当前 Xcode 的原生校验。其他参数原样传递。工具链升级后先用原命令和[反向测试](../../Clients/radish.flutter/tool/macos-lipo.test.mjs)复核，原生校验恢复时可撤下适配。没有修改全局 SDK 或排除架构。
 
-arm64 Debug 与双架构 Release 已通过构建及本机 ad-hoc 签名校验。[第五批候选与双实例验收准备](../records/f4-flutter-native-macos-dual-instance-preparation-2026-12-12.md)记录了最低版本检查、包摘要和未验证范围。[Apple Silicon 运行联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)已覆盖 A → B → A 的登录、同编号帖参与、通知、最近阅读、退出与故障恢复。两个实例均复现详情页返回丢失未发根评论。正式分发与最低系统实机兼容性另验。
+arm64 Debug 与双架构 Release 已通过构建及本机 ad-hoc 签名校验。[第五批候选与双实例验收准备](../records/f4-flutter-native-macos-dual-instance-preparation-2026-12-12.md)记录了最低版本检查、包摘要和未验证范围。[Apple Silicon 运行联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)已覆盖 A → B → A 的登录、同编号帖参与、通知、最近阅读、退出与故障恢复。[详情页返回保护](#forum-detail-leave)与六类提交已用[新候选](../records/f4-flutter-native-macos-detail-leave-2026-12-12.md)在本机两站复验。增量构建须单独核对外层签名和内嵌框架。正式分发与最低系统实机兼容性另验。

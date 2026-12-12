@@ -44,7 +44,7 @@ Web 承担浏览器默认入口、公开访问、登录后使用、SEO、分享�
    - 当前已补齐榜单、轻量 forum 通知列表、公开主页来源返回、forum 评论发布 / 回复、纯文本发帖、公开商城列表与详情、登录态单商品购买、订单 / 背包 / 钱包回流、公开详情链接复制和 docs 原生阅读内链等高价值移动主路径
    - 作为次级产品线继续承接高价值原生路径，但新能力先在 Web 固定产品边界，不默认追平 Web；iOS 在共享 UI 稳定后单独完成平台验收
    - 系统推送、后台任务、商店分发、原生生命周期或原生交互等能力仍需证明明确价值后单独进入批次
-   - 桌面端已在 macOS 验收单窗口、系统浏览器 OIDC、Keychain / preferences 及键鼠输入。多实例连接先在 macOS 验证。Windows / Linux 当前为 unsupported 内存壳，发布准备期按 P8-C / D / E 验收。签名、更新与分发独立处理
+   - 桌面端已在 macOS 验收单窗口、系统浏览器 OIDC、Keychain / preferences 及键鼠输入。同一份本机 Release 已验证两个自部署实例之间的切换。后续本机候选又复验了[论坛详情返回保护](../features/flutter-native-product-ui-design.md#forum-detail-leave)与[会话恢复](../features/flutter-native-product-ui-design.md#macos-session-recovery)。Windows / Linux 当前为 unsupported 内存壳，发布准备期按 P8-C / D / E 验收。签名、更新与分发独立处理
    - Flutter Web 不进入路线；Console、SEO 与完整 Author 默认继续由 Web 承担
 4. **Tauri 历史资产**
    - Tauri 正式弃用，不进入日常开发、UI、CI、构建、签名、分发或验收流程

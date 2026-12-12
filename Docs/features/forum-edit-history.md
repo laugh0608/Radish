@@ -35,6 +35,7 @@
 
 - 帖子：作者本人可编辑，受“最大编辑次数”限制。
 - 评论：作者本人可编辑，受“编辑时间窗口 + 最大编辑次数”限制。
+- 评论窗口从创建时刻起算，默认 5 分钟。用 `TimeProvider` 读取一次 UTC 时刻，经过时间恰好等于 `Comment.EditWindowMinutes` 时仍可编辑，超过才拒绝。成功更新的 `ModifyTime` 使用同一时刻。按[时间语义](../guide/time-semantics.md)处理创建时间，SQLite 返回的 `Unspecified` 视为 UTC，只有 `Local` 需要转换。
 
 ### 2. 管理员编辑权限
 
