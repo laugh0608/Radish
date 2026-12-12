@@ -174,6 +174,8 @@ return await RuntimeProcess.RunAsync("auth", async () =>
     builder.Services.AddAllOptionRegister();
     builder.Services.Configure<AuthorizationConsentOptions>(builder.Configuration.GetSection("AuthorizationConsent"));
     builder.Services.Configure<IdleSessionOptions>(builder.Configuration.GetSection("OpenIddict:Server:IdleSession"));
+    builder.Services.AddSingleton<INativeInstanceDiscoveryService>(
+        new NativeInstanceDiscoveryService(builder.Configuration));
 
     // 配置 ForwardedHeaders，让 Auth Server 能识别通过 Gateway 转发的原始请求信息
     builder.Services.Configure<ForwardedHeadersOptions>(options =>

@@ -411,10 +411,14 @@ class _ForumPageState extends State<ForumPage> {
 
     if (onRequestSignIn != null) {
       await onRequestSignIn();
-      return;
+    } else {
+      await widget.authController?.startLogin();
     }
-
-    await widget.authController?.startLogin();
+    if (!mounted) return;
+    final auth = widget.authController;
+    if (auth != null && auth.requiresServerConfirmation && auth.state.isIdle) {
+      _isWaitingForPublishingSignIn = false;
+    }
   }
 
   Future<void> _submitPost() async {

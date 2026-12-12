@@ -10,6 +10,7 @@ import '../core/theme/radish_theme.dart';
 import '../core/theme/radish_theme_controller.dart';
 import '../core/theme/radish_theme_preference_store.dart';
 import '../core/theme/radish_motion.dart';
+import '../features/connection/server_selector.dart';
 import '../features/discover/data/discover_repository.dart';
 import '../features/docs/data/docs_follow_up_store.dart';
 import '../features/docs/data/docs_repository.dart';
@@ -42,6 +43,7 @@ class RadishApp extends StatefulWidget {
     this.notificationRepository = const EmptyNotificationRepository(),
     this.appLifecycleGateway = const EmptyAppLifecycleGateway(),
     this.themeController,
+    this.serverSelector,
     this.initialForumHandoffTarget,
     super.key,
   });
@@ -62,6 +64,7 @@ class RadishApp extends StatefulWidget {
   final NotificationRepository notificationRepository;
   final AppLifecycleGateway appLifecycleGateway;
   final RadishThemeController? themeController;
+  final ServerSelector? serverSelector;
   final ForumDetailHandoffTarget? initialForumHandoffTarget;
 
   @override
@@ -76,7 +79,7 @@ class _RadishAppState extends State<RadishApp> {
   void initState() {
     super.initState();
     _attachThemeController();
-    widget.sessionController.addListener(_syncThemeSession);
+    widget.sessionController.addListener(_syncSession);
     unawaited(_themeController.restore());
     unawaited(widget.sessionController.restore());
   }
@@ -86,10 +89,10 @@ class _RadishAppState extends State<RadishApp> {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.sessionController != widget.sessionController) {
-      oldWidget.sessionController.removeListener(_syncThemeSession);
-      widget.sessionController.addListener(_syncThemeSession);
+      oldWidget.sessionController.removeListener(_syncSession);
+      widget.sessionController.addListener(_syncSession);
       unawaited(widget.sessionController.restore());
-      _syncThemeSession();
+      _syncSession();
     }
 
     if (oldWidget.themeController != widget.themeController) {
@@ -98,13 +101,13 @@ class _RadishAppState extends State<RadishApp> {
       }
       _attachThemeController();
       unawaited(_themeController.restore());
-      _syncThemeSession();
+      _syncSession();
     }
   }
 
   @override
   void dispose() {
-    widget.sessionController.removeListener(_syncThemeSession);
+    widget.sessionController.removeListener(_syncSession);
     if (_ownsThemeController) {
       _themeController.dispose();
     }
@@ -120,7 +123,10 @@ class _RadishAppState extends State<RadishApp> {
         );
   }
 
-  void _syncThemeSession() {
+  void _syncSession() {
+    if (widget.sessionController.state.isAnonymous) {
+      unawaited(widget.serverSelector?.controller.restore());
+    }
     final session = widget.sessionController.state.session;
     unawaited(
       _themeController.syncSession(
@@ -147,6 +153,7 @@ class _RadishAppState extends State<RadishApp> {
             .disableAnimations;
 
         return MaterialApp(
+          navigatorKey: widget.serverSelector?.navigatorKey,
           title: 'Radish Flutter',
           debugShowCheckedModeBanner: false,
           theme: theme,
@@ -160,6 +167,7 @@ class _RadishAppState extends State<RadishApp> {
               ? const _RadishLaunchGate()
               : RadishFlutterShell(
                   environment: widget.environment,
+                  onOpenServers: widget.serverSelector?.openSettings,
                   sessionController: widget.sessionController,
                   authController: widget.authController,
                   discoverRepository: widget.discoverRepository,

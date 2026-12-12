@@ -13,6 +13,10 @@ import 'package:radish_flutter/core/auth/session_store.dart';
 import 'package:radish_flutter/core/config/app_environment.dart';
 import 'package:radish_flutter/core/platform/app_lifecycle_gateway.dart';
 import 'package:radish_flutter/core/network/radish_api_client.dart';
+import 'package:radish_flutter/core/network/native_instance_discovery.dart';
+import 'package:radish_flutter/core/storage/string_preference_store.dart';
+import 'package:radish_flutter/features/connection/server_selection_controller.dart';
+import 'package:radish_flutter/features/connection/server_selector.dart';
 import 'package:radish_flutter/features/discover/data/discover_models.dart';
 import 'package:radish_flutter/features/discover/data/discover_repository.dart';
 import 'package:radish_flutter/features/docs/data/docs_follow_up_store.dart';
@@ -36,6 +40,7 @@ import 'package:radish_flutter/features/wallet/data/wallet_repository.dart';
 part 'smoke_shell_cases.dart';
 part 'smoke_discover_cases.dart';
 part 'smoke_auth_cases.dart';
+part 'smoke_server_selection_cases.dart';
 part 'smoke_handoff_cases.dart';
 part 'smoke_notification_recent_cases.dart';
 part 'smoke_discover_commerce_support.dart';
@@ -76,6 +81,7 @@ void main() {
   registerSmokeShellCases();
   registerSmokeDiscoverCases();
   registerSmokeAuthCases();
+  registerSmokeServerSelectionCases();
   registerSmokeHandoffCases();
   registerSmokeNotificationRecentCases();
 }

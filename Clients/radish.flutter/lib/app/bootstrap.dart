@@ -7,8 +7,12 @@ import '../core/auth/session_refresh_service.dart';
 import '../core/config/app_environment.dart';
 import '../core/network/radish_api_client.dart';
 import '../core/network/radish_api_endpoints.dart';
+import '../core/network/native_instance_discovery.dart';
+import '../core/storage/string_preference_store.dart';
 import '../core/theme/radish_theme_controller.dart';
 import '../core/theme/radish_theme_preference_store.dart';
+import '../features/connection/server_selection_controller.dart';
+import '../features/connection/server_selector.dart';
 import '../features/discover/data/discover_repository.dart';
 import '../features/docs/data/docs_repository.dart';
 import '../features/experience/data/experience_repository.dart';
@@ -29,10 +33,15 @@ class RadishBootstrap {
     WidgetsFlutterBinding.ensureInitialized();
 
     final environment = AppEnvironment.developmentForCurrentPlatform();
-    final platformServices = RadishPlatformServices.forPlatform(
-      RadishPlatformKind.current(),
-    );
+    final platform = RadishPlatformKind.current();
+    final platformServices = RadishPlatformServices.forPlatform(platform);
     await platformServices.initialize();
+    final serverSelector = platform == RadishPlatformKind.macos
+        ? ServerSelector(ServerSelectionController(
+            discovery: NativeInstanceDiscovery(environment),
+            preferences: SharedPreferencesStringPreferenceStore(),
+          ))
+        : null;
     final sessionController = SessionController(
       sessionStore: platformServices.sessionStore,
       refreshService: SessionRefreshService(environment: environment),
@@ -41,6 +50,7 @@ class RadishBootstrap {
       environment: environment,
       sessionController: sessionController,
       gateway: platformServices.authGateway,
+      confirmLogin: serverSelector?.confirmLogin,
       exchangeService: HttpAuthorizationCodeExchangeService(
         environment: environment,
       ),
@@ -105,6 +115,7 @@ class RadishBootstrap {
     runApp(
       RadishApp(
         environment: environment,
+        serverSelector: serverSelector,
         sessionController: sessionController,
         authController: authController,
         discoverRepository: discoverRepository,

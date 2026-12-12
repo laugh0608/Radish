@@ -151,7 +151,7 @@ Gateway 使用 YARP 进行路由转发，配置在 `appsettings.json` 的 `Rever
 | `/hangfire/**` | Radish.Api (:5100) | Hangfire 定时任务面板 | - |
 | `/console/**` | radish.console (:3100) | 管理控制台 | 保留 `/console` 前缀，WebSocket |
 | `/Account/**` | Radish.Auth (:5200) | OIDC 登录页面 | X-Forwarded-* 头 |
-| `/connect/**` | Radish.Auth (:5200) | OIDC 协议端点 | X-Forwarded-* 头 |
+| `/connect/**` | Radish.Auth (:5200) | OIDC 协议端点及[原生实例发现](../frontend/client-server-connection-plan.md#discovery) | X-Forwarded-* 头，发现响应只使用部署配置 |
 | `/web/session/**` | Radish.Auth (:5200) | 普通 Web 同源会话 | X-Forwarded-* 头，由代码声明并复用 authCluster |
 | `/hub/web/**` | Radish.Api (:5100) | 普通 Web 认证 Hub | WebSocket，由代码声明并复用 apiCluster |
 | `/hub/notification`、`/hub/chat`、`/hub/comment` | Radish.Api (:5100) | 既有实时连接、游客评论 | WebSocket，保留旧客户端入口 |

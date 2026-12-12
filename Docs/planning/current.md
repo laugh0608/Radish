@@ -11,15 +11,15 @@
 - **阶段**：`Phase 4：长期维护与功能完成`
 - **当前子阶段**：`F4 既有功能持续完成`
 - **工程第一顺位**：`已规划功能完成主线`；2026-11-04 项目所有者明确要求优先补齐功能缺口，再转入以长期运营 / 维护为主的节奏，依赖来源补证等后置。
-- **客户端开发暂停（2026-11-21）**。恢复后先在 macOS 实现客户端连接。Windows / Linux 平台建设留到发布准备期。已选定的普通 Web 会话专题完成隔离候选验收，正式开关保持关闭。[社区功能与平台治理六项提案](./community-platform-next-proposals.md)
+- **客户端开发已恢复（2026-12-12）**。牧场首批评审决定暂缓，当前唯一主要功能专题为 macOS Native 客户端连接。Windows / Linux 平台建设留到发布准备期。普通 Web 会话已完成隔离候选验收，正式开关保持关闭。[社区功能与平台治理六项提案](./community-platform-next-proposals.md)
 - **2026-12-08 规划复核**将 Windows / Linux 移至发布准备期。2026-11-10 曾按日志、Native、客户端连接排序。11 月规划以 `8d6cc63a` 集成的成果为基线。[规划复核记录](../records/planning-closeout-2026-11-10.md)
 - **日志出口评审（2026-11-21）**。OrbStack 隔离候选通过登记来源、诊断及数据保全评审。继续接受普通运行日志首次同步前的崩溃窗口，满卷未观测尾段数量保持未知。实际部署预检与慢 SQL 安全指纹单列。[出口评审](../records/unified-logging-exit-review-2026-11-21.md) · [最终联验](../records/unified-logging-exit-console-2026-11-21.md)
 - **源码候选版本**为 `26.8.2`。2026-12-12 核对 `dev@c55a4530` 时，本地已有 `v26.8.2-test`，指向 8 月 23 日的 `3d87eb37`。该标签只对应当时的代码。下次测试发布先核对拟发布提交和已有标签，保留旧标签，按[版本规则](../guide/version-governance.md#tag-规则)选未占用的标识。当前候选的测试发布、镜像和部署均需另验。
 - **最近正式发布**：`v26.8.1-release`（2026-08-15，正式 tag 与五镜像已发布）。生产部署与长期运维由项目所有者独立负责，不作为当前开发顺位或功能验收前置。
 
-## 已确认且暂停的客户端方向
+## 客户端交付目标
 
-2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)：同一个官方安装包运行时选择官方端点或用户自部署后端，无需重新编译。服务器选择、认证 / 缓存隔离及官方端点交付尚未验收；该能力明确保留在功能完成队列，不以已有单实例平台验收代替。
+2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 游客选择与恢复已通过离线测试，认证与缓存隔离、双实例切换和官方端点交付仍待验收。
 
 ## 功能优先与依赖维护边界
 
@@ -31,11 +31,13 @@
 
 ## 接下来的事项
 
-1. **先评审牧场，再决定是否恢复客户端。** 评审只回答首批玩法如何支持社区复访、是否值得做，以及一个栏位和一种动物的投入产出规则。结论可为保留首批或暂缓。两种结论都要在本次评审结束时确认客户端恢复条件。若继续暂停，注明仍缺的条件和再次评审的触发点。牧场实现和插件试点均不作为恢复客户端或 F4 收口的前置。[牧场范围与验收](./community-platform-next-proposals.md#farm) · [受信插件启动条件](./community-platform-next-proposals.md#plugins)
-2. **客户端恢复后先在 Mac 上完成连接功能。** 确认实例身份、兼容发现、认证绑定与旧数据归属后，用同一 macOS Native 安装包在两个隔离实例间切换。登录、读取、参与、退出和重启均可恢复，同 ID 对象、旧凭据、缓存、通知与迟到回调不串入另一实例。官方端点交付另验。[客户端连接规划](../frontend/client-server-connection-plan.md)
+1. **下一批评审 macOS OIDC 实例绑定与旧会话归属。** 按实例和签发方绑定授权尝试，核对回调的 `state` 和 `iss`，隔离迟到的换码与刷新结果。无法证明归属的旧会话要求重新登录。接入前登录仍使用构建配置的服务器。[切换与数据归属](../frontend/client-server-connection-plan.md#isolation)
+2. **完成 macOS 私域隔离与切换。** 复核缓存、通知、实时连接、深链和重启恢复。最终用同一安装包在两个隔离实例间完成登录、读取、参与、退出和重启。官方端点交付另验。[客户端连接规划](../frontend/client-server-connection-plan.md)
 3. **功能收口后集中验收桌面平台。** 日志候选与计划内产品功能完成、准备正式发布并转入长期维护时，再启动 P8-C Windows、P8-D Linux 和 P8-E 成组验收。届时按平台核对工具链、安全存储、窗口输入、重启和分发条件。日常功能迭代在本机 macOS 验证，产品需要的数据库和浏览器按功能使用。
 
 开发只用本机 macOS，优先完成当前可做的功能。本机不再提供 Windows / Linux UTM 虚拟机，待相应机器到位后再做原生兼容验收。特殊验证可用 Docker，移动端可复用本机已有的 Android / iOS 模拟器。每轮先检查可用空间，结束或中止后清理本轮容器、测试卷、绑定挂载目录中的测试数据，以及模拟器里的测试应用、数据和临时文件。保留共享卷、宿主原文件和已有模拟器。
+
+[牧场](./community-platform-next-proposals.md#farm)暂缓，待社区复访场景和产物用途明确后再评审。[受信插件](./community-platform-next-proposals.md#plugins)等待具体扩展需求。两者均不阻塞客户端或 F4 收口。
 
 通知摘要已完成双库验收。分页总数查询保留为独立性能候选，有收件箱分页端到端性能依据时再评审。[摘要复验与分页评估](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
 
@@ -53,12 +55,14 @@
 | Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭 | 新改动仍按影响面复核；共享测试不替代平台验收 |
 | Android | P6 双 AVD 验收，`Android UI AVD RC Go` | P6-C 真机、正式签名与外部分发 |
 | iOS | P7-C `Simulator Go`、P7-D1 minimal readiness 已关闭 | 无付费会员与测试真机，P7-D2 / D3 暂缓；External TestFlight / App Store 后置 |
-| macOS | P8-B1 工程与 P8-B2 本地 development 运行态 `Go` | 正式签名、公证、安装包与分发 |
+| macOS | P8-B1 工程与 P8-B2 本地 development 运行态 `Go`，游客服务器选择与恢复通过离线测试 | 认证和私域隔离、双实例运行验收、正式签名、公证、安装包与分发 |
 | Windows / Linux | 共享 expanded UI 可继承；runtime 仍为显式 `unsupported` 内存 shell | Windows P8-C、Linux P8-D 平台建设及 P8-E 成组门禁 |
 
 正式产品线只保留 Web 与 Flutter Native；Web 优先，Flutter mobile-first、desktop stage-gated。WebOS `/desktop` 仅历史兼容，Tauri 正式弃用。
 
 ## 最近结论
+
+12 月 12 日，[首批发现](../frontend/client-server-connection-plan.md#discovery)已实现 Auth 只读接口与 Flutter 独立校验，发现默认关闭。[第二批选择](../frontend/client-server-connection-plan.md#selection)已支持 macOS 游客验证并确认保存一个自部署地址，启动复验失败可重试。保存不切换登录和业务请求，尚未进行双实例联验。
 
 12 月 7 日，农场首批完成 SQLite、PostgreSQL 与隔离 PC / mobile 联验。从 Workbench 进入，完成领种、播种、五分钟成熟、收获入仓和再次播种。[农场契约](../features/farm-first-loop.md) · [验收记录](../records/farm-first-loop-2026-12-07.md)
 

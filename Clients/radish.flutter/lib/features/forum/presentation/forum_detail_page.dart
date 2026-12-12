@@ -1097,13 +1097,20 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
 
   Future<void> _requestSignIn(ForumDetailHandoffTarget target) async {
     final onRequestSignIn = widget.onRequestSignIn;
-    if (onRequestSignIn == null) {
+    if (onRequestSignIn != null) {
+      _requestedSignInFromDetail = true;
+      await onRequestSignIn(target);
+    } else {
       await widget.authController?.startLogin();
-      return;
     }
-
-    _requestedSignInFromDetail = true;
-    await onRequestSignIn(target);
+    if (!mounted) return;
+    final auth = widget.authController;
+    if (auth != null && auth.requiresServerConfirmation && auth.state.isIdle) {
+      _requestedSignInFromDetail = false;
+      _shouldReturnToQuickReplyAfterLogin = false;
+      _shouldReturnToAnswerComposerAfterLogin = false;
+      _shouldReturnToCommentComposerAfterLogin = false;
+    }
   }
 
   void _scrollToPostSection() {

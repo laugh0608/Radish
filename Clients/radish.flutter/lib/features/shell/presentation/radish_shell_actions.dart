@@ -108,6 +108,7 @@ class RadishShellAccountAction extends StatelessWidget {
     required this.onOpenProfile,
     required this.onOpenTheme,
     required this.onAuthenticate,
+    this.onOpenServers,
     this.onOpenRecentForum,
     this.onOpenRecentDocument,
     super.key,
@@ -120,6 +121,7 @@ class RadishShellAccountAction extends StatelessWidget {
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenTheme;
   final VoidCallback onAuthenticate;
+  final VoidCallback? onOpenServers;
   final VoidCallback? onOpenRecentForum;
   final VoidCallback? onOpenRecentDocument;
 
@@ -140,6 +142,8 @@ class RadishShellAccountAction extends StatelessWidget {
             onOpenRecentDocument?.call();
           case _AccountAction.theme:
             onOpenTheme();
+          case _AccountAction.servers:
+            onOpenServers?.call();
           case _AccountAction.authenticate:
             onAuthenticate();
         }
@@ -176,6 +180,14 @@ class RadishShellAccountAction extends StatelessWidget {
               label: '外观主题',
             ),
           ),
+        if (!isAuthenticated && onOpenServers != null)
+          const PopupMenuItem<_AccountAction>(
+            value: _AccountAction.servers,
+            child: _ShellMenuItem(
+              icon: RadishIcons.server,
+              label: '服务器选择',
+            ),
+          ),
         const PopupMenuDivider(),
         PopupMenuItem<_AccountAction>(
           value: _AccountAction.authenticate,
@@ -198,6 +210,7 @@ enum _AccountAction {
   recentForum,
   recentDocument,
   theme,
+  servers,
   authenticate,
 }
 

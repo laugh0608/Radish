@@ -38,6 +38,7 @@ Radish.Gateway
 
 - 普通 Web 在同源 HTTPS Gateway 下读取 `/web/session/status` 选择登录模式。`cookie` 模式使用 `radish-web`，Auth 接收 `/web/session/callback` 并完成授权码兑换。浏览器重开后通过 Cookie 恢复，新的短 bearer 只驻留内存。
 - 明确返回 `legacy` 时，旧 Web 继续走 `/oidc/callback` 与 `/connect/token`。网络故障或缺少会话模式的响应进入待恢复状态。Console 和 Flutter 继续使用各自原有入口。
+- Native 的 [`GET /connect/radish-instance`](../frontend/client-server-connection-plan.md#discovery) 用于登录前确认实例与协议兼容性。该匿名只读入口默认关闭，复用 Gateway 的 Auth 路由，不发放凭据。现有 OIDC 元数据、客户端注册与令牌端点不变。
 
 ### 核心组件
 

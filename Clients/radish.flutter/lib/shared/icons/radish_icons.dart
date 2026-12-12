@@ -12,6 +12,7 @@ abstract final class RadishIcons {
   static const IconData notificationOff = LucideIcons.bellOff;
   static const IconData history = LucideIcons.history;
   static const IconData login = LucideIcons.logIn;
+  static const IconData server = LucideIcons.server;
   static const IconData logout = LucideIcons.logOut;
   static const IconData palette = LucideIcons.palette;
   static const IconData refresh = LucideIcons.refreshCw;

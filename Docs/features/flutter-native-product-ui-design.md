@@ -1,8 +1,8 @@
 # Flutter Native 产品化与 UI 重构
 
-> 状态：`P6 Android UI AVD RC Go`、`P7-C iOS Simulator Go`、`P7-D1 Internal TestFlight minimal readiness Go` 与 `P8-B2 macOS local runtime acceptance Go` 已关闭；`P7-D2 / D3` 暂缓，客户端暂停，恢复后先在 macOS 开发连接功能。P8-C / D / E 排在发布准备期。
+> 状态：`P6 Android UI AVD RC Go`、`P7-C iOS Simulator Go`、`P7-D1 Internal TestFlight minimal readiness Go` 与 `P8-B2 macOS local runtime acceptance Go` 已关闭；`P7-D2 / D3` 暂缓，客户端开发已恢复，先在 macOS 推进实例连接。P8-C / D / E 排在发布准备期。
 >
-> 最后更新：2026-10-12（Asia/Shanghai；仅补第 14 节连接规划，平台证据仍按原日期）
+> 最后更新：2026-12-12（Asia/Shanghai，平台运行证据仍按原日期）
 >
 > 关联文档：
 >
@@ -65,7 +65,7 @@ Radish 长期只维护两条正式产品线：
 
 `Frontend/radish.client` 的 WebOS `/desktop` 继续作为 Web 内的历史兼容入口，不构成第三条产品线。`Clients/radish-tauri` 正式弃用，只保留历史代码与验证资产，不进入当前开发、UI、CI、构建、发布或验收门禁。Flutter Web 不进入路线，避免维护第二套 Web 前端。
 
-P1 启动时 Flutter 已不是功能空壳：Android MVP 具备认证、来源返回、发现、论坛、Docs、公开主页、通知、商城、订单、背包、钱包和经验等真实链路，但页面仍停留在早期 MVP / demo 级视觉，缺少可持续的主题、组件和宽屏交互系统。因此本专题采用“**保留业务 owner 与行为契约，重建视觉和自适应呈现**”，不从零重写数据层和状态机。P4 / P5 已完成首轮主题、壳层、高价值页面族、派生只读面和成组静态门禁；P6-B 两轮真实 AVD 已修正五组跨端契约、确认 medium OIDC / 冷启动 / 主题私域，并关闭 compact 真实输入法与根评论连续 CAS。项目所有者随后裁决双 AVD 足以给出 `Android UI AVD RC Go` 并进入下一阶段，P6-C 真机验收转为 Android 分发前后置门禁；P7-A 完成 iOS 工具链与 runtime owner readiness，P7-B 已生成 iOS 工程、建立安全认证存储、非敏感偏好、Android 幂等迁移及 UIScene OIDC callback，并通过 Android / iOS 原生 build 门禁。P7-C 随后在 iPhone compact 与 iPad medium / expanded 上完成 Safari OIDC、UIScene 冷 callback、Keychain / preferences、TLS、旋转、真实键盘、四主题和 fail-closed 真实验收，结论为 `Simulator Go`；P7-D1 已把经批准临时复用的生产 Gateway、distribution fail-closed、repository preflight 与无签名 Release 编译门禁关闭。项目所有者当前没有付费会员或可测试真机，P7-D2 / D3 暂缓；项目所有者随后确认转入 P8，P8-A / B readiness、P8-B1 platform foundation 与 P8-B2 macOS 本地运行验收均已关闭，客户端恢复后先实现连接功能，P8-C Windows readiness 留到发布准备期。
+P1 启动时 Flutter 已不是功能空壳：Android MVP 具备认证、来源返回、发现、论坛、Docs、公开主页、通知、商城、订单、背包、钱包和经验等真实链路，但页面仍停留在早期 MVP / demo 级视觉，缺少可持续的主题、组件和宽屏交互系统。因此本专题采用“**保留业务 owner 与行为契约，重建视觉和自适应呈现**”，不从零重写数据层和状态机。P4 / P5 已完成首轮主题、壳层、高价值页面族、派生只读面和成组静态门禁；P6-B 两轮真实 AVD 已修正五组跨端契约、确认 medium OIDC / 冷启动 / 主题私域，并关闭 compact 真实输入法与根评论连续 CAS。项目所有者随后裁决双 AVD 足以给出 `Android UI AVD RC Go` 并进入下一阶段，P6-C 真机验收转为 Android 分发前后置门禁；P7-A 完成 iOS 工具链与 runtime owner readiness，P7-B 已生成 iOS 工程、建立安全认证存储、非敏感偏好、Android 幂等迁移及 UIScene OIDC callback，并通过 Android / iOS 原生 build 门禁。P7-C 随后在 iPhone compact 与 iPad medium / expanded 上完成 Safari OIDC、UIScene 冷 callback、Keychain / preferences、TLS、旋转、真实键盘、四主题和 fail-closed 真实验收，结论为 `Simulator Go`；P7-D1 已把经批准临时复用的生产 Gateway、distribution fail-closed、repository preflight 与无签名 Release 编译门禁关闭。项目所有者当前没有付费会员或可测试真机，P7-D2 / D3 暂缓；项目所有者随后确认转入 P8，P8-A / B readiness、P8-B1 platform foundation 与 P8-B2 macOS 本地运行验收均已关闭，连接功能先在 macOS 推进，P8-C Windows readiness 留到发布准备期。
 
 ## 2. 产品边界
 
@@ -387,18 +387,18 @@ Radish 薄组件层：Button、Card、Field、Chip、State、Section、Navigatio
 
 - Android 已按项目所有者裁决以双 AVD 形成 `Android UI AVD RC Go`；P6-C 真机验收转为 Android 分发前门禁，不写作已通过。
 - iOS 已完成 P7-A readiness、P7-B platform foundation、P7-C Simulator runtime acceptance 与 P7-D1 Internal TestFlight minimal readiness；项目所有者批准近期 Internal TestFlight 临时复用生产 `https://radishx.com` 并接受数据隔离风险，但当前没有付费会员或可测试真机，因此 D2 development-signed 真机与 D3 TestFlight Internal Only 暂缓，D4 External TestFlight / App Store 继续无限期后置。
-- P8-A、P8-B readiness、P8-B1 与 P8-B2 已关闭：macOS runner、真实 runtime owner 与本地 Gateway 运行矩阵均已落地并给出 `macOS local runtime acceptance Go`。Windows 与 Linux 的日常 / CleanBase VM 分工已冻结，发布准备期的工具链与平台工程分别进入 P8-C / D，最终由 P8-E 成组关闭输入、窗口、认证、持久化与构建门禁。
+- P8-A、P8-B readiness、P8-B1 与 P8-B2 已关闭：macOS runner、真实 runtime owner 与本地 Gateway 运行矩阵均已落地并给出 `macOS local runtime acceptance Go`。Windows 与 Linux 在发布准备期按届时可用机器分别进入 P8-C / D，最终由 P8-E 成组关闭输入、窗口、认证、持久化与构建门禁。
 - 平台工程与分发要求独立授权和记录，不因 Dart UI 可运行自动宣称产品完成。
 
-### 2026-11-10 平台收口与连接衔接
+### 平台收口与连接衔接
 
-2026-11-21 日志隔离候选已通过出口评审，当时已准备 P8-C Windows。日常 VM 的宿主与来宾只读盘点已完成，工具准备及工程实施待授权。[盘点记录](../records/f4-flutter-native-p8c-windows-readiness-2026-11-21.md) · [实施与验收方案](./flutter-native-p8c-windows-plan.md)
+2026-11-21 日志隔离候选已通过出口评审，当时已准备 P8-C Windows。原 UTM 只读盘点仅作历史参考。[盘点记录](../records/f4-flutter-native-p8c-windows-readiness-2026-11-21.md) · [实施与验收方案](./flutter-native-p8c-windows-plan.md)
 
 功能完善、准备正式发布并转入长期维护时，按 P8-C Windows、P8-D Linux、P8-E 集中验收。每个平台先固定工具链 / runner、身份 / OIDC、安全存储 / preferences、窗口 / 输入及退出 / 重启的剩余清单；已有共享层与其他平台结果只按适用域复用，不重做整套 UI，也不代替目标平台运行。
 
-平台资源或工具链不可达时，输出具名阻塞与恢复条件，不自动建立新的 VM / 管理框架、安装工具或改变 CleanBase。客户端恢复后先在 macOS 实现[客户端连接](../frontend/client-server-connection-plan.md)，P8-C / D / E 的未验项目随发布候选分别核对。
+平台资源或工具链不可达时，输出具名阻塞与恢复条件，不自动建立新的 VM / 管理框架、安装工具或改变 CleanBase。当前先在 macOS 实现[客户端连接](../frontend/client-server-connection-plan.md)，P8-C / D / E 的未验项目随发布候选分别核对。
 
-已声明范围的运行与成组门禁关闭才记对应平台退出；真机、签名、公证、安装包及商店分发继续按原平台分别验收。阶段性功能收口不要求所有外部条件同时清零，也不把模拟器 / 本地 Go 升级为正式分发。当前仅改规划，无新平台实现或验收。
+已声明范围的运行与成组门禁关闭才记对应平台退出；真机、签名、公证、安装包及商店分发继续按原平台分别验收。阶段性功能收口不要求所有外部条件同时清零，也不把模拟器 / 本地 Go 升级为正式分发。
 
 ## 12. P2 技术基座结果
 
@@ -420,7 +420,7 @@ P2 已按 **Flutter Theme Foundation + Adaptive Shell + Discover + Forum Detail*
 3. `390 / 800 / 1200` 结构、键盘切换、四主题、权益失效 / stale / 账号隔离与代表页回归通过；
 4. Android debug 构建因本机 Gradle daemon 无任务输出而中止，未记为通过；本批未启动服务或执行真实 smoke。
 
-## 13. 当前动作（2026-09-05）
+## 13. 已完成的平台基线（2026-09-05）
 
 P6-B 已完成真实服务、compact / medium API 35 AVD、系统浏览器 OIDC、私域读取、冷启动、四主题代表面、真实输入法和高风险 Forum CAS，并冻结历史 APK SHA-256 `b08d0f5e0aea5d873bf61018e1ba8c1b654971fa94567e40343c9396fb2cc174`。项目所有者已确认双 AVD 足以进入下一阶段；P7-A / B 已建立 iOS 工具链、工程与真实 runtime owner，P7-C 在专用 iPhone / iPad Simulator 上给出 `Simulator Go`。P7-D1 已关闭生产 Gateway 临时复用裁决、distribution fail-closed、version / privacy / entitlement preflight 和无签名 Release 编译。项目所有者当前没有 Apple Developer Program 付费会员或可测试真机，P7-D2 / D3 按外部前置条件暂缓。P8-A / B readiness、P8-B1 与 P8-B2 已关闭 desktop 共同阻断、三宿主事实及 macOS identity、runtime、OIDC、Keychain / preferences、三档窗口、四主题和 desktop 输入矩阵；P8-C 的 Windows 工具链和平台建设排在发布准备期。
 
@@ -428,4 +428,4 @@ P6-B 已完成真实服务、compact / medium API 35 AVD、系统浏览器 OIDC�
 
 2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)：同一官方 Flutter 安装包提供运行时服务器选择，支持官方端点及用户自部署的兼容 Radish 实例，无需重新编译。连接前验证兼容性，认证、私域缓存、通知 / 深链与持久状态按实例和账户隔离；切换不是账户或内容迁移。
 
-既有 `--dart-define` 只说明构建目标，P6–P8 的单实例证据不证明该能力已完成。本次仅补产品目标与验收边界；具体实现、旧状态迁移和平台运行按独立专题确认，当前工程顺位继续由[当前进行中](../planning/current.md)维护。
+2026-12-12 恢复 macOS 连接专题。[首批发现](../frontend/client-server-connection-plan.md#discovery)已完成独立校验。[第二批服务器选择](../frontend/client-server-connection-plan.md#selection)已通过离线测试，游客可在账户菜单或登录前验证、保存自部署地址，启动时重新校验。只有明确选择当前构建服务器才继续登录。P6–P8 的既有结论不覆盖运行时选择、旧数据归属或双实例切换。当前顺位见[当前进行中](../planning/current.md)。

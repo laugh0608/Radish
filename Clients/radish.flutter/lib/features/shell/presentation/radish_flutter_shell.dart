@@ -59,6 +59,7 @@ class RadishFlutterShell extends StatefulWidget {
     this.notificationRepository = const EmptyNotificationRepository(),
     this.appLifecycleGateway = const EmptyAppLifecycleGateway(),
     this.initialForumHandoffTarget,
+    this.onOpenServers,
     super.key,
   });
 
@@ -79,6 +80,7 @@ class RadishFlutterShell extends StatefulWidget {
   final NotificationRepository notificationRepository;
   final AppLifecycleGateway appLifecycleGateway;
   final ForumDetailHandoffTarget? initialForumHandoffTarget;
+  final VoidCallback? onOpenServers;
 
   @override
   State<RadishFlutterShell> createState() => _RadishFlutterShellState();
@@ -395,11 +397,10 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   Future<void> _startLoginForTarget(
     ShellPostLoginTarget target,
   ) async {
-    _pendingPostLoginTarget = target;
-    await widget.followUpStore.writePendingPostLoginTarget(
-      target,
-    );
-    await widget.authController.startLogin();
+    await widget.authController.startLogin(onConfirmed: () async {
+      await widget.followUpStore.writePendingPostLoginTarget(target);
+      _pendingPostLoginTarget = target;
+    });
   }
 
   Future<void> _clearPendingPostLoginTarget() async {
@@ -1103,6 +1104,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
         includeTheme: !isExpanded,
         onOpenProfile: _openMyProfile,
         onOpenTheme: () => _openThemeSelector(sessionState),
+        onOpenServers: widget.onOpenServers,
         onAuthenticate: sessionState.isAuthenticated
             ? widget.authController.startLogout
             : _startLoginForCurrentContext,

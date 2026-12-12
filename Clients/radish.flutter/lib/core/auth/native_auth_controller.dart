@@ -66,20 +66,26 @@ class NativeAuthController extends ChangeNotifier {
     required SessionController sessionController,
     required NativeAuthGateway gateway,
     required AuthorizationCodeExchangeService exchangeService,
+    Future<bool> Function()? confirmLogin,
   })  : _environment = environment,
         _sessionController = sessionController,
         _gateway = gateway,
-        _exchangeService = exchangeService;
+        _exchangeService = exchangeService,
+        _confirmLogin = confirmLogin;
 
   final AppEnvironment _environment;
   final SessionController _sessionController;
   final NativeAuthGateway _gateway;
   final AuthorizationCodeExchangeService _exchangeService;
+  final Future<bool> Function()? _confirmLogin;
+  bool _preparingLogin = false;
 
   NativeAuthState _state = const NativeAuthState.idle();
   Future<void>? _consumeFuture;
 
   NativeAuthState get state => _state;
+
+  bool get requiresServerConfirmation => _confirmLogin != null;
 
   void dismissError() {
     if (_state.lastErrorMessage == null || _state.lastErrorMessage!.isEmpty) {
@@ -90,9 +96,34 @@ class NativeAuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> startLogin() async {
-    if (_state.isBusy) {
-      return;
+  Future<void> startLogin({Future<void> Function()? onConfirmed}) async {
+    if (_state.isBusy || _preparingLogin) return;
+    _preparingLogin = true;
+    try {
+      final confirm = _confirmLogin;
+      if (confirm != null &&
+          (!await confirm() ||
+              !_sessionController.state.isAnonymous ||
+              _state.isBusy)) {
+        return;
+      }
+      if (onConfirmed != null) {
+        try {
+          await onConfirmed();
+        } on Exception {
+          _state = const NativeAuthState.idle(
+            lastErrorMessage: '无法保存登录后的返回位置，请重试。',
+          );
+          notifyListeners();
+          return;
+        }
+      }
+      if (_state.isBusy ||
+          (confirm != null && !_sessionController.state.isAnonymous)) {
+        return;
+      }
+    } finally {
+      _preparingLogin = false;
     }
 
     _state = const NativeAuthState.openingLogin();

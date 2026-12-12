@@ -237,6 +237,9 @@ class _ShopProductDetailPageState extends State<ShopProductDetailPage> {
     final error = authController.state.lastErrorMessage?.trim();
     if (authController.state.isIdle && error?.isNotEmpty == true) {
       _purchaseController.cancelPendingSignIn(message: error!);
+    } else if (authController.requiresServerConfirmation &&
+        authController.state.isIdle) {
+      _purchaseController.cancelPendingSignIn();
     }
   }
 

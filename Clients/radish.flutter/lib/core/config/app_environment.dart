@@ -244,15 +244,9 @@ class AppEnvironment {
         );
       }
 
-      final host = uri.host.toLowerCase();
-      if (_isLocalHost(host) ||
-          InternetAddress.tryParse(host) != null ||
-          host.endsWith('.') ||
-          !_isDeployableDnsHost(host) ||
+      if (!isDistributionGatewayHost(uri.host) ||
           uri.port < 1 ||
-          uri.port > 65535 ||
-          _isReservedExampleHost(host) ||
-          _reservedDistributionHostSuffixes.any(host.endsWith)) {
+          uri.port > 65535) {
         throw ArgumentError.value(
           candidate,
           'RADISH_GATEWAY_BASE_URL',
@@ -264,6 +258,16 @@ class AppEnvironment {
     return candidate.endsWith('/')
         ? candidate.substring(0, candidate.length - 1)
         : candidate;
+  }
+
+  static bool isDistributionGatewayHost(String host) {
+    final normalized = host.toLowerCase();
+    return !_isLocalHost(normalized) &&
+        InternetAddress.tryParse(normalized) == null &&
+        !normalized.endsWith('.') &&
+        _isDeployableDnsHost(normalized) &&
+        !_isReservedExampleHost(normalized) &&
+        !_reservedDistributionHostSuffixes.any(normalized.endsWith);
   }
 
   static bool _isLocalDevelopmentGateway(String gatewayBaseUrl) {

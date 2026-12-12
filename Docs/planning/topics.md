@@ -73,7 +73,7 @@
 | [宠物路线](../features/radish-pet-roadmap.md)、[宠物说明](../guide/radish-pet-system.md) | F4-H 及原已纳入范围 | 关系、公开主页 |
 | [内容赞赏](../features/forum-content-reward.md)、[排行榜](../features/leaderboard.md) | F4-N / S，原范围与验收 | 内容互动、身份治理 |
 | [社区贡献徽章](../features/community-badges.md) | 公开主题、回答采纳与 Wiki 贡献三个首发规则完成 | 内容互动、关系与消息、知识与创作、身份治理 |
-| [农场首个经营循环](../features/farm-first-loop.md)、[牧场提案](./community-platform-next-proposals.md#farm) | 农场已完成独立领种、播种、收获与再播种。牧场待评审 | 多端 |
+| [农场首个经营循环](../features/farm-first-loop.md)、[牧场提案](./community-platform-next-proposals.md#farm) | 农场独立领种、播种、收获与再播种。牧场复评取决于社区复访场景和产物用途 | 多端 |
 
 已有资产变更、权益生效和公开展示在同一批次有一致验证；后置经济扩展不因归组成为当前待办。
 
@@ -87,7 +87,7 @@ Web 优先覆盖 PC / mobile，Flutter Native 按平台阶段交付；拥有壳�
 | --- | --- | --- |
 | [家族 UI 与页面族](../features/family-ui-convergence-design.md) | F4-R；页面族及主题任务在原专题 | 全部业务能力、平台 |
 | [Flutter Native](../features/flutter-native-product-ui-design.md) | P1–P8；任务、平台验收及缺口在原专题，下一工作由 current 排序 | 身份、关系、内容 |
-| [客户端连接](../frontend/client-server-connection-plan.md) | 已登记连接方向，细化与验收按原文，不能推导已实现 | 身份、平台与交付 |
+| [客户端连接](../frontend/client-server-connection-plan.md) | 同一安装包的实例发现、选择、认证、数据隔离与切换恢复，先在 macOS 验证 | 身份、平台与交付 |
 | [Web 完全化整合](p3-12-web-completion-webos-retirement.md) | P3-12 历史阶段包，引用业务专题，不另维护当前业务状态 | 全部业务能力 |
 
 一个平台的构建、模拟器、设备运行、签名和分发分别判断。P8-C 等未通过项不能由 Web 或其他 Native 平台的 Go 代签。

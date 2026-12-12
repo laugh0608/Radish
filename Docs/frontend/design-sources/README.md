@@ -29,6 +29,8 @@
 
 新任务按代表页分级记录可编辑的 Penpot 稿或代码原型、评审图与代码锚点。采用 Penpot 时在本目录的 `reviews/` 按产品面、代表页或交互及版本保存源稿、预览和恢复记录。R3 沿用已确认的结构和组件，在真实 PC / mobile 页面上复核。已有 `.pen` 及其预览保持归档状态。[Penpot 评审留档与恢复](../pencil-representative-page-workflow.md#56-penpot-评审留档与恢复)
 
+- [Flutter Native · macOS 服务器选择 v1](../client-server-connection-plan.md#selection)收录代码原型、三档窗口的组件预览和验证范围。
+
 ## 配套说明
 
 - [代表页设计协作流程](../pencil-representative-page-workflow.md)
