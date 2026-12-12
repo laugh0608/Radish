@@ -4,6 +4,8 @@ import '../../../core/auth/native_auth_controller.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/config/app_environment.dart';
 import '../../../core/layout/radish_window_class.dart';
+import '../../../core/network/native_instance_discovery.dart'
+    show ServerIdentity;
 import '../../../core/network/radish_api_client.dart';
 import '../../../core/theme/radish_motion.dart';
 import '../../../core/theme/radish_theme.dart';
@@ -25,6 +27,7 @@ import 'forum_quick_reply_controller.dart';
 part 'forum_detail_comment_section.dart';
 part 'forum_detail_content.dart';
 part 'forum_detail_context_rails.dart';
+part 'forum_detail_drafts.dart';
 part 'forum_detail_quick_reply_section.dart';
 part 'forum_detail_shared_widgets.dart';
 
@@ -101,27 +104,58 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
   _ForumCommentReplyTarget? _commentReplyTarget;
   ForumSubmissionState? _commentSubmissionState;
   ForumSubmissionState? _postEditSubmissionState;
-  _ForumCommentEditTarget? _commentEditTarget;
   ForumSubmissionState? _commentEditSubmissionState;
   String? _resolvedPostIdForDependentFeeds;
   String? _startedCommentNavigationSignature;
   static const int _maxPendingNavigationScrollAttempts = 12;
   bool _isSubmittingPostEdit = false;
   bool _isSubmittingCommentEdit = false;
+  _ForumDetailDrafts _drafts = _ForumDetailDrafts();
+  late _ForumDraftOwner _draftOwner;
+
+  _ForumDraftOwner get _currentOwner {
+    final session = widget.sessionController?.state.session;
+    return (
+      epoch: widget.sessionController?.sessionEpoch,
+      userId: session?.userId,
+      instance: session?.instance,
+    );
+  }
+
+  void _syncSubmitting() {
+    _drafts.isSubmitting = _isSubmittingComment ||
+        _isSubmittingAnswer ||
+        _quickReplyController.state.isSubmitting ||
+        _isSubmittingPostEdit ||
+        _isSubmittingCommentEdit;
+  }
+
+  void _setSubmissionState(VoidCallback update) {
+    setState(update);
+    _syncSubmitting();
+  }
+
+  void _openPost() {
+    _controller = ForumDetailController(repository: widget.repository);
+    _commentController =
+        ForumCommentFeedController(repository: widget.repository);
+    _quickReplyController =
+        ForumQuickReplyController(repository: widget.repository)
+          ..addListener(_syncSubmitting);
+    _controller.openPost(widget.postId);
+  }
+
+  void _disposePost() {
+    _controller.dispose();
+    _commentController.dispose();
+    _quickReplyController.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
-    _controller = ForumDetailController(
-      repository: widget.repository,
-    );
-    _commentController = ForumCommentFeedController(
-      repository: widget.repository,
-    );
-    _quickReplyController = ForumQuickReplyController(
-      repository: widget.repository,
-    );
-    _controller.openPost(widget.postId);
+    _draftOwner = _currentOwner;
+    _openPost();
     _targetCommentId = widget.commentId?.trim().isEmpty == true
         ? null
         : widget.commentId?.trim();
@@ -131,75 +165,38 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _drafts.attach(ModalRoute.of(context));
+  }
+
+  @override
   void didUpdateWidget(covariant ForumDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.repository != widget.repository) {
-      _controller.dispose();
-      _commentController.dispose();
-      _quickReplyController.dispose();
-      _controller = ForumDetailController(
-        repository: widget.repository,
-      );
-      _commentController = ForumCommentFeedController(
-        repository: widget.repository,
-      );
-      _quickReplyController = ForumQuickReplyController(
-        repository: widget.repository,
-      );
-      _controller.openPost(widget.postId);
-      _resolvedPostIdForDependentFeeds = null;
-      _startedCommentNavigationSignature = null;
-      _quickReplyLoginReturnNotice = null;
-      _answerLoginReturnNotice = null;
-      _answerSubmissionState = null;
-      _answerSubmitErrorMessage = null;
-      _answerSubmitSuccessMessage = null;
-      _isSubmittingAnswer = false;
-      _commentSubmissionState = null;
-      _postEditSubmissionState = null;
-      _postEditErrorMessage = null;
-      _postEditSuccessMessage = null;
-      _isSubmittingPostEdit = false;
-      _commentEditTarget = null;
-      _commentEditSubmissionState = null;
-      _commentEditErrorMessage = null;
-      _commentEditSuccessMessage = null;
-      _isSubmittingCommentEdit = false;
-      return;
-    }
-
-    if (oldWidget.sessionController != widget.sessionController) {
+    final serverChanged = oldWidget.repository != widget.repository ||
+        oldWidget.environment.gatewayBaseUrl !=
+            widget.environment.gatewayBaseUrl;
+    final postChanged = serverChanged || oldWidget.postId != widget.postId;
+    final sessionChanged =
+        oldWidget.sessionController != widget.sessionController;
+    if (sessionChanged) {
       oldWidget.sessionController?.removeListener(_handleSessionStateChanged);
       widget.sessionController?.addListener(_handleSessionStateChanged);
       _wasAuthenticated =
           widget.sessionController?.state.isAuthenticated ?? false;
     }
-
-    if (oldWidget.postId != widget.postId) {
-      _controller.openPost(widget.postId);
+    if (postChanged || sessionChanged) {
+      _resetWriting();
+    }
+    if (postChanged) {
+      _disposePost();
+      _openPost();
       _resolvedPostIdForDependentFeeds = null;
-      _startedCommentNavigationSignature = null;
-      _quickReplyLoginReturnNotice = null;
-      _answerLoginReturnNotice = null;
-      _answerSubmissionState = null;
-      _answerSubmitErrorMessage = null;
-      _answerSubmitSuccessMessage = null;
-      _isSubmittingAnswer = false;
-      _commentSubmissionState = null;
-      _postEditSubmissionState = null;
-      _postEditErrorMessage = null;
-      _postEditSuccessMessage = null;
-      _isSubmittingPostEdit = false;
-      _commentEditTarget = null;
-      _commentEditSubmissionState = null;
-      _commentEditErrorMessage = null;
-      _commentEditSuccessMessage = null;
-      _isSubmittingCommentEdit = false;
     }
 
     final nextCommentId = widget.commentId?.trim();
-    if (oldWidget.commentId != widget.commentId) {
+    if (postChanged || oldWidget.commentId != widget.commentId) {
       _targetCommentId = (nextCommentId == null || nextCommentId.isEmpty)
           ? null
           : nextCommentId;
@@ -212,12 +209,39 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
     }
   }
 
+  void _resetWriting() {
+    _draftOwner = _currentOwner;
+    _drafts.dispose();
+    _drafts = _ForumDetailDrafts()..attach(ModalRoute.of(context));
+    _quickReplyLoginReturnNotice = null;
+    _answerLoginReturnNotice = null;
+    _commentLoginReturnNotice = null;
+    _commentReplyTarget = null;
+    _answerSubmissionState = null;
+    _answerSubmitErrorMessage = null;
+    _answerSubmitSuccessMessage = null;
+    _isSubmittingAnswer = false;
+    _commentSubmissionState = null;
+    _commentSubmitErrorMessage = null;
+    _commentSubmitSuccessMessage = null;
+    _isSubmittingComment = false;
+    _postEditSubmissionState = null;
+    _postEditErrorMessage = null;
+    _postEditSuccessMessage = null;
+    _isSubmittingPostEdit = false;
+    _commentEditSubmissionState = null;
+    _commentEditErrorMessage = null;
+    _commentEditSuccessMessage = null;
+    _isSubmittingCommentEdit = false;
+    // 轻回应会同步通知返回守卫，其他写入标记必须已归零。
+    _quickReplyController.resetSubmission();
+  }
+
   @override
   void dispose() {
+    _drafts.dispose();
     widget.sessionController?.removeListener(_handleSessionStateChanged);
-    _controller.dispose();
-    _commentController.dispose();
-    _quickReplyController.dispose();
+    _disposePost();
     _scrollController.dispose();
     super.dispose();
   }
@@ -397,8 +421,11 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
                           isSubmittingPostEdit: _isSubmittingPostEdit,
                           postEditErrorMessage: _postEditErrorMessage,
                           postEditSuccessMessage: _postEditSuccessMessage,
+                          onStartPostEdit: () =>
+                              setState(() => _drafts.editPost(detail)),
+                          onCancelPostEdit: () =>
+                              setState(() => _drafts.editPost(null)),
                           onSubmitPostEdit: (content) => _submitPostEdit(
-                            detail: detail,
                             content: content,
                             accessToken: accessToken ?? '',
                             userId: currentUserId ?? '',
@@ -445,7 +472,7 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
                             accessToken: accessToken ?? '',
                             userId: currentUserId ?? '',
                           ),
-                          commentEditTarget: _commentEditTarget,
+                          drafts: _drafts,
                           isSubmittingCommentEdit: _isSubmittingCommentEdit,
                           commentEditErrorMessage: _commentEditErrorMessage,
                           commentEditSuccessMessage: _commentEditSuccessMessage,
@@ -582,6 +609,11 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
   }
 
   void _handleSessionStateChanged() {
+    if (_wasAuthenticated && _draftOwner != _currentOwner) {
+      _resetWriting();
+    } else {
+      _draftOwner = _currentOwner;
+    }
     final isAuthenticated =
         widget.sessionController?.state.isAuthenticated ?? false;
     if (!_wasAuthenticated && isAuthenticated && _requestedSignInFromDetail) {
@@ -671,29 +703,35 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
     await _requestSignIn(target);
   }
 
-  Future<bool> _submitQuickReply({
+  bool _ownsDrafts(_ForumDetailDrafts drafts) =>
+      mounted && drafts == _drafts && _draftOwner == _currentOwner;
+
+  Future<void> _submitQuickReply({
     required String postId,
     required String content,
     required String accessToken,
-  }) {
+  }) async {
     if (_quickReplyLoginReturnNotice != null) {
       setState(() {
         _quickReplyLoginReturnNotice = null;
       });
     }
-    return _quickReplyController.submit(
+    final drafts = _drafts;
+    final submitted = await _quickReplyController.submit(
       postId: postId,
       content: content,
       accessToken: accessToken,
     );
+    if (submitted && _ownsDrafts(drafts)) drafts.quickReply.clear();
   }
 
-  Future<bool> _submitAnswer({
+  Future<void> _submitAnswer({
     required ForumPostDetail detail,
     required String content,
     required String accessToken,
     required String userId,
   }) async {
+    final drafts = _drafts;
     final normalizedContent = content.trim();
     final normalizedAccessToken = accessToken.trim();
     final normalizedUserId = userId.trim();
@@ -701,10 +739,10 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         normalizedContent.isEmpty ||
         normalizedAccessToken.isEmpty ||
         normalizedUserId.isEmpty) {
-      return false;
+      return;
     }
 
-    setState(() {
+    _setSubmissionState(() {
       _isSubmittingAnswer = true;
       _answerSubmitErrorMessage = null;
       _answerSubmitSuccessMessage = null;
@@ -723,51 +761,54 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
       );
       _answerSubmissionState = submissionState;
 
-      final question = await widget.repository.answerQuestion(
-        postId: detail.id,
+      final mutation = await widget.repository.answerQuestion(
+        postIdentifier: detail.publicRouteId,
         content: normalizedContent,
         accessToken: normalizedAccessToken,
         clientSubmissionId: submissionState.clientSubmissionId,
       );
-      if (!mounted) {
-        return false;
+      if (!_ownsDrafts(drafts)) {
+        return;
       }
 
-      _controller.applyQuestionDetail(question);
-      setState(() {
+      if (!_controller.applyAnswerMutation(mutation,
+          userId: normalizedUserId)) {
+        _setAnswerSubmitFailure(drafts, '回答回执与当前帖子或账户不匹配，请刷新详情核对。');
+        return;
+      }
+      _setSubmissionState(() {
+        drafts.answer.clear();
         _isSubmittingAnswer = false;
         _answerSubmissionState = null;
         _answerSubmitErrorMessage = null;
         _answerSubmitSuccessMessage = '回答已发布，已显示在回答区。';
       });
-      return true;
     } on RadishApiClientException catch (error) {
-      _setAnswerSubmitFailure(error.message);
+      _setAnswerSubmitFailure(drafts, error.message);
     } on FormatException catch (error) {
-      _setAnswerSubmitFailure('回答返回格式异常：${error.message}');
+      _setAnswerSubmitFailure(drafts, '回答返回格式异常：${error.message}');
     }
-
-    return false;
   }
 
-  void _setAnswerSubmitFailure(String message) {
-    if (!mounted) {
+  void _setAnswerSubmitFailure(_ForumDetailDrafts drafts, String message) {
+    if (!_ownsDrafts(drafts)) {
       return;
     }
 
-    setState(() {
+    _setSubmissionState(() {
       _isSubmittingAnswer = false;
       _answerSubmitErrorMessage = message;
       _answerSubmitSuccessMessage = null;
     });
   }
 
-  Future<bool> _submitComment({
+  Future<void> _submitComment({
     required ForumPostDetail detail,
     required String content,
     required String accessToken,
     required String userId,
   }) async {
+    final drafts = _drafts;
     final normalizedContent = content.trim();
     final normalizedAccessToken = accessToken.trim();
     final normalizedUserId = userId.trim();
@@ -775,11 +816,11 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         normalizedContent.isEmpty ||
         normalizedAccessToken.isEmpty ||
         normalizedUserId.isEmpty) {
-      return false;
+      return;
     }
 
     final replyTarget = _commentReplyTarget;
-    setState(() {
+    _setSubmissionState(() {
       _isSubmittingComment = true;
       _commentSubmitErrorMessage = null;
       _commentSubmitSuccessMessage = null;
@@ -812,8 +853,8 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         replyToCommentSnapshot: replyTarget?.contentSnapshot,
         replyToUserName: replyTarget?.authorName,
       );
-      if (!mounted) {
-        return false;
+      if (!_ownsDrafts(drafts)) {
+        return;
       }
 
       final createdComment = ForumCommentSummary(
@@ -840,7 +881,8 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         );
       }
 
-      setState(() {
+      _setSubmissionState(() {
+        drafts.comment.clear();
         _isSubmittingComment = false;
         _commentReplyTarget = null;
         _commentSubmissionState = null;
@@ -848,37 +890,36 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         _commentSubmitSuccessMessage =
             replyTarget == null ? '评论已发布，已显示在评论区顶部。' : '回复已发布，已更新当前评论区。';
       });
-      return true;
     } on RadishApiClientException catch (error) {
-      _setCommentSubmitFailure(error.message);
+      _setCommentSubmitFailure(drafts, error.message);
     } on FormatException catch (error) {
-      _setCommentSubmitFailure('评论返回格式异常：${error.message}');
+      _setCommentSubmitFailure(drafts, '评论返回格式异常：${error.message}');
     }
-
-    return false;
   }
 
-  void _setCommentSubmitFailure(String message) {
-    if (!mounted) {
+  void _setCommentSubmitFailure(_ForumDetailDrafts drafts, String message) {
+    if (!_ownsDrafts(drafts)) {
       return;
     }
 
-    setState(() {
+    _setSubmissionState(() {
       _isSubmittingComment = false;
       _commentSubmitErrorMessage = message;
       _commentSubmitSuccessMessage = null;
     });
   }
 
-  Future<bool> _submitPostEdit({
-    required ForumPostDetail detail,
+  Future<void> _submitPostEdit({
     required String content,
     required String accessToken,
     required String userId,
   }) async {
+    final drafts = _drafts;
     final normalizedContent = content.trim();
     final normalizedAccessToken = accessToken.trim();
     final normalizedUserId = userId.trim();
+    final detail = drafts.editingPost;
+    if (detail == null) return;
     final normalizedCategoryId = detail.categoryId.trim();
     final normalizedTags = detail.tagNames
         .map((tag) => tag.trim())
@@ -888,20 +929,20 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         normalizedContent.isEmpty ||
         normalizedAccessToken.isEmpty ||
         normalizedUserId.isEmpty) {
-      return false;
+      return;
     }
 
     if (normalizedUserId != detail.authorId.trim()) {
-      _setPostEditFailure('只有作者本人可以在移动端编辑当前帖子。');
-      return false;
+      _setPostEditFailure(drafts, '只有作者本人可以在移动端编辑当前帖子。');
+      return;
     }
 
     if (normalizedCategoryId.isEmpty || normalizedTags.isEmpty) {
-      _setPostEditFailure('当前帖子缺少分类或标签，暂不支持在移动端编辑。');
-      return false;
+      _setPostEditFailure(drafts, '当前帖子缺少分类或标签，暂不支持在移动端编辑。');
+      return;
     }
 
-    setState(() {
+    _setSubmissionState(() {
       _isSubmittingPostEdit = true;
       _postEditErrorMessage = null;
       _postEditSuccessMessage = null;
@@ -932,8 +973,8 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         accessToken: normalizedAccessToken,
         clientSubmissionId: submissionState.clientSubmissionId,
       );
-      if (!mounted) {
-        return false;
+      if (!_ownsDrafts(drafts)) {
+        return;
       }
 
       _controller.applyPostEdit(
@@ -942,40 +983,39 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         content: normalizedContent,
         contentRevision: editResult.contentRevision,
       );
-      setState(() {
+      _setSubmissionState(() {
+        drafts.editPost(null);
         _isSubmittingPostEdit = false;
         _postEditSubmissionState = null;
         _postEditErrorMessage = null;
         _postEditSuccessMessage = '帖子正文已保存。';
       });
-      return true;
     } on RadishApiClientException catch (error) {
-      _setPostEditFailure(error.message);
+      _setPostEditFailure(drafts, error.message);
     } on FormatException catch (error) {
-      _setPostEditFailure('帖子编辑返回格式异常：${error.message}');
+      _setPostEditFailure(drafts, '帖子编辑返回格式异常：${error.message}');
     }
-
-    return false;
   }
 
-  void _setPostEditFailure(String message) {
-    if (!mounted) {
+  void _setPostEditFailure(_ForumDetailDrafts drafts, String message) {
+    if (!_ownsDrafts(drafts)) {
       return;
     }
 
-    setState(() {
+    _setSubmissionState(() {
       _isSubmittingPostEdit = false;
       _postEditErrorMessage = message;
       _postEditSuccessMessage = null;
     });
   }
 
-  Future<bool> _submitCommentEdit({
+  Future<void> _submitCommentEdit({
     required String content,
     required String accessToken,
     required String userId,
   }) async {
-    final target = _commentEditTarget;
+    final drafts = _drafts;
+    final target = drafts.editingComment;
     final normalizedContent = content.trim();
     final normalizedAccessToken = accessToken.trim();
     final normalizedUserId = userId.trim();
@@ -984,16 +1024,15 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         normalizedContent.isEmpty ||
         normalizedAccessToken.isEmpty ||
         normalizedUserId.isEmpty) {
-      return false;
+      return;
     }
 
     if (normalizedUserId != target.authorId.trim()) {
-      _setCommentEditFailure('只有作者本人可以在移动端编辑当前评论。');
-      return false;
+      _setCommentEditFailure(drafts, '只有作者本人可以在移动端编辑当前评论。');
+      return;
     }
 
-    setState(() {
-      _commentEditTarget = target.copyWith(initialContent: normalizedContent);
+    _setSubmissionState(() {
       _isSubmittingCommentEdit = true;
       _commentEditErrorMessage = null;
       _commentEditSuccessMessage = null;
@@ -1018,8 +1057,8 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         accessToken: normalizedAccessToken,
         clientSubmissionId: submissionState.clientSubmissionId,
       );
-      if (!mounted) {
-        return false;
+      if (!_ownsDrafts(drafts)) {
+        return;
       }
 
       _commentController.updateLoadedRootComment(
@@ -1027,29 +1066,26 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
         content: normalizedContent,
         contentRevision: editResult.contentRevision,
       );
-      setState(() {
+      _setSubmissionState(() {
         _isSubmittingCommentEdit = false;
-        _commentEditTarget = null;
+        drafts.editComment(null);
         _commentEditSubmissionState = null;
         _commentEditErrorMessage = null;
         _commentEditSuccessMessage = '评论已保存。';
       });
-      return true;
     } on RadishApiClientException catch (error) {
-      _setCommentEditFailure(error.message);
+      _setCommentEditFailure(drafts, error.message);
     } on FormatException catch (error) {
-      _setCommentEditFailure('评论编辑返回格式异常：${error.message}');
+      _setCommentEditFailure(drafts, '评论编辑返回格式异常：${error.message}');
     }
-
-    return false;
   }
 
-  void _setCommentEditFailure(String message) {
-    if (!mounted) {
+  void _setCommentEditFailure(_ForumDetailDrafts drafts, String message) {
+    if (!_ownsDrafts(drafts)) {
       return;
     }
 
-    setState(() {
+    _setSubmissionState(() {
       _isSubmittingCommentEdit = false;
       _commentEditErrorMessage = message;
       _commentEditSuccessMessage = null;
@@ -1063,7 +1099,7 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
       _commentSubmitSuccessMessage = null;
       _commentLoginReturnNotice = null;
       _commentSubmissionState = null;
-      _commentEditTarget = null;
+      _drafts.editComment(null);
       _commentEditSubmissionState = null;
       _commentEditErrorMessage = null;
     });
@@ -1080,7 +1116,7 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
 
   void _startCommentEdit(_ForumCommentEditTarget target) {
     setState(() {
-      _commentEditTarget = target;
+      _drafts.editComment(target);
       _commentEditSubmissionState = null;
       _commentEditErrorMessage = null;
       _commentEditSuccessMessage = null;
@@ -1093,7 +1129,7 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
 
   void _cancelCommentEdit() {
     setState(() {
-      _commentEditTarget = null;
+      _drafts.editComment(null);
       _commentEditSubmissionState = null;
       _commentEditErrorMessage = null;
       _commentEditSuccessMessage = null;

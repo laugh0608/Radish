@@ -89,6 +89,27 @@ class ForumQuickReplyController extends ChangeNotifier {
 
   ForumQuickReplyState get state => _state;
 
+  @override
+  void dispose() {
+    _requestVersion++;
+    super.dispose();
+  }
+
+  void resetSubmission() {
+    if (!_state.isSubmitting &&
+        _state.submitErrorMessage == null &&
+        _state.submitSuccessMessage == null) {
+      return;
+    }
+    if (_state.isSubmitting) _requestVersion++;
+    _state = _state.copyWith(
+      isSubmitting: false,
+      clearSubmitError: true,
+      clearSubmitSuccess: true,
+    );
+    notifyListeners();
+  }
+
   Future<void> openPost(String postId) async {
     final normalizedPostId = postId.trim();
     if (normalizedPostId.isEmpty) {

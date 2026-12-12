@@ -208,6 +208,41 @@ class ForumAnswerSummary {
   final String? createTime;
 }
 
+/// 创建回答只返回本次写入和总数，不包含完整回答列表或问题的采纳状态。
+class ForumAnswerMutation {
+  const ForumAnswerMutation({
+    required this.postPublicId,
+    required this.answer,
+    required this.answerCount,
+  });
+
+  factory ForumAnswerMutation.fromJson(Object? json) {
+    final map = _readJsonMap(json);
+    final publicId = map['voPostPublicId'];
+    final count = map['voAnswerCount'];
+    final rawAnswer = _readJsonMap(map['voAnswer']);
+    final content = rawAnswer['voContent'];
+    final answerId = rawAnswer['voAnswerId'];
+    if (publicId is! String ||
+        (answerId is! String && answerId is! int) ||
+        count is! int ||
+        count < 1 ||
+        content is! String ||
+        content.trim().isEmpty) {
+      throw const FormatException('回答回执缺少有效的帖子标识、回答内容或总数');
+    }
+    return ForumAnswerMutation(
+      postPublicId: publicId.trim(),
+      answer: ForumAnswerSummary.fromJson(rawAnswer),
+      answerCount: count,
+    );
+  }
+
+  final String postPublicId;
+  final ForumAnswerSummary answer;
+  final int answerCount;
+}
+
 class ForumQuestionDetail {
   const ForumQuestionDetail({
     required this.postId,

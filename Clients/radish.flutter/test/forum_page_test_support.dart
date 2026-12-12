@@ -177,26 +177,23 @@ class _SuccessForumRepository implements ForumRepository {
   }
 
   @override
-  Future<ForumQuestionDetail> answerQuestion({
-    required String postId,
+  Future<ForumAnswerMutation> answerQuestion({
+    required String postIdentifier,
     required String content,
     required String accessToken,
     required String clientSubmissionId,
   }) async {
-    return ForumQuestionDetail(
-      postId: postId,
-      isSolved: false,
+    return ForumAnswerMutation(
+      postPublicId: postIdentifier,
       answerCount: 1,
-      answers: [
-        ForumAnswerSummary(
-          id: 'answer-created',
-          postId: postId,
-          authorId: 'current-user',
-          authorName: 'current',
-          content: content,
-          createTime: '2026-04-18T12:16:00Z',
-        ),
-      ],
+      answer: ForumAnswerSummary(
+        id: 'answer-created',
+        postId: postIdentifier,
+        authorId: 'current-user',
+        authorName: 'current',
+        content: content,
+        createTime: '2026-04-18T12:16:00Z',
+      ),
     );
   }
 
@@ -381,8 +378,8 @@ class _FailingForumRepository implements ForumRepository {
   }
 
   @override
-  Future<ForumQuestionDetail> answerQuestion({
-    required String postId,
+  Future<ForumAnswerMutation> answerQuestion({
+    required String postIdentifier,
     required String content,
     required String accessToken,
     required String clientSubmissionId,
@@ -493,20 +490,18 @@ class _RecordingForumApiClient implements RadishApiClient {
 
     if (uri.path == '/api/v1/Question/Answer') {
       return decode({
-        'voPostId': 'post-42',
-        'voIsSolved': false,
-        'voAnswerCount': 1,
-        'voAnswers': const [
-          {
-            'voAnswerId': 'answer-1',
-            'voPostId': 'post-42',
-            'voAuthorId': 'user-1',
-            'voAuthorName': 'radish',
-            'voContent': '回答内容',
-            'voIsAccepted': false,
-            'voCreateTime': '2026-04-20T08:14:00Z',
-          },
-        ],
+        'voPostPublicId': 'pst_question_42',
+        'voAnswerCount': 12,
+        'voAnswer': const {
+          'voAnswerId': '9223372036854775804',
+          'voPublicId': 'ans_new',
+          'voPostId': '9223372036854775805',
+          'voAuthorId': '9223372036854775806',
+          'voAuthorName': 'radish',
+          'voContent': '回答内容',
+          'voIsAccepted': false,
+          'voCreateTime': '2026-04-20T08:14:00Z',
+        },
       });
     }
 

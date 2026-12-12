@@ -1,6 +1,123 @@
 part of 'forum_detail_page_test.dart';
 
 void runForumDetailQuickAnswerCases() {
+  test('answer replay and late refresh preserve the accepted answer and total',
+      () async {
+    final controller = ForumDetailController(
+      repository: _QuestionAnswerForumRepository(),
+    );
+    addTearDown(controller.dispose);
+    await controller.openPost('post-42');
+    const mutation = ForumAnswerMutation(
+      postPublicId: 'pst_question_42',
+      answerCount: 17,
+      answer: ForumAnswerSummary(
+        id: 'answer-created',
+        postId: 'post-42',
+        authorId: 'user-current',
+        authorName: 'current',
+        content: '新回答',
+      ),
+    );
+
+    final refresh = controller.refresh();
+    expect(controller.state.isLoading, isTrue);
+    expect(controller.applyAnswerMutation(mutation, userId: 'user-current'),
+        isTrue);
+    await refresh;
+    expect(controller.state.detail!.answerCount, 17);
+    expect(controller.applyAnswerMutation(mutation, userId: 'user-current'),
+        isTrue);
+    final question = controller.state.detail!.question!;
+    expect(question.isSolved, isTrue);
+    expect(question.acceptedAnswerId, 'answer-1');
+    expect(question.answerCount, 17);
+    expect(question.answers.map((answer) => answer.id),
+        ['answer-1', 'answer-2', 'answer-created']);
+    expect(question.answers.first.isAccepted, isTrue);
+  });
+
+  test('a replay cannot replace a newer accepted answer or change its author',
+      () async {
+    final controller = ForumDetailController(
+      repository: _QuestionAnswerForumRepository(),
+    );
+    addTearDown(controller.dispose);
+    await controller.openPost('post-42');
+    final accepted = controller.state.detail!.question!.answers.first;
+    ForumAnswerMutation replay(String authorId) => ForumAnswerMutation(
+          postPublicId: 'pst_question_42',
+          answerCount: 2,
+          answer: ForumAnswerSummary(
+            id: accepted.id,
+            postId: accepted.postId,
+            authorId: authorId,
+            authorName: 'original',
+            content: '采纳前的旧内容',
+          ),
+        );
+
+    expect(controller.applyAnswerMutation(replay('user-1'), userId: 'user-1'),
+        isTrue);
+    expect(controller.applyAnswerMutation(replay('user-2'), userId: 'user-2'),
+        isFalse);
+    final question = controller.state.detail!.question!;
+    expect(question.answers, hasLength(2));
+    expect(question.answers.first.content, accepted.content);
+    expect(question.answers.first.authorId, accepted.authorId);
+    expect(question.answers.first.isAccepted, isTrue);
+    expect(question.acceptedAnswerId, accepted.id);
+  });
+
+  testWidgets('question without a public ID uses its internal identifier',
+      (tester) async {
+    final repository = _QuestionWithoutPublicId();
+    await _openDetailRoute(tester, repository: repository);
+    await tester.enterText(_answerTextField(), '补充回答');
+    await tester.pump();
+    await _tapDetailControl(tester, find.text('发布回答'));
+    expect(repository.answerRequests.single.postIdentifier, 'post-42');
+    expect(find.text('3 个回答'), findsWidgets);
+    expect(find.text('待解决'), findsOneWidget);
+    expect(find.text('补充回答'), findsOneWidget);
+    expect(_inputText(tester, _answerTextField()), isEmpty);
+    await _requestDetailBack(tester);
+    expect(find.text('帖子列表'), findsOneWidget);
+  });
+
+  for (final (label, publicId, postId, authorId) in [
+    (
+      'another instance with the same internal ID',
+      'pst_other',
+      'post-42',
+      'user-current'
+    ),
+    ('different inner post', 'pst_question_42', 'post-43', 'user-current'),
+    ('missing public ID', '', 'post-42', 'user-current'),
+    ('different author', 'pst_question_42', 'post-42', 'user-other'),
+  ]) {
+    testWidgets('unverified answer keeps draft without retry for $label',
+        (tester) async {
+      final repository = _RecordingAnswerForumRepository(
+        responsePublicId: publicId,
+        responsePostId: postId,
+        responseAuthorId: authorId,
+      );
+      await _openDetailRoute(tester, repository: repository);
+      await tester.enterText(_answerTextField(), '等待核对的回答');
+      await tester.pump();
+      await _tapDetailControl(tester, find.text('发布回答'));
+      expect(find.text('回答回执与当前帖子或账户不匹配，请刷新详情核对。'), findsOneWidget);
+      expect(find.text('2 个回答'), findsWidgets);
+      expect(find.text('已采纳'), findsOneWidget);
+      expect(find.text('回答已发布，已显示在回答区。'), findsNothing);
+      await _requestDetailBack(tester);
+      await _tapDetailControl(tester, find.text('继续编辑'));
+      expect(_inputText(tester, _answerTextField()), '等待核对的回答');
+      expect(repository.answerRequests, hasLength(1));
+    });
+  }
+
   testWidgets('submits quick reply when session is authenticated',
       (tester) async {
     tester.view.physicalSize = const Size(1200, 2200);
@@ -328,10 +445,14 @@ void runForumDetailQuickAnswerCases() {
     await tester.pumpAndSettle();
 
     expect(find.text('Flutter 新回答内容'), findsOneWidget);
+    expect(find.text('Accepted answer content'), findsOneWidget);
+    expect(find.text('Second answer content'), findsOneWidget);
+    expect(find.text('已采纳'), findsOneWidget);
+    expect(_inputText(tester, _answerTextField()), isEmpty);
     expect(find.text('回答已发布，已显示在回答区。'), findsOneWidget);
     expect(find.text('3 个回答'), findsWidgets);
     expect(repository.answerRequests, hasLength(1));
-    expect(repository.answerRequests.single.postId, 'post-42');
+    expect(repository.answerRequests.single.postIdentifier, 'pst_question_42');
     expect(repository.answerRequests.single.content, 'Flutter 新回答内容');
     expect(repository.answerRequests.single.accessToken, 'access-token');
     expect(
