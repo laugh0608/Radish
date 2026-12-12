@@ -6,6 +6,72 @@ import 'package:radish_flutter/core/theme/radish_theme_controller.dart';
 import 'package:radish_flutter/core/theme/radish_theme_preference_store.dart';
 
 void main() {
+  const first = (
+    origin: 'https://community.radishx.com',
+    instanceId: 'bf61488b-c1d6-4397-a7ec-c62990b69b17',
+    issuer: 'https://community.radishx.com/',
+  );
+  const replaced = (
+    origin: 'https://community.radishx.com',
+    instanceId: '2916ac45-4d16-4106-a2a0-993676725b4f',
+    issuer: 'https://community.radishx.com/',
+  );
+  const active = RadishThemeEntitlement(
+    benefitId: 53,
+    themeId: RadishThemeId.sakura,
+    isActive: true,
+    canActivate: false,
+    canDeactivate: true,
+  );
+
+  test(
+      'same user on another instance loses preview and entitlements before reload',
+      () async {
+    final gateway = _ThemeGateway(entitlements: const [active]);
+    final controller = RadishThemeController(
+      preferenceStore: InMemoryRadishThemePreferenceStore(
+          initialTheme: RadishThemeId.defaultTheme),
+      entitlementGateway: gateway,
+    );
+    await controller.restore();
+    await controller.syncSession(
+        userId: '42', accessToken: 'a', instance: first);
+    expect(controller.state.currentTheme, RadishThemeId.sakura);
+    controller.previewTheme(RadishThemeId.darkNight);
+    gateway.error = StateError('unavailable');
+    final reload = controller.syncSession(
+        userId: '42', accessToken: 'b', instance: replaced);
+    expect(controller.state.entitlements, isEmpty);
+    expect(controller.state.previewTheme, isNull);
+    expect(controller.state.currentTheme, RadishThemeId.defaultTheme);
+    await reload;
+    expect(controller.state.errorMessage, isNotNull);
+    expect(controller.state.entitlements, isEmpty);
+    expect(controller.instance, replaced);
+  });
+
+  test(
+      'late built-in preference write cannot deactivate another instance entitlement',
+      () async {
+    final preferences = _BlockedPreferences();
+    final gateway = _ThemeGateway(entitlements: const [active]);
+    final controller = RadishThemeController(
+        preferenceStore: preferences, entitlementGateway: gateway);
+    await controller.restore();
+    await controller.syncSession(
+        userId: '42', accessToken: 'a', instance: first);
+    final pending = controller.selectTheme(
+        themeId: RadishThemeId.defaultTheme, accessToken: 'a');
+    await controller.syncSession(
+        userId: '42', accessToken: 'b', instance: replaced);
+    preferences.release.complete();
+    await pending;
+    expect(gateway.deactivatedBenefitIds, isEmpty);
+    expect(controller.state.currentTheme, RadishThemeId.sakura);
+    await controller.syncSession(userId: null, accessToken: null);
+    expect(controller.state.currentTheme, RadishThemeId.defaultTheme);
+  });
+
   test('restores only a built-in preference', () async {
     final controller = RadishThemeController(
       preferenceStore: InMemoryRadishThemePreferenceStore(
@@ -232,6 +298,16 @@ void main() {
     expect(controller.state.entitlements, isEmpty);
     expect(controller.state.userId, isNull);
   });
+}
+
+class _BlockedPreferences extends InMemoryRadishThemePreferenceStore {
+  final release = Completer<void>();
+
+  @override
+  Future<void> writeBuiltInTheme(RadishThemeId themeId) async {
+    await release.future;
+    await super.writeBuiltInTheme(themeId);
+  }
 }
 
 class _ThemeGateway implements RadishThemeEntitlementGateway {

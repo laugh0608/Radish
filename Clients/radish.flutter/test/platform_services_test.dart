@@ -46,8 +46,9 @@ void main() {
 
     expect(services.sessionStore, isA<SecureSessionStore>());
     expect(services.authGateway, isA<PlatformNativeAuthGateway>());
-    expect(services.followUpStore, isA<PersistentForumFollowUpStore>());
-    expect(services.docsFollowUpStore, isA<PersistentDocsFollowUpStore>());
+    expect(services.instanceFollowUps, isNotNull);
+    expect(services.followUpStore, isA<InMemoryForumFollowUpStore>());
+    expect(services.docsFollowUpStore, isA<InMemoryDocsFollowUpStore>());
     expect(services.appLifecycleGateway, isA<EmptyAppLifecycleGateway>());
   });
 

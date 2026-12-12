@@ -2,15 +2,15 @@
 
 `radish.flutter` 是 Radish Flutter Native 原生安装包产品线的仓库落点，现有实现起源于 `Phase 2-3 Flutter 客户端 MVP`。
 
-当前已建立 Android、iOS 与 macOS 平台工程；Android 新版 UI 已按项目所有者裁决以双 AVD 形成 `Android UI AVD RC Go`，真机验收转为分发前后置门禁。iOS P7-B 平台基座已关闭，[P7-C Simulator runtime acceptance](../../Docs/records/f4-flutter-native-p7c-ios-simulator-runtime-acceptance-closure-2026-08-31.md)也已使用同一 ad-hoc 候选在 iPhone compact 与 iPad medium / expanded 给出 `Simulator Go`。[P7-D readiness](../../Docs/records/f4-flutter-native-p7d-ios-device-signing-distribution-readiness-2026-09-01.md)后，[项目所有者已将近期目标限制为 Internal TestFlight](../../Docs/records/f4-flutter-native-p7d-internal-testflight-owner-scope-2026-09-01.md)；[P7-D1 implementation](../../Docs/records/f4-flutter-native-p7d1-internal-testflight-minimal-readiness-implementation-2026-09-01.md)已关闭仓库门禁，但项目所有者当前没有 Apple Developer Program 付费会员或可测试真机，[P7-D2 / D3 已暂缓](../../Docs/records/f4-flutter-native-p7d2-d3-external-prerequisite-deferral-2026-09-01.md)。[P8-A desktop readiness](../../Docs/records/f4-flutter-native-p8a-desktop-platform-readiness-2026-09-05.md)确认 desktop 共同阻断后，[P8-B macOS readiness](../../Docs/records/f4-flutter-native-p8b-macos-platform-foundation-readiness-2026-09-05.md)冻结了两批边界，[P8-B1 platform foundation](../../Docs/records/f4-flutter-native-p8b1-macos-platform-foundation-implementation-2026-09-05.md)现已生成 macOS runner 并落地真实 runtime owner、OIDC、storage、sandbox、品牌身份与单窗口无服务构建；当前等待 P8-B2 本地运行启动授权。长期产品目标覆盖 Android、iOS、Windows、macOS 与 Linux，采用 mobile-first、desktop stage-gated 的同一自适应 Dart UI；Flutter Web 不进入路线。Tauri 已正式弃用，WebOS `/desktop` 只属于正式 Web 的历史兼容入口。
+当前已建立 Android、iOS 与 macOS 平台工程；Android 新版 UI 已按项目所有者裁决以双 AVD 形成 `Android UI AVD RC Go`，真机验收转为分发前后置门禁。iOS P7-B 平台基座已关闭，[P7-C Simulator runtime acceptance](../../Docs/records/f4-flutter-native-p7c-ios-simulator-runtime-acceptance-closure-2026-08-31.md)也已使用同一 ad-hoc 候选在 iPhone compact 与 iPad medium / expanded 给出 `Simulator Go`。[P7-D readiness](../../Docs/records/f4-flutter-native-p7d-ios-device-signing-distribution-readiness-2026-09-01.md)后，[项目所有者已将近期目标限制为 Internal TestFlight](../../Docs/records/f4-flutter-native-p7d-internal-testflight-owner-scope-2026-09-01.md)；[P7-D1 implementation](../../Docs/records/f4-flutter-native-p7d1-internal-testflight-minimal-readiness-implementation-2026-09-01.md)已关闭仓库门禁，但项目所有者当前没有 Apple Developer Program 付费会员或可测试真机，[P7-D2 / D3 已暂缓](../../Docs/records/f4-flutter-native-p7d2-d3-external-prerequisite-deferral-2026-09-01.md)。[P8-A desktop readiness](../../Docs/records/f4-flutter-native-p8a-desktop-platform-readiness-2026-09-05.md)确认 desktop 共同阻断后，[P8-B macOS readiness](../../Docs/records/f4-flutter-native-p8b-macos-platform-foundation-readiness-2026-09-05.md)冻结了两批边界，[P8-B1 platform foundation](../../Docs/records/f4-flutter-native-p8b1-macos-platform-foundation-implementation-2026-09-05.md)现已生成 macOS runner 并落地真实 runtime owner、OIDC、storage、sandbox、品牌身份与单窗口无服务构建；[P8-B2](../../Docs/records/f4-flutter-native-p8b2-macos-local-runtime-acceptance-closure-2026-09-05.md)已完成单实例本地验收。[双实例验收](../../Docs/frontend/client-server-connection-plan.md#dual-instance)已用同一份 Release 跑通两套隔离本地实例。长期产品目标覆盖 Android、iOS、Windows、macOS 与 Linux，采用 mobile-first、desktop stage-gated 的同一自适应 Dart UI；Flutter Web 不进入路线。Tauri 已正式弃用，WebOS `/desktop` 只属于正式 Web 的历史兼容入口。
 
 现有业务链路继续作为产品化基线。[P1 全页面事实审计](../../Docs/records/f4-flutter-native-p1-full-page-fact-audit-2026-08-19.md)、[P2 主题 / 自适应技术基座](../../Docs/records/f4-flutter-native-p2-theme-adaptive-foundation-2026-08-19.md)、[P3 独立代表稿](../../Docs/records/f4-flutter-native-p3-representative-design-2026-08-19.md)、P4-A、[P4-B1–B5 成组静态门禁](../../Docs/records/f4-flutter-native-p4b5-grouped-static-gate-2026-08-23.md)、P5-A、P5-B1–D3 与 [P5-E 成组静态门禁](../../Docs/records/f4-flutter-native-p5e-grouped-static-gate-implementation-2026-08-27.md)已完成主题、页面族、状态 owner 与三档 surface；P6-A / B 完成 Android 候选装配与双 AVD 运行态。[P6 Android AVD 门禁裁决](../../Docs/records/f4-flutter-native-p6-android-avd-gate-owner-closure-2026-08-30.md)允许以 `Android UI AVD RC Go` 进入下一阶段，[P7-A iOS readiness](../../Docs/records/f4-flutter-native-p7a-ios-platform-readiness-2026-08-30.md)确认工具链完整；[P7-B platform foundation](../../Docs/records/f4-flutter-native-p7b-ios-platform-foundation-implementation-2026-08-30.md)随后完成平台工程、安全认证存储、非敏感跨平台偏好、Android 幂等迁移与 iOS OIDC callback，并通过 Android / iOS 原生构建门禁。
 
 ## 当前范围
 
-- 当前为 Android、iOS 与 macOS 已建立平台基座的原生客户端；macOS 仍待本地运行验收，Windows / Linux 在共享 UI 和平台门禁通过后分别产品化
+- 当前为 Android、iOS 与 macOS 已建立平台基座的原生客户端；macOS 应用最低版本为 13.0，本机双实例主流程已通过，Windows / Linux 在共享 UI 和平台门禁通过后分别产品化
 - `discover / forum / docs / profile` 四个高价值入口的首批真实只读页面
-- 最小登录、退出、会话恢复与 Android / iOS / macOS 系统浏览器 OIDC 回调；session token 与 OIDC authorization attempt 通过 Android Keystore / Apple Keychain 支撑的安全存储持久化，Forum / Docs recent、recent profile 与 pending post-login target 使用非敏感跨平台偏好；Android 首次升级按“新 owner 缺失 -> 读取旧值 -> 写入并回读确认 -> 清除旧值”幂等迁移。请求前统一处理临近过期 token，同一 token 并发 refresh 合并，首次 `401` 只强制 refresh 后重试一次，只有 `invalid_grant` 清除会话
+- 最小登录、退出、会话恢复与 Android / iOS / macOS 系统浏览器 OIDC 回调；session token 与 OIDC authorization attempt 通过 Android Keystore / Apple Keychain 支撑的安全存储持久化，macOS 游客最近访问仅存内存，已登录按实例和账户分区，登录回跳随本次授权尝试保存；Android 首次升级按“新 owner 缺失 -> 读取旧值 -> 写入并回读确认 -> 清除旧值”幂等迁移。请求前统一处理临近过期 token，同一 token 并发 refresh 合并，首次 `401` 只强制 refresh 后重试一次，只有 `invalid_grant` 清除会话
 - Native OIDC authorization attempt 自打开系统浏览器起有效 `15` 分钟，以覆盖系统浏览器交互、开发证书确认与 Activity / Flutter owner 重建；state、PKCE、redirect 绑定、超时与重放校验继续 fail closed，并保持一次性消费
 - forum feed、forum detail、问答回答、评论分页、子评论分页、评论发布 / 回复、作者编辑帖子正文 / 根评论、作者跳转与 detail 原地登录续接；回答失败重试复用 `forum-answer:` 提交意图 key，评论 / 回复失败重试复用 `forum-comment:` 提交意图 key，帖子 / 评论编辑失败重试复用 `forum-post-edit:` / `forum-comment-edit:` 提交意图 key
 - forum detail 轻回应发布后局部体验：输入与服务端统一为最多 `10` 字，发布成功后即时前插到轻回应墙并给出局部成功反馈，发布失败只在轻回应区提示；从轻回应区发起登录后会回到当前轻回应区继续发布
@@ -42,7 +42,7 @@
 
 ## 当前不含
 
-- iOS 真机、Apple Team、正式签名、provisioning、archive、更新与分发门禁；macOS 本地运行、签名 / 公证 / 安装器 / 分发；Windows / Linux 平台工程
+- iOS 真机、Apple Team、正式签名、provisioning、archive、更新与分发门禁；macOS 官方端点交付、正式签名 / 公证 / 安装器 / 分发；Windows / Linux 平台工程
 - 聊天、完整通知中心、完整商城工作台、完整资产中心、完整创作器、购物车、退款、除主题选择外的权益使用、道具使用、回答采纳、编辑治理
 - “移动版 WebOS”
 
@@ -99,8 +99,8 @@ Clients/radish.flutter/
 10. `P7-D1 Internal TestFlight minimal readiness` 已实施关闭：生产 `https://radishx.com` 经批准临时作为唯一 Gateway，版本控制 define、distribution fail-closed、repository preflight、privacy inventory 与 iOS Release `--no-codesign` 通过
 11. 项目所有者当前没有 Apple Developer Program 付费会员或可测试真机，P7-D2 development-signed 真机与 P7-D3 TestFlight Internal Only 暂缓；项目所有者随后确认转入 P8 desktop readiness，账号删除、完整 Flutter UGC、StoreKit 与商店 metadata 继续后置 D4
 12. `P8-A desktop platform readiness` 已关闭：macOS 本机工具链完整，Windows11 ARM64 日常 VM 尚缺 Flutter / Dart、CMake / Ninja / clang-cl 与 Visual Studio C++ Desktop workload，CleanBase 未启动；Debian VM 待实时工具链审计。当前 desktop 仍为 `unsupported` 内存壳
-13. `P8-B macOS local platform foundation readiness` 已关闭：冻结 `com.radish.client`、macOS `10.15+` 工程下限、品牌 AppIcon、单窗口、MethodChannel OIDC、Keychain / preferences、App Sandbox entitlement 与 B1 无服务构建 / B2 本地运行边界
-14. `P8-B1 macOS platform foundation` 已关闭：`macos/`、显式平台选择、真实持久化 / auth owner、原生 OIDC callback、品牌身份、窗口和 Debug / Release 构建已落地；当前等待 P8-B2 本地运行启动授权
+13. `P8-B macOS local platform foundation readiness` 已关闭：冻结 `com.radish.client`、当时的 macOS 工程下限、品牌 AppIcon、单窗口、MethodChannel OIDC、Keychain / preferences、App Sandbox entitlement 与 B1 无服务构建 / B2 本地运行边界
+14. `P8-B1 macOS platform foundation` 已关闭：`macos/`、显式平台选择、真实持久化 / auth owner、原生 OIDC callback、品牌身份、窗口和 Debug / Release 构建已落地；P8-B2 已完成单实例本机运行验收
 
 ## 首次构建前准备
 
@@ -114,7 +114,7 @@ node tool/prepare-serif-font.mjs
 
 ## Flutter 环境切换
 
-客户端默认使用本机开发 Gateway：
+macOS 从游客菜单验证、保存并确认启用服务器。保存候选不会切换。已有启用记录时启动前重新验证，失败时可重试或重选。其他平台及没有启用记录时沿用构建配置，缺省开发入口如下。
 
 ```text
 https://localhost:5000
@@ -126,7 +126,7 @@ https://localhost:5000
 
 - `RADISH_ENVIRONMENT`：环境名称，默认 `development`，常用值为 `development` / `testing` / `production`
 - `RADISH_GATEWAY_BASE_URL`：Gateway 基址；development 可使用 HTTP(S)，testing / production 只能使用无 path / query / fragment 的 HTTPS origin
-- `RADISH_ALLOW_LOCAL_DEVELOPMENT_CERTIFICATES`：是否允许本机开发证书，默认仅 Android + `localhost` Gateway 自动开启；iOS / macOS 必须显式传入 `true`，且代码仍只对 loopback Gateway 生效
+- `RADISH_ALLOW_LOCAL_DEVELOPMENT_CERTIFICATES`：是否允许本机开发证书，默认仅 Android + `localhost` Gateway 自动开启；iOS / macOS 必须显式传入 `true`，仅对 loopback Gateway 的开发请求生效。macOS 实例发现、实例绑定登录及切换后的服务器不使用此例外
 
 本机 Android 开发态示例：
 
@@ -154,27 +154,44 @@ flutter build ios --release --no-codesign \
 
 ## 平台目录说明
 
-Android、iOS 与 macOS 平台目录已经生成，Windows / Linux 尚未生成。P7-B / P8-B1 使用 `flutter_secure_storage 10.3.1`：Android 采用 RSA-OAEP + AES-GCM 并禁用应用数据自动备份，iOS / macOS 使用 Keychain 与 `first_unlock_this_device` 可访问级别，macOS 另显式使用 Data Protection Keychain；非敏感回访状态继续由 `shared_preferences` 承担。`RadishPlatformKind.macos` 已使用真实 session / auth / follow-up owner，Windows / Linux 仍为 `unsupported` 内存 shell。macOS 不声明空 Keychain Sharing entitlement：Xcode `26.6` 会要求 development certificate，且锁定插件 macOS 分支不消费 groupId；真实 Keychain 写入与重启恢复仍待 P8-B2。P8 后续按 macOS 运行态、Windows、Linux 与成组门禁推进；Tauri 和 WebOS 不作为桌面安装包替代路线。
+Android、iOS 与 macOS 平台目录已经生成。macOS 本机 ad-hoc 构建使用非同步的加密登录 Keychain，正式签名时再复核 Data Protection Keychain。Windows / Linux 仍为 `unsupported` 内存壳，平台进度以[原生专题](../../Docs/features/flutter-native-product-ui-design.md)为准。
 
 ## macOS 原生构建验证
 
-修改 macOS 壳层、OIDC callback、安全存储、entitlements 或插件接线后，至少执行：
+应用最低系统版本为 macOS 13.0，RunnerTests 为 14.0。依赖已就绪时可在不启动应用的情况下核验本机 Debug、双架构 Release 和测试包编译。[构建边界](../../Docs/features/flutter-native-product-ui-design.md#macos-build-compatibility)
 
 ```bash
 cd Clients/radish.flutter
-node tool/prepare-serif-font.mjs
-flutter build macos --debug
-flutter build macos --release
+node tool/prepare-serif-font.mjs --verify
+node --test tool/macos-lipo.test.mjs
+flutter build macos --debug --no-pub
+node tool/check-macos-candidate.mjs Debug
+xcodebuild build-for-testing \
+  -workspace macos/Runner.xcworkspace \
+  -scheme Runner \
+  -configuration Debug \
+  -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath build/native-checks/macos \
+  -disableAutomaticPackageResolution -skipPackageUpdates \
+  CODE_SIGNING_ALLOWED=NO
+flutter build macos --release --no-pub
+node tool/check-macos-candidate.mjs Release
+```
 
+以上命令不执行测试宿主。独立回调测试和候选摘要核对见[第五批准备记录](../../Docs/records/f4-flutter-native-macos-dual-instance-preparation-2026-12-12.md)。系统浏览器、钥匙串和两站实测见[运行记录](../../Docs/records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。本机 ad-hoc 签名不构成 Developer ID、公证、安装器或分发证据。
+
+修改 macOS 壳层、OIDC callback、安全存储、entitlements 或插件接线后，完整原生回归仍需运行 RunnerTests。取得应用启动授权后，在 `Clients/radish.flutter` 下执行宿主测试。
+
+```bash
 xcodebuild test \
   -workspace macos/Runner.xcworkspace \
   -scheme Runner \
   -configuration Debug \
   -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath build/native-checks/macos \
+  -disableAutomaticPackageResolution -skipPackageUpdates \
   CODE_SIGNING_ALLOWED=NO
 ```
-
-这些命令只完成编译与原生单测；不会替代 P8-B2 的真实 Keychain、系统浏览器 callback、窗口与输入验收。当前本机产物使用 ad-hoc 签名，不构成 Developer ID、公证、安装器或分发证据。
 
 ## iOS 原生构建验证
 

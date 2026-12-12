@@ -80,7 +80,7 @@ class RadishFlutterShell extends StatefulWidget {
   final NotificationRepository notificationRepository;
   final AppLifecycleGateway appLifecycleGateway;
   final ForumDetailHandoffTarget? initialForumHandoffTarget;
-  final VoidCallback? onOpenServers;
+  final void Function({required bool hasDraft})? onOpenServers;
 
   @override
   State<RadishFlutterShell> createState() => _RadishFlutterShellState();
@@ -93,6 +93,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   static const int _docsTabIndex = 2;
   static const int _leaderboardTabIndex = 3;
   static const int _profileTabIndex = 4;
+  final _forumPage = GlobalKey<ForumPageState>();
 
   int _currentIndex = _discoverTabIndex;
   String? _publicProfileUserId;
@@ -114,6 +115,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   VoidCallback? _docsInlineDetailBackHandler;
   int? _tabReturnIndex;
   late bool _wasAuthenticated;
+  bool get _instanceBound => widget.sessionController.verifyInstance != null;
 
   @override
   void initState() {
@@ -163,11 +165,17 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
     }
 
     if (oldWidget.followUpStore != widget.followUpStore) {
+      if (_instanceBound) {
+        _recentProfileUserId = null;
+        _recentBrowseHandoffTarget = null;
+        _recentBrowseHandoffTargets = const [];
+        _recentDocumentTarget = null;
+        _recentDocumentTargets = const [];
+        _pendingPostLoginTarget = null;
+      }
       unawaited(_loadFollowUps());
       unawaited(_loadPendingPostLoginTarget());
-    }
-
-    if (oldWidget.docsFollowUpStore != widget.docsFollowUpStore) {
+    } else if (oldWidget.docsFollowUpStore != widget.docsFollowUpStore) {
       unawaited(_loadDocsFollowUps());
     }
 
@@ -347,13 +355,31 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
 
   void _handleSessionStateChanged() {
     final isAuthenticated = widget.sessionController.state.isAuthenticated;
-    if (!_wasAuthenticated &&
-        isAuthenticated &&
-        (ModalRoute.of(context)?.isCurrent ?? true)) {
-      unawaited(_consumePendingPostLoginTarget());
-      unawaited(_loadNotificationItems());
+    if (!_wasAuthenticated && isAuthenticated) {
+      final isCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+      if (_instanceBound) {
+        // 详情页仍在前台时由原页面恢复输入，不能在底层再打开一次。
+        final target = ShellPostLoginTarget.fromJson(
+            widget.sessionController.takeLoginReturn());
+        if (isCurrent &&
+            target != null &&
+            target.tabIndex <= _profileTabIndex) {
+          final epoch = widget.sessionController.sessionEpoch;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted &&
+                epoch == widget.sessionController.sessionEpoch &&
+                (ModalRoute.of(context)?.isCurrent ?? true)) {
+              _resumeLoginTarget(target);
+            }
+          });
+        }
+      } else if (isCurrent) {
+        unawaited(_consumePendingPostLoginTarget());
+      }
+      if (isCurrent || _instanceBound) unawaited(_loadNotificationItems());
     }
     if (_wasAuthenticated && !isAuthenticated) {
+      ++_notificationLookupRequestId;
       setState(() {
         _notificationItems = const <NotificationListItem>[];
         _notificationLookupState = RadishNotificationLookupState.idle;
@@ -397,6 +423,10 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   Future<void> _startLoginForTarget(
     ShellPostLoginTarget target,
   ) async {
+    if (_instanceBound) {
+      await widget.authController.startLogin(returnContext: target.toJson());
+      return;
+    }
     await widget.authController.startLogin(onConfirmed: () async {
       await widget.followUpStore.writePendingPostLoginTarget(target);
       _pendingPostLoginTarget = target;
@@ -421,7 +451,8 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
       return ShellPostLoginTarget(
         tabIndex: _forumTabIndex,
         forumTarget: _normalizeForumHandoffTarget(
-          _forumHandoffTarget ?? _recentBrowseHandoffTarget,
+          _forumHandoffTarget ??
+              (_instanceBound ? null : _recentBrowseHandoffTarget),
         ),
       );
     }
@@ -438,6 +469,10 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
     }
 
     await _clearPendingPostLoginTarget();
+    if (mounted) _resumeLoginTarget(target);
+  }
+
+  void _resumeLoginTarget(ShellPostLoginTarget target) {
     final forumTarget = target.forumTarget;
     if (forumTarget != null) {
       _openForumDetailTarget(forumTarget);
@@ -776,6 +811,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   }
 
   Future<void> _loadPendingPostLoginTarget() async {
+    if (_instanceBound) return;
     final pendingTarget =
         await widget.followUpStore.readPendingPostLoginTarget();
     if (!mounted || pendingTarget == null) {
@@ -792,15 +828,17 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   }
 
   Future<void> _loadFollowUps() async {
+    final store = widget.followUpStore;
     await _loadPendingHandoff();
+    if (!mounted || store != widget.followUpStore) return;
 
     final storedRecentTargets = _normalizeRecentBrowseTargets(
-      await widget.followUpStore.readRecentBrowseHandoffs(),
+      await store.readRecentBrowseHandoffs(),
     );
     final recentProfileUserId = _normalizeUserId(
-      await widget.followUpStore.readRecentProfileUserId(),
+      await store.readRecentProfileUserId(),
     );
-    if (!mounted) {
+    if (!mounted || store != widget.followUpStore) {
       return;
     }
 
@@ -812,17 +850,18 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
       _recentBrowseHandoffTargets = recentTargets;
       _recentBrowseHandoffTarget =
           recentTargets.isEmpty ? null : recentTargets.first;
-      _recentProfileUserId = recentProfileUserId;
+      _recentProfileUserId ??= recentProfileUserId;
     });
 
     await _loadDocsFollowUps();
   }
 
   Future<void> _loadDocsFollowUps() async {
+    final store = widget.docsFollowUpStore;
     final storedRecentDocumentTargets = _normalizeRecentDocumentTargets(
-      await widget.docsFollowUpStore.readRecentDocumentTargets(),
+      await store.readRecentDocumentTargets(),
     );
-    if (!mounted) {
+    if (!mounted || store != widget.docsFollowUpStore) {
       return;
     }
 
@@ -838,6 +877,8 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   }
 
   Future<void> _loadPendingHandoff() async {
+    // macOS 尚无附带实例归属的原生深链，不能消费未绑定的旧入口。
+    if (_instanceBound) return;
     final pendingTarget = _normalizeForumHandoffTarget(
       await widget.followUpStore.takePendingHandoff(),
     );
@@ -1104,7 +1145,14 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
         includeTheme: !isExpanded,
         onOpenProfile: _openMyProfile,
         onOpenTheme: () => _openThemeSelector(sessionState),
-        onOpenServers: widget.onOpenServers,
+        serverAddress: widget.onOpenServers == null
+            ? null
+            : widget.environment.gatewayBaseUrl,
+        serverInstanceId: sessionState.session?.instance?.instanceId,
+        onOpenServers: widget.onOpenServers == null
+            ? null
+            : () => widget.onOpenServers!(
+                hasDraft: _forumPage.currentState?.hasPostDraft ?? false),
         onAuthenticate: sessionState.isAuthenticated
             ? widget.authController.startLogout
             : _startLoginForCurrentContext,
@@ -1143,6 +1191,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
             onOpenProfileUser: _openProfileUserFromCurrentTab,
           ),
           ForumPage(
+            key: widget.onOpenServers == null ? null : _forumPage,
             environment: widget.environment,
             repository: widget.forumRepository,
             sessionController: widget.sessionController,
@@ -1234,6 +1283,14 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
     required SessionState sessionState,
     required NativeAuthState authState,
   }) {
+    if (authState.status == NativeAuthStatus.verifyingInstance) {
+      return const _ShellNoticeBanner(
+        severity: _ShellNoticeSeverity.info,
+        title: '正在验证当前服务器',
+        message: '确认实例身份后会打开浏览器。',
+      );
+    }
+
     if (authState.isOpeningLogin) {
       return const _ShellNoticeBanner(
         severity: _ShellNoticeSeverity.info,

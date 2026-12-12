@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import '../network/native_instance_discovery.dart';
 import '../storage/secure_value_store.dart';
 
 enum NativeAuthCallbackType {
@@ -14,6 +15,7 @@ class NativeAuthCallbackPayload {
     required this.type,
     this.code,
     this.state,
+    this.issuer,
     this.error,
     this.errorDescription,
   });
@@ -21,6 +23,7 @@ class NativeAuthCallbackPayload {
   final NativeAuthCallbackType type;
   final String? code;
   final String? state;
+  final String? issuer;
   final String? error;
   final String? errorDescription;
 
@@ -42,7 +45,8 @@ class NativeAuthCallbackPayload {
     return NativeAuthCallbackPayload(
       type: type,
       code: json['code']?.toString(),
-      state: json['state']?.toString(),
+      state: json['state'] is String ? json['state'] as String : null,
+      issuer: json['iss'] is String ? json['iss'] as String : null,
       error: json['error']?.toString(),
       errorDescription: json['errorDescription']?.toString(),
     );
@@ -55,12 +59,17 @@ class NativeOidcAuthorizationAttempt {
     required this.codeVerifier,
     required this.redirectUri,
     required this.startedAt,
+    this.instance,
+    this.returnContext,
   });
 
   final String state;
   final String codeVerifier;
   final String redirectUri;
   final DateTime startedAt;
+  final ServerIdentity? instance;
+  // 由壳层解释，只随本次授权尝试保存在本机，不发送到 OIDC 端点。
+  final Map<String, Object?>? returnContext;
 
   Map<String, Object?> toJson() {
     return {
@@ -68,14 +77,28 @@ class NativeOidcAuthorizationAttempt {
       'codeVerifier': codeVerifier,
       'redirectUri': redirectUri,
       'startedAt': startedAt.toUtc().toIso8601String(),
+      if (instance != null) 'instance': instance!.toJson(),
+      if (instance != null && returnContext != null)
+        'returnContext': returnContext,
     };
   }
 
-  static NativeOidcAuthorizationAttempt? fromJson(Object? json) {
+  static NativeOidcAuthorizationAttempt? fromJson(Object? json,
+      {bool instanceBound = false}) {
     if (json is! Map) {
       return null;
     }
 
+    final instance =
+        instanceBound ? ServerIdentityJson.fromJson(json['instance']) : null;
+    if (instanceBound &&
+        (instance == null ||
+            json['state'] is! String ||
+            json['codeVerifier'] is! String ||
+            json['redirectUri'] is! String ||
+            json['startedAt'] is! String)) {
+      return null;
+    }
     final state = json['state']?.toString().trim();
     final codeVerifier = json['codeVerifier']?.toString().trim();
     final redirectUri = json['redirectUri']?.toString().trim();
@@ -91,11 +114,22 @@ class NativeOidcAuthorizationAttempt {
       return null;
     }
 
+    if (instanceBound &&
+        (state != json['state'] ||
+            codeVerifier != json['codeVerifier'] ||
+            redirectUri != json['redirectUri'])) {
+      return null;
+    }
     return NativeOidcAuthorizationAttempt(
       state: state,
       codeVerifier: codeVerifier,
       redirectUri: redirectUri,
       startedAt: startedAt,
+      instance: instance,
+      returnContext:
+          instanceBound && json['returnContext'] is Map<String, dynamic>
+              ? json['returnContext'] as Map<String, dynamic>
+              : null,
     );
   }
 }
@@ -113,29 +147,34 @@ abstract interface class AuthorizationAttemptStore {
 class SecureAuthorizationAttemptStore implements AuthorizationAttemptStore {
   SecureAuthorizationAttemptStore({
     required SecureValueStore secureValues,
+    this.instanceBound = false,
   }) : _secureValues = secureValues;
 
   static const storageKey = 'radish.auth.oidc_attempt.v1';
+  static const boundStorageKey = 'radish.auth.oidc_attempt.v2';
 
   final SecureValueStore _secureValues;
+  final bool instanceBound;
+  String get _key => instanceBound ? boundStorageKey : storageKey;
 
   @override
   Future<void> clear() async {
-    if (await _secureValues.read(storageKey) == null) {
+    if (await _secureValues.read(_key) == null) {
       return;
     }
 
-    await _secureValues.delete(storageKey);
+    await _secureValues.delete(_key);
   }
 
   @override
   Future<NativeOidcAuthorizationAttempt?> read() async {
-    final payload = await _secureValues.read(storageKey);
+    final payload = await _secureValues.read(_key);
     if (payload == null || payload.trim().isEmpty) {
       return null;
     }
 
-    return NativeOidcAuthorizationAttempt.fromJson(jsonDecode(payload));
+    return NativeOidcAuthorizationAttempt.fromJson(jsonDecode(payload),
+        instanceBound: instanceBound);
   }
 
   @override
@@ -147,8 +186,11 @@ class SecureAuthorizationAttemptStore implements AuthorizationAttemptStore {
 
   @override
   Future<void> write(NativeOidcAuthorizationAttempt attempt) {
+    if (instanceBound && attempt.instance == null) {
+      throw StateError('缺少登录尝试的实例归属');
+    }
     return _secureValues.write(
-      storageKey,
+      _key,
       jsonEncode(attempt.toJson()),
     );
   }
@@ -163,6 +205,8 @@ abstract class NativeAuthGateway {
 
   Future<void> writeAuthorizationAttempt(
       NativeOidcAuthorizationAttempt attempt);
+
+  Future<NativeOidcAuthorizationAttempt?> readAuthorizationAttempt();
 
   Future<NativeOidcAuthorizationAttempt?> takeAuthorizationAttempt();
 
@@ -207,6 +251,10 @@ class InMemoryNativeAuthGateway implements NativeAuthGateway {
       NativeOidcAuthorizationAttempt attempt) async {
     _authorizationAttempt = attempt;
   }
+
+  @override
+  Future<NativeOidcAuthorizationAttempt?> readAuthorizationAttempt() async =>
+      _authorizationAttempt;
 
   @override
   Future<NativeOidcAuthorizationAttempt?> takeAuthorizationAttempt() async {
@@ -262,6 +310,10 @@ class PlatformNativeAuthGateway implements NativeAuthGateway {
       NativeOidcAuthorizationAttempt attempt) async {
     await _authorizationAttemptStore.write(attempt);
   }
+
+  @override
+  Future<NativeOidcAuthorizationAttempt?> readAuthorizationAttempt() =>
+      _authorizationAttemptStore.read();
 
   @override
   Future<NativeOidcAuthorizationAttempt?> takeAuthorizationAttempt() async {

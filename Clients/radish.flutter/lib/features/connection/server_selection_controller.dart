@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart';
 import '../../core/network/native_instance_discovery.dart';
 import '../../core/storage/string_preference_store.dart';
 
-typedef ServerIdentity = ({String origin, String instanceId, String issuer});
-
 enum ServerSelectionStatus {
   reading,
   readFailed,
@@ -24,12 +22,20 @@ final class ServerSelectionController extends ChangeNotifier {
   ServerSelectionController({
     required NativeInstanceDiscovery discovery,
     required StringPreferenceStore preferences,
+    this.buildServer,
+    this.recovering = false,
+    this.onActivate,
   })  : _discovery = discovery,
         _preferences = preferences;
 
   static const storageKey = 'radish.native.saved_server.v1';
   final NativeInstanceDiscovery _discovery;
   final StringPreferenceStore _preferences;
+  final String? buildServer;
+  final bool recovering;
+  final Future<void> Function(ServerIdentity)? onActivate;
+  ServerIdentity? get active => _discovery.expected;
+  NativeInstanceDiscovery get discovery => _discovery;
   ServerSelectionStatus _status = ServerSelectionStatus.idle;
   ServerIdentity? _saved;
   ServerIdentity? _candidate;
@@ -75,37 +81,19 @@ final class ServerSelectionController extends ChangeNotifier {
     if (revision != _revision) return;
     _loaded = true;
     if (value != null) {
-      _saved = _decode(value);
+      _saved = _discovery.decodeStoredIdentity(value);
       _damaged = _saved == null;
     }
     if (_saved == null) {
       _setStatus(ServerSelectionStatus.idle);
       return;
     }
-    await _checkAddress(_saved!.origin);
-  }
-
-  ServerIdentity? _decode(String value) {
-    try {
-      final data = jsonDecode(value);
-      if (data is! Map<String, dynamic>) return null;
-      final origin = data['origin'];
-      final instanceId = data['instanceId'];
-      final issuer = data['issuer'];
-      if (origin is! String ||
-          instanceId is! String ||
-          issuer is! String ||
-          !NativeInstanceDiscovery.isValidInstanceId(instanceId)) {
-        return null;
-      }
-      final gateway = _discovery.parseGateway(origin);
-      if (origin != gateway.origin || issuer != gateway.toString()) return null;
-      return (origin: origin, instanceId: instanceId, issuer: issuer);
-    } on FormatException {
-      return null;
-    } on InstanceDiscoveryFailure {
-      return null;
+    if (_saved == active && !recovering) {
+      // 启动或切换时已经复验过当前实例。
+      _setStatus(ServerSelectionStatus.verified);
+      return;
     }
+    await _checkAddress(_saved!.origin);
   }
 
   void discardCandidate() {
@@ -129,11 +117,7 @@ final class ServerSelectionController extends ChangeNotifier {
     try {
       final result = await _discovery.discover(address.trim());
       if (revision != _revision) return;
-      final identity = (
-        origin: result.gateway.origin,
-        instanceId: result.instanceId,
-        issuer: result.issuer,
-      );
+      final identity = result.identity;
       if (_saved == identity) {
         _setStatus(ServerSelectionStatus.verified);
       } else {
@@ -153,13 +137,7 @@ final class ServerSelectionController extends ChangeNotifier {
     final revision = ++_revision;
     _setStatus(ServerSelectionStatus.saving);
     try {
-      await _preferences.write(
-          storageKey,
-          jsonEncode({
-            'origin': next.origin,
-            'instanceId': next.instanceId,
-            'issuer': next.issuer,
-          }));
+      await _preferences.write(storageKey, jsonEncode(next.toJson()));
     } on Exception {
       if (revision == _revision) _setStatus(ServerSelectionStatus.saveFailed);
       return;

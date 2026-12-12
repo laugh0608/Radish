@@ -53,14 +53,20 @@ class ForumPage extends StatefulWidget {
   final VoidCallback? onConsumeHandoffTarget;
 
   @override
-  State<ForumPage> createState() => _ForumPageState();
+  State<ForumPage> createState() => ForumPageState();
 }
 
-class _ForumPageState extends State<ForumPage> {
+class ForumPageState extends State<ForumPage> {
   late ForumFeedController _controller;
   late TextEditingController _postTitleController;
   late TextEditingController _postContentController;
   late TextEditingController _postTagsController;
+  bool _categoryEdited = false;
+  bool get hasPostDraft =>
+      _categoryEdited ||
+      _postTitleController.text.isNotEmpty ||
+      _postContentController.text.isNotEmpty ||
+      _postTagsController.text.isNotEmpty;
   String? _handledHandoffSignature;
   List<ForumCategorySummary> _categories = const <ForumCategorySummary>[];
   String? _selectedCategoryId;
@@ -71,6 +77,7 @@ class _ForumPageState extends State<ForumPage> {
   bool _isLoadingCategories = true;
   bool _isSubmittingPost = false;
   bool _isWaitingForPublishingSignIn = false;
+  Object? _publishingLogin;
   bool _wasAuthenticated = false;
   bool _isComposerOpen = false;
   BuildContext? _composerRouteContext;
@@ -266,6 +273,7 @@ class _ForumPageState extends State<ForumPage> {
               onClose: _dismissComposerTask,
               onCategoryChanged: (value) {
                 _mutateComposerState(() {
+                  _categoryEdited = true;
                   _selectedCategoryId = value;
                   _postSubmitIssueMessage = null;
                 });
@@ -313,6 +321,10 @@ class _ForumPageState extends State<ForumPage> {
     _wasAuthenticated = isAuthenticated;
 
     if (!shouldResumePublishing) {
+      return;
+    }
+    if (widget.authController?.canResumePageLogin(_publishingLogin) == false) {
+      _isWaitingForPublishingSignIn = false;
       return;
     }
 
@@ -416,6 +428,7 @@ class _ForumPageState extends State<ForumPage> {
     }
     if (!mounted) return;
     final auth = widget.authController;
+    _publishingLogin = auth?.pageLogin;
     if (auth != null && auth.requiresServerConfirmation && auth.state.isIdle) {
       _isWaitingForPublishingSignIn = false;
     }
@@ -492,6 +505,7 @@ class _ForumPageState extends State<ForumPage> {
         _postTitleController.clear();
         _postContentController.clear();
         _postTagsController.clear();
+        _categoryEdited = false;
         _postSubmissionState = null;
       });
       _dismissComposerTask();

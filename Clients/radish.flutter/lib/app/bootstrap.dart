@@ -1,16 +1,23 @@
-import 'package:flutter/widgets.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 
 import '../core/auth/session_controller.dart';
 import '../core/auth/native_auth_controller.dart';
+import '../core/auth/native_auth_gateway.dart';
+import '../core/auth/session_store.dart';
 import '../core/auth/authorization_code_exchange_service.dart';
 import '../core/auth/session_refresh_service.dart';
 import '../core/config/app_environment.dart';
 import '../core/network/radish_api_client.dart';
 import '../core/network/radish_api_endpoints.dart';
 import '../core/network/native_instance_discovery.dart';
+import '../core/storage/secure_value_store.dart';
 import '../core/storage/string_preference_store.dart';
+import '../core/theme/radish_theme.dart';
 import '../core/theme/radish_theme_controller.dart';
 import '../core/theme/radish_theme_preference_store.dart';
+import '../features/connection/active_server_store.dart';
 import '../features/connection/server_selection_controller.dart';
 import '../features/connection/server_selector.dart';
 import '../features/discover/data/discover_repository.dart';
@@ -23,8 +30,11 @@ import '../features/profile/data/profile_repository.dart';
 import '../features/shop/data/shop_repository.dart';
 import '../features/shop/data/shop_theme_entitlement_gateway.dart';
 import '../features/wallet/data/wallet_repository.dart';
+import '../shared/icons/radish_icons.dart';
 import 'app.dart';
 import 'platform_services.dart';
+
+part 'macos_server_host.dart';
 
 class RadishBootstrap {
   const RadishBootstrap();
@@ -34,16 +44,32 @@ class RadishBootstrap {
 
     final environment = AppEnvironment.developmentForCurrentPlatform();
     final platform = RadishPlatformKind.current();
+    if (platform == RadishPlatformKind.macos) {
+      runApp(MacosServerHost(
+        buildEnvironment: environment,
+        preferences: SharedPreferencesStringPreferenceStore(),
+        secureValues: FlutterSecureValueStore(),
+        themePreferences: SharedPreferencesRadishThemePreferenceStore(),
+      ));
+      return;
+    }
     final platformServices = RadishPlatformServices.forPlatform(platform);
     await platformServices.initialize();
-    final serverSelector = platform == RadishPlatformKind.macos
-        ? ServerSelector(ServerSelectionController(
-            discovery: NativeInstanceDiscovery(environment),
-            preferences: SharedPreferencesStringPreferenceStore(),
-          ))
-        : null;
+    runApp(_createApp(environment, platformServices,
+        themePreferences: SharedPreferencesRadishThemePreferenceStore()));
+  }
+
+  static RadishApp _createApp(
+    AppEnvironment environment,
+    RadishPlatformServices platformServices, {
+    required RadishThemePreferenceStore themePreferences,
+    ServerSelector? serverSelector,
+    InstanceRequestScope? requestScope,
+  }) {
+    final discovery = serverSelector?.controller.discovery;
     final sessionController = SessionController(
       sessionStore: platformServices.sessionStore,
+      verifyInstance: discovery?.verifyCurrent,
       refreshService: SessionRefreshService(environment: environment),
     );
     final authController = NativeAuthController(
@@ -53,10 +79,14 @@ class RadishBootstrap {
       confirmLogin: serverSelector?.confirmLogin,
       exchangeService: HttpAuthorizationCodeExchangeService(
         environment: environment,
+        instanceBound: discovery != null,
       ),
     );
     final apiClient = HttpRadishApiClient(
       environment: environment,
+      requestScope: requestScope,
+      sessionEpoch:
+          discovery == null ? null : () => sessionController.sessionEpoch,
       bearerTokenResolver: ({
         rejectedAccessToken,
         required forceRefresh,
@@ -97,7 +127,7 @@ class RadishBootstrap {
       endpoints: apiEndpoints,
     );
     final themeController = RadishThemeController(
-      preferenceStore: SharedPreferencesRadishThemePreferenceStore(),
+      preferenceStore: themePreferences,
       entitlementGateway: ShopThemeEntitlementGateway(
         shopRepository: shopRepository,
         benefitActionRepository: shopRepository,
@@ -112,26 +142,26 @@ class RadishBootstrap {
       endpoints: apiEndpoints,
     );
 
-    runApp(
-      RadishApp(
-        environment: environment,
-        serverSelector: serverSelector,
-        sessionController: sessionController,
-        authController: authController,
-        discoverRepository: discoverRepository,
-        docsRepository: docsRepository,
-        forumRepository: forumRepository,
-        profileRepository: profileRepository,
-        leaderboardRepository: leaderboardRepository,
-        shopRepository: shopRepository,
-        walletRepository: walletRepository,
-        experienceRepository: experienceRepository,
-        followUpStore: platformServices.followUpStore,
-        docsFollowUpStore: platformServices.docsFollowUpStore,
-        notificationRepository: notificationRepository,
-        appLifecycleGateway: platformServices.appLifecycleGateway,
-        themeController: themeController,
-      ),
+    return RadishApp(
+      key: serverSelector == null ? null : ObjectKey(serverSelector),
+      environment: environment,
+      serverSelector: serverSelector,
+      sessionController: sessionController,
+      authController: authController,
+      discoverRepository: discoverRepository,
+      docsRepository: docsRepository,
+      forumRepository: forumRepository,
+      profileRepository: profileRepository,
+      leaderboardRepository: leaderboardRepository,
+      shopRepository: shopRepository,
+      walletRepository: walletRepository,
+      experienceRepository: experienceRepository,
+      followUpStore: platformServices.followUpStore,
+      instanceFollowUps: platformServices.instanceFollowUps,
+      docsFollowUpStore: platformServices.docsFollowUpStore,
+      notificationRepository: notificationRepository,
+      appLifecycleGateway: platformServices.appLifecycleGateway,
+      themeController: themeController,
     );
   }
 }

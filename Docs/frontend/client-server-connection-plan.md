@@ -1,10 +1,10 @@
 # 官方客户端、官方端点与自部署实例连接规划
 
-2026-12-12 恢复 macOS Native 连接专题。[匿名实例发现](#discovery)与[游客选择服务器](#selection)已通过离线测试。macOS 游客可以验证、保存和复验一个自部署地址。登录和业务请求仍使用当前构建配置，认证隔离和实例切换待接入。
+2026-12-12，macOS 已通过[匿名实例发现](#discovery)、[游客选择](#selection)、[认证隔离](#auth-binding)、[本地私域隔离](#local-privacy)和[运行时切换](#runtime-switch)的离线验证。已保存的候选地址须由游客明确启用。[第五批](#dual-instance)已用同一份 Release 跑通两个本地自部署实例的 A → B → A。官方服务暂未开放。
 
 确认日期：2026-10-12（Asia/Shanghai）。
 
-本文面向产品、Flutter、Web、认证与发布维护者，定义同一官方客户端连接不同 Radish 实例的产品要求、实施拆分与验收范围。[发现协议](#discovery)供 Auth 与 Flutter 共同使用。[切换与数据归属](#isolation)约束后续接入，官方服务开放与平台发行单独验收。
+本文定义同一官方客户端连接不同 Radish 实例的产品要求、实施顺序与验收范围。[发现协议](#discovery)供 Auth 与 Flutter 共同使用。[切换与数据归属](#isolation)约束后续接入，官方服务开放与平台发行单独验收。
 
 ## 已确认的产品方向
 
@@ -66,13 +66,13 @@
 
 - [Auth 测试](../../Radish.Api.Tests/Auth/NativeInstanceDiscoveryTest.cs)用内存请求核对 GET 路由、匿名访问、禁用与配置错误、伪造 Host、缓存控制、响应类型和字段。校验 Gateway 的既有路径归属，并对照 OpenIddict 授权响应处理器实际生成的 `iss`。
 - [Flutter 测试](../../Clients/radish.flutter/test/native_instance_discovery_test.dart)用受控传输核对规范化、TLS 失败、无凭据、超时、跨域和同域跳转、错误状态、响应上限、类型和能力校验。两端采用[同一成功样本](../../Clients/radish.flutter/test/fixtures/native_instance_v1.json)。
-- 后续隔离联验再从真实 Gateway 反代入口确认两台服务器的证书、issuer、登录及恢复。首批不连接生产，不启动项目或模拟器。
+- 首批只做离线验证。两台服务器的实际 Gateway 证书、issuer、登录及恢复见[第五批联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。
 
 <a id="selection"></a>
 
 ## 第二批 · macOS 游客选择服务器
 
-**入口与权限。** 游客账户菜单的「服务器选择」只管理本机记录。游客从任意入口发起登录时，先显示同一面板，只有明确点击「在当前服务器登录」才可以记录登录回跳目标、生成授权尝试和打开浏览器。关闭面板、验证、保存均不触发登录。已登录用户、Android、iOS 与其他平台保持原流程。
+**入口与权限。** 游客账户菜单的「服务器选择」可管理本机记录或[确认切换](#runtime-switch)。游客从任意入口发起登录时，先显示同一面板，只有明确点击「在当前服务器登录」才可以记录登录回跳目标、生成授权尝试和打开浏览器。关闭面板、验证、保存均不触发登录。已登录用户可查看当前服务器，须先退出再切换。Android、iOS 与其他平台保持原流程。
 
 **面板结构。** 继承主题选择器的窗口分级、语义色和焦点规则。compact 用可滚动底部面板，medium / expanded 用限宽对话框。标题和关闭按钮下先显示当前实际使用的地址，登录确认按钮只属于该区域。官方服务显示「暂未开放」，不提供跳转。自部署区域依次显示本机保存状态、HTTPS 地址、验证结果与确认按钮。长域名和实例标识可换行，缩小窗口或键盘出现后仍能滚动。四主题复用同一结构。
 
@@ -81,7 +81,7 @@
 | 输入、验证 | 只执行首批匿名发现。输入变化或关闭面板后，旧结果不得重新启用保存。失败可修改或重试 |
 | 确认保存 | 展示规范地址和实例 UUID，确认后整条写入本机偏好。只保留 origin、UUID 和 issuer。改站或同域换号均展示原记录，须明确替换。保存失败保留原选择并允许重试 |
 | 游客冷启动 | 先读取该记录，仅对格式完整的记录按原地址重新发现。复验成功仅更新校验状态，失败不清空、不改写、不连接其他站点。读取失败可重试，损坏数据须重新验证后才能替换 |
-| 登录 | 仅允许对当前构建配置的 Gateway 发起原有登录。已保存的自部署地址不参与创建认证、请求、缓存或实时连接对象。下批完成隔离后再接入 |
+| 登录 | 只在当前启用的服务器上发起登录。未启用过其他实例时使用构建配置。保存候选地址不改变当前登录或业务请求 |
 
 [选择控制器](../../Clients/radish.flutter/lib/features/connection/server_selection_controller.dart)使用偏好键 `radish.native.saved_server.v1`，仅写入 `origin`、`instanceId`、`issuer`。[选择面板](../../Clients/radish.flutter/lib/features/connection/server_selector.dart)是可编辑的 Flutter 代码原型。[登录控制器](../../Clients/radish.flutter/lib/core/auth/native_auth_controller.dart)在准备授权前统一取得用户确认。
 
@@ -93,21 +93,73 @@
 
 预览由 Flutter 组件使用模拟数据离线渲染。[存储与恢复测试](../../Clients/radish.flutter/test/server_selection_cases.dart)和[组件测试](../../Clients/radish.flutter/test/smoke_server_selection_cases.dart)已覆盖登录确认、取消与回跳、启动复验、同域换号、重试、迟到响应、小窗口、键盘和四主题。真实 macOS 运行与双实例验收另计。
 
+<a id="auth-binding"></a>
+
+## 第三批 · macOS 实例认证隔离
+
+[平台装配](../../Clients/radish.flutter/lib/app/bootstrap.dart)只给 macOS 启用实例复验。认证目标取自当前装配的服务器，Gateway、Auth、API 必须同源。已启用实例在每次复验时都须符合用户确认的 origin、UUID 和 issuer。Android 和 iOS 沿用原有登录与密钥存储流程。
+
+**部署与升级影响。** Auth 默认不开放发现。为当前服务器[配置稳定实例 UUID](../guide/configuration.md#native-discovery)并使用受信任的 HTTPS 证书后，macOS 用户才能登录。旧版用户升级后需重新登录。首次使用构建配置而发现未开启时仅可作为游客访问。已有启用记录的冷启动复验失败时，先进入[恢复页](#runtime-switch)。复验不放宽本地开发证书校验。
+
+| 环节 | 已接入的约束 |
+| --- | --- |
+| [安全存储](../../Clients/radish.flutter/lib/app/platform_services.dart) | macOS Keychain 使用 `radish.auth.session.v2` 和 `radish.auth.oidc_attempt.v2`，分别保存一个活动会话和一次待完成的登录。两者均记录规范 origin、实例 UUID 和 issuer，会话另含用户 subject。原 `v1` 键原地保留，不读、不迁移、不删除 |
+| [登录](../../Clients/radish.flutter/lib/core/auth/native_auth_controller.dart) | 用户明确选择当前服务器后先匿名发现，再记录回跳并打开系统浏览器。沿用 `radish-client`、授权码和 PKCE S256。一次尝试绑定实例、随机 state、verifier、redirect URI 和发起时间，有效期 15 分钟 |
+| [原生回调](../../Clients/radish.flutter/macos/Runner/RadishNativeAuthCallbackPayloads.swift) | `radish://oidc/callback` 只接受唯一的 state、iss 和互斥的 code 或 error。拒绝重复参数、用户信息、端口、片段和首尾空白。成功和错误回调均按 [RFC 9207 §2.4](https://www.rfc-editor.org/rfc/rfc9207.html#section-2.4) 逐字比较 `iss`，匹配 state 并复验实例。通过后才消费对应尝试，冷启动沿用相同规则 |
+| [恢复和刷新](../../Clients/radish.flutter/lib/core/auth/session_controller.dart) | 有会话时复验当前服务器，再恢复或刷新。实例不符或复验失败时回到游客态，不发送旧刷新令牌，不覆盖已有记录。并发刷新合并，同一会话刷新后 subject 不得变化。退出或重新登录使旧请求失效，钥匙串写入按顺序完成 |
+| [带凭据请求](../../Clients/radish.flutter/lib/core/network/radish_api_client.dart) | 换码、刷新和带令牌业务请求禁止跟随重定向。业务请求限 Gateway 同源，发送、响应与首次 401 重试核对会话代次。旧结果不得借用新会话重发 |
+| 退出 | 本地清理后复验原实例，匹配才打开浏览器退出。浏览器退出失败时保留本地退出结果并提示。只有匹配当前退出 state 的 `radish://oidc/logout-complete` 才结束该次浏览器流程 |
+
+[认证隔离测试](../../Clients/radish.flutter/test/instance_auth_test.dart)、[匿名发现与请求测试](../../Clients/radish.flutter/test/native_instance_discovery_test.dart)、[游客组件测试](../../Clients/radish.flutter/test/smoke_server_selection_cases.dart)与 [Swift 回调测试](../../Clients/radish.flutter/macos/RunnerTests/RunnerTests.swift)使用模拟实例、本机内存存储和离线回调。系统浏览器、Keychain 和两站的运行证据见[第五批](#dual-instance)。
+
+<a id="local-privacy"></a>
+
+## 第四批 · macOS 本地私域隔离
+
+[应用装配](../../Clients/radish.flutter/lib/app/app.dart)根据已验证的会话选择[最近访问存储](../../Clients/radish.flutter/lib/app/instance_follow_ups.dart)。游客保存的候选服务器和未验证的旧数据都不能决定分区。Android、iOS 和其他平台沿用原路径。
+
+| 数据 | 存储与生效范围 |
+| --- | --- |
+| [论坛与最近公开主页](../../Clients/radish.flutter/lib/features/forum/data/forum_follow_up_store.dart)、[Docs 最近阅读](../../Clients/radish.flutter/lib/features/docs/data/docs_follow_up_store.dart) | 游客记录仅保留在当前游客会话的内存。登录后按实例和账户分别读写本机偏好，退出后新建空白游客记录。同一账户刷新令牌保留本区，重新登录同一实例和账户可恢复。旧版全局记录原地保留，不读取、不迁移、不清除 |
+| [登录回跳](../../Clients/radish.flutter/lib/core/auth/native_auth_gateway.dart) | 标签页和明确指定的帖子目标随 `radish.auth.oidc_attempt.v2` 写入本机钥匙串，不进入授权 URL 或长期会话。只有匹配的授权尝试完成换码且会话保存成功后，壳层才可取用一次。论坛列表登录不会导入游客上次读过的帖子。既有详情页在前台时就地恢复，发帖、回复和购买提示只响应发起它们的那次登录 |
+| [外观主题](../../Clients/radish.flutter/lib/core/theme/radish_theme_controller.dart) | 内置主题偏好在本机共用。实例标识、地址、签发方或账户变化时清空旧权益和预览，按当前会话重新获取。旧请求、迟到的本机偏好写入不能替新账户激活或停用权益 |
+
+偏好键使用 `radish.follow_up.v2.<摘要>.<原键>`。摘要对依次包含规范 origin、实例 UUID、issuer、账户 subject 的 JSON 数组按 UTF-8 计算 SHA-256，不含令牌。摘要只用于分区，偏好内容仍按本机非敏感数据处理。切换身份后旧存储对象失效，[壳层](../../Clients/radish.flutter/lib/features/shell/presentation/radish_flutter_shell.dart)丢弃过期读取，离开登录账户时重建导航，关闭旧菜单和页面。
+
+离线验证覆盖[同一用户跨实例、换号、换域及延迟读写](../../Clients/radish.flutter/test/instance_follow_ups_test.dart)、[冷启动与错误回调](../../Clients/radish.flutter/test/instance_auth_test.dart)、[菜单和回跳](../../Clients/radish.flutter/test/smoke_server_selection_cases.dart)以及[主题权益](../../Clients/radish.flutter/test/radish_theme_controller_test.dart)。
+<a id="runtime-switch"></a>
+
+## 第四批 · macOS 运行时切换
+
+**选择与启用。** 游客从账户菜单进入「服务器选择」，验证并保存地址后，点击「切换到已保存的服务器」核对目标。切回构建服务器也须先验证并确认。登录前的面板只能管理候选或登录当前服务器。游客和已登录用户都可在账户菜单查看当前地址。
+
+| 场景 | 处理与恢复 |
+| --- | --- |
+| 启动 | [启用记录](../../Clients/radish.flutter/lib/features/connection/active_server_store.dart)使用独立偏好键 `radish.native.active_server.v1`，只保存规范 origin、UUID 和 issuer。没有启用记录时维持原构建配置，旧候选不会接管请求。有记录则先匿名复验，匹配后才装配业务和读取会话 |
+| 启动失败 | 读取失败、损坏、无法发现或身份不符均停在恢复页，可重试或显式重选。不会自动连接构建服务器或官方服务。同域换号、同号换域都要核对新旧身份 |
+| 草稿与写入 | 仅从主窗口游客菜单切换。详情编辑、个人资料和付款窗口须先按原流程关闭。论坛草稿即使藏在其他标签页也需明确放弃。取消或切换失败时保留草稿。认证、刷新、会话写入、业务 POST / PUT 和 401 重试未结束时拒绝切换 |
+| 确认切换 | 再次匿名发现并比对确认目标。清理并回读 macOS 两个活动 Keychain `v2` 键，阻止暂停的会话和旧授权在切回时恢复。随后写入并回读启用记录。清理或保存失败时不替换当前页面，提示重试或重选。已清理的登录尝试和暂停会话不会还原，旧版 `v1` 数据保留 |
+| 进入新实例 | [macOS 启动组件](../../Clients/radish.flutter/lib/app/macos_server_host.dart)撤销旧[请求作用域](../../Clients/radish.flutter/lib/core/network/radish_api_client.dart)，关闭在途读取并拒绝迟到响应和旧窗口的切换操作，清空图片缓存以防同域换号后复用旧头像。[重新装配](../../Clients/radish.flutter/lib/app/bootstrap.dart)认证、会话、API、业务仓库、主题、最近访问与路由，从游客首页开始。匿名业务请求也限制同源并禁止重定向 |
+| 通知与链接 | 通知随新账户重新拉取，[公开链接](../../Clients/radish.flutter/lib/shared/widgets/public_link_copy_panel.dart)从当前 Gateway 生成。macOS 只消费匹配本次授权的 OIDC 回调，不导入无实例归属的业务深链。当前 Flutter 无实时连接，未新增推送或通用深链能力 |
+
+[选择面板](../../Clients/radish.flutter/lib/features/connection/server_selector.dart)、[切换确认](../../Clients/radish.flutter/lib/features/connection/server_switch_dialog.dart)与[恢复页](../../Clients/radish.flutter/lib/app/macos_server_host.dart)为可编辑代码原型。以下预览由 Flutter 组件离线渲染，已复核地址、操作区和窄窗换行。
+
+| 组件预览 | 窗口与主题 | 复核重点 |
+| --- | --- | --- |
+| [启用候选](design-sources/reviews/flutter-native/server-selection/v2/previews/switch.png) | expanded · 1200 × 910 · 国风 | 区分当前与已保存的服务器，单独提供切换操作 |
+| [草稿确认](design-sources/reviews/flutter-native/server-selection/v2/previews/draft.png) | compact · 390 × 808 · 默认 | 核对两个实例，取消保留或明确放弃草稿 |
+| [启动恢复](design-sources/reviews/flutter-native/server-selection/v2/previews/recovery.png) | medium · 800 × 730 · 国风 | 失败地址、重试与重选，未显示业务内容 |
+
+[运行时切换测试](../../Clients/radish.flutter/test/runtime_server_cases.dart)用内存 HTTP、存储和浏览器通道替身检查 A → B → A、同一账户 ID 的独立登录退出、同一帖子 ID 的不同内容、同域换号、通知凭据、公开链接、重启、草稿、写入、失败重试和迟到回调。实际 Keychain、系统浏览器及同一安装包的双实例联验归入第五批。
+
 <a id="isolation"></a>
 
 ## 切换与数据归属
 
-以下为后续接入边界。发现与选择不改现有回调、会话存储键或用户数据归属。
-
-| 现状 | 接入时的处理 |
-| --- | --- |
-| [安全会话](../../Clients/radish.flutter/lib/core/auth/session_store.dart)使用固定键 `radish.auth.session.v1`，仅含令牌、用户 ID 与到期时间 | 新会话按规范 origin、实例 UUID、issuer 和账户 subject 隔离。同域换号、同号换域均需重新确认，旧凭据不得送往新目标 |
-| [登录尝试](../../Clients/radish.flutter/lib/core/auth/native_auth_gateway.dart)使用 `radish.auth.oidc_attempt.v1`。[macOS](../../Clients/radish.flutter/macos/Runner/RadishNativeAuthCallbackPayloads.swift) 暂存一个回调，当前未传递 `iss` | 将实例、签发方、回调 URI、请求代次与 state、PKCE verifier、发起时间一起绑定。旧尝试失效。冷启动只恢复可证明归属且未过期的一次尝试 |
-| [论坛、个人页及登录后目标](../../Clients/radish.flutter/lib/features/forum/data/forum_follow_up_store.dart)与 [Docs 最近阅读](../../Clients/radish.flutter/lib/features/docs/data/docs_follow_up_store.dart)使用无实例前缀的偏好键 | 登录前后分区，私域再按账户隔离。旧目标无法归属时留在原处且不展示、不跳转。内置本地主题可保留，商城权益需按新账户重取 |
+macOS 按[当前启用的实例](#runtime-switch)重新装配认证、存储和请求客户端。同域换号、同号换域均需重新确认，旧凭据不得送往新目标。
 
 1. **选择与恢复。** 先发现，再由用户确认替换。启动恢复前重新确认绑定。旧版会话缺少可验证的实例归属时隔离并要求重新登录。不得用当前编译地址、用户新填地址或[仅解码的 JWT](../../Clients/radish.flutter/lib/core/auth/auth_token_codec.dart)推断所有权。迁移中断后可重试，写入并核对新状态前保留旧数据。
-2. **授权与退出。** 沿用 `radish-client`、系统浏览器、授权码与 PKCE S256。登录回调 `radish://oidc/callback` 只接受唯一、匹配的 state 和 issuer。授权成功和错误回调均先按 [RFC 9207 §2.4](https://www.rfc-editor.org/rfc/rfc9207.html#section-2.4) 逐字比较 `iss`，再消费对应尝试。缺失、重复、超时或迟到的回调不能换码、清掉新尝试或修改新会话。退出回调 `radish://oidc/logout-complete` 仅结束匹配的退出流程。
-3. **切换与失败。** 先处理未保存编辑和未决写入，再撤销旧请求代次、停止实时连接和刷新。按实例重新创建请求客户端、仓库和页面状态。换码、刷新、401 重试及异步写回均复核所属代次，不把旧写操作重放到新实例。切换失败保留可恢复的原选择或显式重选，禁止静默连接官方服务。
+2. **切换与失败。** 先处理未保存编辑和未决写入，再撤销旧请求代次、停止实时连接和刷新。按实例重新创建请求客户端、仓库和页面状态。换码、刷新、401 重试及异步写回均复核所属代次，不把旧写操作重放到新实例。切换失败保留可恢复的原选择或显式重选，禁止静默连接官方服务。
 
 ## 实施顺序
 
@@ -115,11 +167,23 @@
 | --- | --- |
 | 1. 发现（定向测试通过） | Auth 只读契约与 Flutter 独立校验，详见[首批验收](#discovery) |
 | 2. 选择（离线测试通过） | [macOS 游客选择服务器](#selection)、确认保存、启动复验和失败恢复。自部署记录不接管登录或业务请求 |
-| 3. 认证 | 登录、回调、换码、刷新、退出和旧版本升级，验证 A → B → A、旧回调和中断重试 |
-| 4. 私域与切换 | 按实例复核缓存、通知、实时连接、深链、公开链接、未保存编辑与重启恢复 |
-| 5. 双实例验收 | 同一 macOS 安装包连接两个隔离实例，按下列标准留证。官方服务与正式分发独立核对 |
+| 3. 认证（离线测试通过） | [macOS 实例认证隔离](#auth-binding)，覆盖登录、冷回调、换码、刷新、退出和旧版本升级。真实 A → B → A 见第五批 |
+| 4. 私域与切换（离线测试通过） | [本地私域隔离](#local-privacy)与[运行时切换](#runtime-switch)，覆盖未保存编辑、请求、通知、公开链接和冷启动恢复 |
+| 5. 双实例验收（本机主流程通过） | [同一份 Release](#dual-instance) 完成两站登录、阅读、评论、退出与恢复。官方服务与正式分发独立核对 |
 
 Windows / Linux 随发布准备期平台专题验收。联邦、跨实例内容迁移、官方 Web 任意跨域认证和通用多后端兼容层后置。
+
+<a id="dual-instance"></a>
+
+## 第五批 · macOS 双实例验收
+
+[构建与验收准备记录](../records/f4-flutter-native-macos-dual-instance-preparation-2026-12-12.md)给出本地候选摘要、端口、实例身份、存储隔离和清理范围。应用最低系统版本为 [macOS 13.0](../features/flutter-native-product-ui-design.md#macos-build-compatibility)。
+
+[本机运行记录](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)覆盖同一份 development 配置 Release 的 A → B → A。两站分别登录同一数字账户 ID，核对同编号帖的正文、评论、最近阅读和通知。实测覆盖热回调、冷回调、会话重启、单站故障、切换取消与目标复验失败。主窗口中未发布的论坛发帖草稿会得到保护。独立详情页直接返回时，未发出的根评论会丢失，待处理。
+
+两站 `/connect/radish-instance` 与原生固定路径可用。本次未启动前端，Gateway 的标准 OIDC 元数据路径返回 502。原生流程不依赖该路径。官方服务、其他平台及正式分发未纳入此次结论。
+
+**运行前核对。** 两套 Auth 分别配置稳定 UUID 和独立密钥，API 按所在实例的签发方和签名证书验签，Gateway 各自只转发至本站。两套数据目录和浏览器会话分开。两个 localhost 端口可以区分 origin，但同一浏览器的 Cookie 不按端口隔离。须使用干净的测试浏览器环境，换站前确认上次退出和会话隔离。不得修改原有用户会话、复用开发库或放宽 TLS 校验。
 
 ## 验收标准
 

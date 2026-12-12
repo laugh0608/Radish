@@ -48,14 +48,56 @@ abstract class RadishApiClient {
   });
 }
 
+/// 一次实例装配只使用一个作用域。写入计数包含取令牌和 401 重试。
+final class InstanceRequestScope {
+  final _clients = <HttpClient>{};
+  int _writes = 0;
+  bool _switching = false;
+  bool _retired = false;
+
+  bool beginSwitch() {
+    if (_writes != 0 || _switching || _retired) return false;
+    _switching = true;
+    return true;
+  }
+
+  void cancelSwitch() => _switching = false;
+
+  void retire() {
+    _retired = true;
+    for (final client in _clients) {
+      client.close(force: true);
+    }
+    _clients.clear();
+  }
+
+  void _checkActive() {
+    if (_retired) throw const RadishApiClientException('服务器已切换。');
+  }
+
+  void _begin(String method) {
+    _checkActive();
+    if (_switching) throw const RadishApiClientException('正在切换服务器，请稍后重试。');
+    if (method != 'GET') ++_writes;
+  }
+
+  void _end(String method) {
+    if (method != 'GET') --_writes;
+  }
+}
+
 class HttpRadishApiClient implements RadishApiClient {
   const HttpRadishApiClient({
     required this.environment,
     this.bearerTokenResolver,
+    this.sessionEpoch,
+    this.requestScope,
   });
 
   final AppEnvironment environment;
   final BearerTokenResolver? bearerTokenResolver;
+  final int Function()? sessionEpoch;
+  final InstanceRequestScope? requestScope;
 
   @override
   Future<T> get<T>({
@@ -110,7 +152,35 @@ class HttpRadishApiClient implements RadishApiClient {
     String? bearerToken,
     Object? body,
   }) async {
+    requestScope?._begin(method);
+    try {
+      return await _sendWithRefresh(
+        method: method,
+        uri: uri,
+        decode: decode,
+        bearerToken: bearerToken,
+        body: body,
+      );
+    } finally {
+      requestScope?._end(method);
+    }
+  }
+
+  Future<T> _sendWithRefresh<T>({
+    required String method,
+    required Uri uri,
+    required JsonFactory<T> decode,
+    String? bearerToken,
+    Object? body,
+  }) async {
     final requestedBearerToken = _normalizeBearerToken(bearerToken);
+    final epoch = requestedBearerToken == null ? null : sessionEpoch?.call();
+    if ((epoch != null || requestScope != null) &&
+        ((requestedBearerToken != null && uri.scheme != 'https') ||
+            uri.userInfo.isNotEmpty ||
+            uri.origin != Uri.parse(environment.gatewayBaseUrl).origin)) {
+      throw const RadishApiClientException('请求地址与登录服务器不一致。');
+    }
     final effectiveBearerToken = await _resolveBearerToken(
       requestedBearerToken,
       forceRefresh: false,
@@ -118,6 +188,7 @@ class HttpRadishApiClient implements RadishApiClient {
 
     try {
       return await _sendOnce(
+        epoch: epoch,
         method: method,
         uri: uri,
         decode: decode,
@@ -131,11 +202,13 @@ class HttpRadishApiClient implements RadishApiClient {
         rethrow;
       }
 
+      _checkEpoch(epoch);
       final refreshedBearerToken = await _resolveBearerToken(
         effectiveBearerToken,
         forceRefresh: true,
       );
       return _sendOnce(
+        epoch: epoch,
         method: method,
         uri: uri,
         decode: decode,
@@ -145,15 +218,25 @@ class HttpRadishApiClient implements RadishApiClient {
     }
   }
 
+  void _checkEpoch(int? epoch) {
+    requestScope?._checkActive();
+    if (epoch != null && epoch != sessionEpoch?.call()) {
+      throw const RadishApiClientException('登录会话已变更，请重试。');
+    }
+  }
+
   Future<T> _sendOnce<T>({
+    required int? epoch,
     required String method,
     required Uri uri,
     required JsonFactory<T> decode,
     String? bearerToken,
     Object? body,
   }) async {
+    _checkEpoch(epoch);
     final client = HttpClient();
-    if (environment.allowLocalDevelopmentCertificates) {
+    requestScope?._clients.add(client);
+    if (epoch == null && environment.allowLocalDevelopmentCertificates) {
       client.badCertificateCallback = (certificate, host, port) {
         return environment.allowsBadCertificate(host, port);
       };
@@ -165,6 +248,10 @@ class HttpRadishApiClient implements RadishApiClient {
         'PUT' => await client.putUrl(uri),
         _ => await client.getUrl(uri),
       };
+      _checkEpoch(epoch);
+      if (epoch != null || requestScope != null) {
+        request.followRedirects = false;
+      }
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       if (bearerToken != null && bearerToken.trim().isNotEmpty) {
         request.headers.set(
@@ -178,7 +265,9 @@ class HttpRadishApiClient implements RadishApiClient {
       }
 
       final response = await request.close();
+      _checkEpoch(epoch);
       final responseBody = await response.transform(utf8.decoder).join();
+      _checkEpoch(epoch);
       final statusCode = response.statusCode;
       if (responseBody.isEmpty) {
         throw RadishApiClientException(
@@ -288,14 +377,19 @@ class HttpRadishApiClient implements RadishApiClient {
         ]),
       );
     } on SocketException catch (error) {
+      _checkEpoch(epoch);
       throw RadishApiClientException(
         '网络连接失败：${error.message}',
       );
+    } on IOException {
+      _checkEpoch(epoch);
+      rethrow;
     } on FormatException catch (error) {
       throw RadishApiClientException(
         '响应解析失败：${error.message}',
       );
     } finally {
+      requestScope?._clients.remove(client);
       client.close(force: true);
     }
   }

@@ -109,6 +109,8 @@ class RadishShellAccountAction extends StatelessWidget {
     required this.onOpenTheme,
     required this.onAuthenticate,
     this.onOpenServers,
+    this.serverAddress,
+    this.serverInstanceId,
     this.onOpenRecentForum,
     this.onOpenRecentDocument,
     super.key,
@@ -122,6 +124,8 @@ class RadishShellAccountAction extends StatelessWidget {
   final VoidCallback onOpenTheme;
   final VoidCallback onAuthenticate;
   final VoidCallback? onOpenServers;
+  final String? serverAddress;
+  final String? serverInstanceId;
   final VoidCallback? onOpenRecentForum;
   final VoidCallback? onOpenRecentDocument;
 
@@ -149,6 +153,20 @@ class RadishShellAccountAction extends StatelessWidget {
         }
       },
       itemBuilder: (context) => [
+        if (serverAddress case final address?)
+          PopupMenuItem<_AccountAction>(
+            enabled: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(address, style: Theme.of(context).textTheme.bodySmall),
+                if (serverInstanceId case final id?)
+                  Text('实例 ID  $id',
+                      style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
         PopupMenuItem<_AccountAction>(
           value: _AccountAction.profile,
           child: _ShellMenuItem(

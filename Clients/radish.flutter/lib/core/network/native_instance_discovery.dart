@@ -20,19 +20,49 @@ enum InstanceDiscoveryFailure implements Exception {
   issuerMismatch,
 }
 
-/// 已通过协议校验的实例。用户选择和登录在后续流程中完成。
+typedef ServerIdentity = ({String origin, String instanceId, String issuer});
+
+extension ServerIdentityJson on ServerIdentity {
+  Map<String, String> toJson() => {
+        'origin': origin,
+        'instanceId': instanceId,
+        'issuer': issuer,
+      };
+
+  // 存储的标识只用于与匿名发现结果比对，不能用它指定认证请求地址。
+  static ServerIdentity? fromJson(Object? value) {
+    if (value
+        case {
+          'origin': final String origin,
+          'instanceId': final String instanceId,
+          'issuer': final String issuer,
+        }) {
+      if (NativeInstanceDiscovery.isValidInstanceId(instanceId) &&
+          issuer == '$origin/') {
+        return (origin: origin, instanceId: instanceId, issuer: issuer);
+      }
+    }
+    return null;
+  }
+}
+
+/// 已通过协议校验的实例。
 final class DiscoveredNativeInstance {
   const DiscoveredNativeInstance._(this.gateway, this.instanceId, this.issuer);
 
   final Uri gateway;
   final String instanceId;
   final String issuer;
+
+  ServerIdentity get identity =>
+      (origin: gateway.origin, instanceId: instanceId, issuer: issuer);
 }
 
 final class NativeInstanceDiscovery {
-  const NativeInstanceDiscovery(this.environment);
+  const NativeInstanceDiscovery(this.environment, {this.expected});
 
   final AppEnvironment environment;
+  final ServerIdentity? expected;
   static const _deadline = Duration(seconds: 5);
   static const _maxBytes = 8 * 1024;
   static const _protocol = 1;
@@ -48,6 +78,34 @@ final class NativeInstanceDiscovery {
   static final _uuidPattern = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
   );
+
+  Future<ServerIdentity> verifyCurrent() async {
+    final target = parseGateway(environment.gatewayBaseUrl);
+    if (parseGateway(environment.authBaseUrl) != target ||
+        parseGateway(environment.apiBaseUrl) != target) {
+      throw InstanceDiscoveryFailure.issuerMismatch;
+    }
+    final identity = (await discover(target.origin)).identity;
+    if (expected != null && identity != expected) {
+      throw InstanceDiscoveryFailure.issuerMismatch;
+    }
+    return identity;
+  }
+
+  ServerIdentity? decodeStoredIdentity(String value) {
+    try {
+      final identity = ServerIdentityJson.fromJson(jsonDecode(value));
+      if (identity != null &&
+          identity.origin == parseGateway(identity.origin).origin) {
+        return identity;
+      }
+      return null;
+    } on FormatException {
+      return null;
+    } on InstanceDiscoveryFailure {
+      return null;
+    }
+  }
 
   Future<DiscoveredNativeInstance> discover(String address) async {
     final gateway = parseGateway(address);

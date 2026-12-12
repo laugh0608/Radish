@@ -5,12 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:crypto/crypto.dart';
 
 import '../config/app_environment.dart';
+import '../network/native_instance_discovery.dart';
 import 'authorization_code_exchange_service.dart';
 import 'native_auth_gateway.dart';
 import 'session_controller.dart';
 
 enum NativeAuthStatus {
   idle,
+  verifyingInstance,
   openingLogin,
   redeemingCode,
   openingLogout,
@@ -33,6 +35,9 @@ class NativeAuthState {
       : this._(
           status: NativeAuthStatus.openingLogin,
         );
+
+  const NativeAuthState.verifyingInstance()
+      : this._(status: NativeAuthStatus.verifyingInstance);
 
   const NativeAuthState.redeemingCode()
       : this._(
@@ -79,6 +84,20 @@ class NativeAuthController extends ChangeNotifier {
   final AuthorizationCodeExchangeService _exchangeService;
   final Future<bool> Function()? _confirmLogin;
   bool _preparingLogin = false;
+  bool _switchingServer = false;
+  String? _logoutState;
+  Object? _pageLogin;
+  String? _pageLoginState;
+  bool get _instanceBound => _sessionController.verifyInstance != null;
+
+  // 页面只持有进程内标记，不能获得 OIDC state 或 verifier。
+  Object? get pageLogin => _pageLogin;
+
+  bool canResumePageLogin(Object? marker) =>
+      !_instanceBound ||
+      (marker != null &&
+          identical(marker, _pageLogin) &&
+          _state.isRedeemingCode);
 
   NativeAuthState _state = const NativeAuthState.idle();
   Future<void>? _consumeFuture;
@@ -86,6 +105,21 @@ class NativeAuthController extends ChangeNotifier {
   NativeAuthState get state => _state;
 
   bool get requiresServerConfirmation => _confirmLogin != null;
+
+  // 与登录、换码和恢复前台的回调互斥。切换成功后旧控制器永久停用。
+  bool beginServerSwitch() {
+    if (_switchingServer ||
+        _preparingLogin ||
+        _state.isBusy ||
+        _consumeFuture != null ||
+        !_sessionController.canSwitchServer) {
+      return false;
+    }
+    _switchingServer = true;
+    return true;
+  }
+
+  void cancelServerSwitch() => _switchingServer = false;
 
   void dismissError() {
     if (_state.lastErrorMessage == null || _state.lastErrorMessage!.isEmpty) {
@@ -96,8 +130,17 @@ class NativeAuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> startLogin({Future<void> Function()? onConfirmed}) async {
-    if (_state.isBusy || _preparingLogin) return;
+  Future<void> startLogin({
+    Future<void> Function()? onConfirmed,
+    Map<String, Object?>? returnContext,
+  }) async {
+    if (_switchingServer || _state.isBusy || _preparingLogin) return;
+    if (_instanceBound &&
+        (_consumeFuture != null || !_sessionController.state.isAnonymous)) {
+      return;
+    }
+    final epoch = _sessionController.sessionEpoch;
+    ServerIdentity? instance;
     _preparingLogin = true;
     try {
       final confirm = _confirmLogin;
@@ -106,6 +149,28 @@ class NativeAuthController extends ChangeNotifier {
               !_sessionController.state.isAnonymous ||
               _state.isBusy)) {
         return;
+      }
+      final verify = _sessionController.verifyInstance;
+      if (verify != null) {
+        _state = const NativeAuthState.verifyingInstance();
+        notifyListeners();
+        try {
+          instance = await verify();
+        } on InstanceDiscoveryFailure catch (error) {
+          _state = NativeAuthState.idle(
+            lastErrorMessage: error == InstanceDiscoveryFailure.unsupported
+                ? '当前服务器未开放实例发现，暂时无法登录。'
+                : '无法验证当前服务器，请检查服务器配置和网络后重试。',
+          );
+          notifyListeners();
+          return;
+        }
+        _state = const NativeAuthState.idle();
+        if (!_isCurrentGuest(epoch)) {
+          notifyListeners();
+          return;
+        }
+        _logoutState = null;
       }
       if (onConfirmed != null) {
         try {
@@ -119,20 +184,36 @@ class NativeAuthController extends ChangeNotifier {
         }
       }
       if (_state.isBusy ||
+          (_instanceBound && !_isCurrentGuest(epoch)) ||
           (confirm != null && !_sessionController.state.isAnonymous)) {
+        if (_instanceBound) notifyListeners();
         return;
       }
+      await _openBrowserForLogin(instance, epoch, returnContext);
     } finally {
       _preparingLogin = false;
     }
+  }
 
+  Future<void> _openBrowserForLogin(ServerIdentity? instance, int epoch,
+      Map<String, Object?>? returnContext) async {
     _state = const NativeAuthState.openingLogin();
     notifyListeners();
 
     try {
-      final attempt = _createAuthorizationAttempt();
+      final attempt = _createAuthorizationAttempt(instance, returnContext);
       await _gateway.writeAuthorizationAttempt(attempt);
+      if (_instanceBound && !_isCurrentGuest(epoch)) {
+        await _gateway.clearAuthorizationAttempt();
+        _state = const NativeAuthState.idle();
+        notifyListeners();
+        return;
+      }
       await _gateway.openAuthorizeUrl(_buildAuthorizeUri(attempt));
+      if (_instanceBound) {
+        _pageLogin = Object();
+        _pageLoginState = attempt.state;
+      }
     } catch (_) {
       try {
         await _gateway.clearAuthorizationAttempt();
@@ -147,13 +228,16 @@ class NativeAuthController extends ChangeNotifier {
   }
 
   Future<void> startLogout() async {
-    if (_state.isBusy) {
+    if (_switchingServer ||
+        _state.isBusy ||
+        (_instanceBound && _preparingLogin)) {
       return;
     }
 
     _state = const NativeAuthState.openingLogout();
     notifyListeners();
 
+    final instance = _sessionController.state.session?.instance;
     var authorizationAttemptCleanupFailed = false;
     try {
       await _gateway.clearAuthorizationAttempt();
@@ -162,10 +246,12 @@ class NativeAuthController extends ChangeNotifier {
     }
 
     var browserLogoutFailed = false;
-    try {
-      await _gateway.openLogoutUrl(_buildLogoutUri());
-    } catch (_) {
-      browserLogoutFailed = true;
+    if (!_instanceBound) {
+      try {
+        await _gateway.openLogoutUrl(_buildLogoutUri());
+      } catch (_) {
+        browserLogoutFailed = true;
+      }
     }
 
     try {
@@ -176,6 +262,24 @@ class NativeAuthController extends ChangeNotifier {
       );
       notifyListeners();
       return;
+    }
+
+    final verify = _sessionController.verifyInstance;
+    if (verify != null) {
+      final epoch = _sessionController.sessionEpoch;
+      try {
+        if (instance != null &&
+            instance == await verify() &&
+            _isCurrentGuest(epoch)) {
+          _logoutState = _createRandomBase64Url();
+          await _gateway.openLogoutUrl(_buildLogoutUri());
+        } else {
+          browserLogoutFailed = true;
+        }
+      } catch (_) {
+        _logoutState = null;
+        browserLogoutFailed = true;
+      }
     }
 
     if (authorizationAttemptCleanupFailed) {
@@ -203,12 +307,28 @@ class NativeAuthController extends ChangeNotifier {
   }
 
   Future<void> consumePendingCallback() {
+    if (_switchingServer ||
+        (_instanceBound && (_preparingLogin || _state.isOpeningLogout))) {
+      return Future.value();
+    }
     return _consumeFuture ??=
         _consumePendingCallback().whenComplete(() => _consumeFuture = null);
   }
 
   Future<void> _consumePendingCallback() async {
-    final callback = await _gateway.takePendingCallback();
+    final epoch = _sessionController.sessionEpoch;
+    NativeAuthCallbackPayload? callback;
+    try {
+      callback = await _gateway.takePendingCallback();
+    } on Exception {
+      if (!_instanceBound) rethrow;
+      _state = const NativeAuthState.idle(
+        lastErrorMessage: '无法读取登录回调，请重试。',
+      );
+      notifyListeners();
+      return;
+    }
+    if (_instanceBound && epoch != _sessionController.sessionEpoch) return;
     if (callback == null) {
       if (_state.isOpeningLogin) {
         _state = const NativeAuthState.idle(
@@ -226,6 +346,12 @@ class NativeAuthController extends ChangeNotifier {
     }
 
     if (callback.type == NativeAuthCallbackType.logout) {
+      if (_instanceBound) {
+        if (_logoutState != null && callback.state == _logoutState) {
+          _logoutState = null;
+        }
+        return;
+      }
       if (!_state.isIdle || _state.lastErrorMessage != null) {
         _state = const NativeAuthState.idle();
         notifyListeners();
@@ -233,7 +359,20 @@ class NativeAuthController extends ChangeNotifier {
       return;
     }
 
-    final attempt = await _gateway.takeAuthorizationAttempt();
+    if (_instanceBound && !_isCurrentGuest(epoch)) return;
+    NativeOidcAuthorizationAttempt? attempt;
+    try {
+      attempt = _instanceBound
+          ? await _gateway.readAuthorizationAttempt()
+          : await _gateway.takeAuthorizationAttempt();
+    } on Exception {
+      if (!_instanceBound) rethrow;
+      _state = const NativeAuthState.idle(
+        lastErrorMessage: '无法读取本机登录尝试，请重新登录。',
+      );
+      notifyListeners();
+      return;
+    }
     if (!_isValidAuthorizationAttempt(attempt)) {
       _state = const NativeAuthState.idle(
         lastErrorMessage: '找不到对应的登录尝试，或登录尝试已经过期。',
@@ -242,13 +381,53 @@ class NativeAuthController extends ChangeNotifier {
       return;
     }
 
-    final callbackState = callback.state?.trim();
-    if (callbackState == null || callbackState != attempt!.state) {
+    final callbackState =
+        _instanceBound ? callback.state : callback.state?.trim();
+    if (attempt == null ||
+        callbackState != attempt.state ||
+        (_instanceBound && !_matchesBoundCallback(callback, attempt))) {
       _state = const NativeAuthState.idle(
         lastErrorMessage: '登录回调校验失败，请重新登录。',
       );
       notifyListeners();
       return;
+    }
+
+    final verify = _sessionController.verifyInstance;
+    if (verify != null) {
+      try {
+        if (await verify() != attempt.instance ||
+            !_isCurrentGuest(epoch) ||
+            !_isValidAuthorizationAttempt(attempt)) {
+          throw InstanceDiscoveryFailure.issuerMismatch;
+        }
+        // 同一窗口只允许一个消费流程。核验期间禁止开始下一次登录。
+        final current = await _gateway.readAuthorizationAttempt();
+        if (current == null ||
+            current.state != attempt.state ||
+            current.instance != attempt.instance ||
+            !_isCurrentGuest(epoch)) {
+          throw InstanceDiscoveryFailure.issuerMismatch;
+        }
+        await _gateway.clearAuthorizationAttempt();
+        if (callback.error != null) {
+          _pageLogin = null;
+          _pageLoginState = null;
+        }
+      } on InstanceDiscoveryFailure {
+        _state = const NativeAuthState.idle(
+          lastErrorMessage: '无法确认授权时的服务器，请重新登录。',
+        );
+        notifyListeners();
+        return;
+      } on Exception {
+        _state = const NativeAuthState.idle(
+          lastErrorMessage: '无法安全完成登录尝试，请重新登录。',
+        );
+        notifyListeners();
+        return;
+      }
+      if (!_isCurrentGuest(epoch)) return;
     }
 
     final callbackError = callback.error?.trim();
@@ -280,7 +459,16 @@ class NativeAuthController extends ChangeNotifier {
         redirectUri: _environment.nativeOidcRedirectUri,
         codeVerifier: attempt.codeVerifier,
       );
-      await _sessionController.setSession(session);
+      if (_instanceBound && !_isCurrentGuest(epoch)) {
+        _state = const NativeAuthState.idle();
+        notifyListeners();
+        return;
+      }
+      if (_pageLoginState != attempt.state) _pageLogin = null;
+      await _sessionController.setSession(
+        _instanceBound ? session.copyWith(instance: attempt.instance) : session,
+        loginReturn: _instanceBound ? attempt.returnContext : null,
+      );
       _state = const NativeAuthState.idle();
     } on AuthorizationCodeExchangeException catch (error) {
       _state = NativeAuthState.idle(
@@ -290,12 +478,31 @@ class NativeAuthController extends ChangeNotifier {
       _state = const NativeAuthState.idle(
         lastErrorMessage: '无法完成本次登录回调。',
       );
+    } finally {
+      _pageLogin = null;
+      _pageLoginState = null;
     }
 
     notifyListeners();
   }
 
-  NativeOidcAuthorizationAttempt _createAuthorizationAttempt() {
+  bool _isCurrentGuest(int epoch) =>
+      _sessionController.sessionEpoch == epoch &&
+      _sessionController.state.isAnonymous;
+
+  bool _matchesBoundCallback(NativeAuthCallbackPayload callback,
+      NativeOidcAuthorizationAttempt attempt) {
+    if (attempt.instance == null ||
+        callback.issuer != attempt.instance!.issuer ||
+        (callback.code == null) == (callback.error == null)) {
+      return false;
+    }
+    final value = callback.code ?? callback.error!;
+    return value.isNotEmpty && value.trim() == value;
+  }
+
+  NativeOidcAuthorizationAttempt _createAuthorizationAttempt(
+      ServerIdentity? instance, Map<String, Object?>? returnContext) {
     final state = _createRandomBase64Url();
     final codeVerifier = _createRandomBase64Url();
     return NativeOidcAuthorizationAttempt(
@@ -303,6 +510,8 @@ class NativeAuthController extends ChangeNotifier {
       codeVerifier: codeVerifier,
       redirectUri: _environment.nativeOidcRedirectUri,
       startedAt: DateTime.now().toUtc(),
+      instance: instance,
+      returnContext: instance == null ? null : returnContext,
     );
   }
 
@@ -349,6 +558,7 @@ class NativeAuthController extends ChangeNotifier {
         'client_id': _environment.oidcClientId,
         'post_logout_redirect_uri':
             _environment.nativeOidcPostLogoutRedirectUri,
+        if (_logoutState != null) 'state': _logoutState!,
       },
     );
   }

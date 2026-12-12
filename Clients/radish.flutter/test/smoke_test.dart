@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:radish_flutter/app/app.dart';
+import 'package:radish_flutter/app/instance_follow_ups.dart';
 import 'package:radish_flutter/core/auth/authorization_code_exchange_service.dart';
 import 'package:radish_flutter/core/auth/native_auth_controller.dart';
 import 'package:radish_flutter/core/auth/native_auth_gateway.dart';

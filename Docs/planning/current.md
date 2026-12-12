@@ -19,7 +19,7 @@
 
 ## 客户端交付目标
 
-2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 游客选择与恢复已通过离线测试，认证与缓存隔离、双实例切换和官方端点交付仍待验收。
+2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 的游客选择、认证隔离、本地私域隔离和[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已通过[本地双实例主流程联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。官方服务暂未开放。
 
 ## 功能优先与依赖维护边界
 
@@ -31,8 +31,8 @@
 
 ## 接下来的事项
 
-1. **下一批评审 macOS OIDC 实例绑定与旧会话归属。** 按实例和签发方绑定授权尝试，核对回调的 `state` 和 `iss`，隔离迟到的换码与刷新结果。无法证明归属的旧会话要求重新登录。接入前登录仍使用构建配置的服务器。[切换与数据归属](../frontend/client-server-connection-plan.md#isolation)
-2. **完成 macOS 私域隔离与切换。** 复核缓存、通知、实时连接、深链和重启恢复。最终用同一安装包在两个隔离实例间完成登录、读取、参与、退出和重启。官方端点交付另验。[客户端连接规划](../frontend/client-server-connection-plan.md)
+1. **优先处理 macOS 详情返回会丢失未发评论的问题。** [双实例联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)在两站复现。先明确未提交内容的离开规则，确认范围后再实现和回归。主窗口的游客发帖草稿已通过取消、失败和成功切换验证。
+2. **核对剩余连接边界。** 未决写入和迟到响应已有离线回归，原生令牌过期与网络竞态尚未在真实宿主中强制复现。评估是否需要由 Gateway 公开标准 OIDC 元数据。官方端点开放后单独验收。[客户端连接规划](../frontend/client-server-connection-plan.md#dual-instance)
 3. **功能收口后集中验收桌面平台。** 日志候选与计划内产品功能完成、准备正式发布并转入长期维护时，再启动 P8-C Windows、P8-D Linux 和 P8-E 成组验收。届时按平台核对工具链、安全存储、窗口输入、重启和分发条件。日常功能迭代在本机 macOS 验证，产品需要的数据库和浏览器按功能使用。
 
 开发只用本机 macOS，优先完成当前可做的功能。本机不再提供 Windows / Linux UTM 虚拟机，待相应机器到位后再做原生兼容验收。特殊验证可用 Docker，移动端可复用本机已有的 Android / iOS 模拟器。每轮先检查可用空间，结束或中止后清理本轮容器、测试卷、绑定挂载目录中的测试数据，以及模拟器里的测试应用、数据和临时文件。保留共享卷、宿主原文件和已有模拟器。
@@ -55,14 +55,14 @@
 | Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭 | 新改动仍按影响面复核；共享测试不替代平台验收 |
 | Android | P6 双 AVD 验收，`Android UI AVD RC Go` | P6-C 真机、正式签名与外部分发 |
 | iOS | P7-C `Simulator Go`、P7-D1 minimal readiness 已关闭 | 无付费会员与测试真机，P7-D2 / D3 暂缓；External TestFlight / App Store 后置 |
-| macOS | P8-B1 工程与 P8-B2 本地 development 运行态 `Go`，游客服务器选择与恢复通过离线测试 | 认证和私域隔离、双实例运行验收、正式签名、公证、安装包与分发 |
+| macOS | P8-B1 工程与 P8-B2 单实例本地运行态 `Go`。应用下限 13.0，双架构 Release 已在 Apple Silicon 跑通本地双实例主流程 | 详情返回时未发布内容的保护、最低系统实机兼容性、正式签名、公证、安装包与分发 |
 | Windows / Linux | 共享 expanded UI 可继承；runtime 仍为显式 `unsupported` 内存 shell | Windows P8-C、Linux P8-D 平台建设及 P8-E 成组门禁 |
 
 正式产品线只保留 Web 与 Flutter Native；Web 优先，Flutter mobile-first、desktop stage-gated。WebOS `/desktop` 仅历史兼容，Tauri 正式弃用。
 
 ## 最近结论
 
-12 月 12 日，[首批发现](../frontend/client-server-connection-plan.md#discovery)已实现 Auth 只读接口与 Flutter 独立校验，发现默认关闭。[第二批选择](../frontend/client-server-connection-plan.md#selection)已支持 macOS 游客验证并确认保存一个自部署地址，启动复验失败可重试。保存不切换登录和业务请求，尚未进行双实例联验。
+12 月 12 日，[匿名发现](../frontend/client-server-connection-plan.md#discovery)默认关闭。macOS 的[第五批双实例联验](../frontend/client-server-connection-plan.md#dual-instance)已跑通 A → B → A。同一候选在两站独立登录、评论、退出和恢复。最近阅读及通知按实例隔离，单站不可用时不会静默回退。切换须先退出并明确确认，旧版会话须重登。
 
 12 月 7 日，农场首批完成 SQLite、PostgreSQL 与隔离 PC / mobile 联验。从 Workbench 进入，完成领种、播种、五分钟成熟、收获入仓和再次播种。[农场契约](../features/farm-first-loop.md) · [验收记录](../records/farm-first-loop-2026-12-07.md)
 
@@ -79,7 +79,8 @@
 ## 当前平台边界
 
 - macOS 已使用真实安全存储与 native auth owner。无付费会员的 ad-hoc 候选使用加密本机登录 Keychain，固定 `first_unlock_this_device`、`synchronizable: false` 与 `usesDataProtectionKeychain: false`；未来正式签名时重新评估。
-- macOS 本地运行证据来自完成深度签名校验的 standalone Debug app。会改写 framework 并影响嵌套签名的 `flutter run / attach` 不作为候选证据。
+- 本机 Xcode 27.2 的构建兼容性已复核。应用最低版本为 macOS 13.0，RunnerTests 为 14.0。arm64 Debug 和 arm64 / x86_64 Release 均通过本机构建及 ad-hoc 签名检查。[编译边界](../features/flutter-native-product-ui-design.md#macos-build-compatibility)
+- macOS 单实例证据来自独立 Debug 应用，双实例证据来自已核对内容摘要的独立 Release。两者均通过深度签名校验。不要用会改写 framework 的 `flutter run / attach` 代替独立候选验收。
 - iOS 近期 Internal TestFlight 临时复用生产 Gateway 的裁决继续有效，但 D2 / D3 尚未执行；该裁决不授权访问生产数据或执行 Apple 外部操作。
 - 以上具体契约以[Flutter Native 专题](/features/flutter-native-product-ui-design)和对应记录为准。
 

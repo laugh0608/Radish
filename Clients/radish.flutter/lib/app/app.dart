@@ -24,6 +24,7 @@ import '../features/profile/data/profile_repository.dart';
 import '../features/shell/presentation/radish_flutter_shell.dart';
 import '../features/shop/data/shop_repository.dart';
 import '../features/wallet/data/wallet_repository.dart';
+import 'instance_follow_ups.dart';
 
 class RadishApp extends StatefulWidget {
   const RadishApp({
@@ -44,6 +45,7 @@ class RadishApp extends StatefulWidget {
     this.appLifecycleGateway = const EmptyAppLifecycleGateway(),
     this.themeController,
     this.serverSelector,
+    this.instanceFollowUps,
     this.initialForumHandoffTarget,
     super.key,
   });
@@ -65,6 +67,7 @@ class RadishApp extends StatefulWidget {
   final AppLifecycleGateway appLifecycleGateway;
   final RadishThemeController? themeController;
   final ServerSelector? serverSelector;
+  final InstanceFollowUps? instanceFollowUps;
   final ForumDetailHandoffTarget? initialForumHandoffTarget;
 
   @override
@@ -81,6 +84,7 @@ class _RadishAppState extends State<RadishApp> {
     _attachThemeController();
     widget.sessionController.addListener(_syncSession);
     unawaited(_themeController.restore());
+    if (!widget.sessionController.state.isRestoring) _syncSession();
     unawaited(widget.sessionController.restore());
   }
 
@@ -95,6 +99,10 @@ class _RadishAppState extends State<RadishApp> {
       _syncSession();
     }
 
+    if (oldWidget.instanceFollowUps != widget.instanceFollowUps) {
+      oldWidget.instanceFollowUps?.bind(null);
+      _syncSession();
+    }
     if (oldWidget.themeController != widget.themeController) {
       if (_ownsThemeController) {
         _themeController.dispose();
@@ -108,6 +116,7 @@ class _RadishAppState extends State<RadishApp> {
   @override
   void dispose() {
     widget.sessionController.removeListener(_syncSession);
+    widget.instanceFollowUps?.bind(null);
     if (_ownsThemeController) {
       _themeController.dispose();
     }
@@ -128,8 +137,12 @@ class _RadishAppState extends State<RadishApp> {
       unawaited(widget.serverSelector?.controller.restore());
     }
     final session = widget.sessionController.state.session;
+    if (widget.instanceFollowUps?.bind(session) == true) {
+      widget.serverSelector?.resetNavigation();
+    }
     unawaited(
       _themeController.syncSession(
+        instance: session?.instance,
         userId: session?.userId,
         accessToken: session?.accessToken,
       ),
@@ -178,8 +191,10 @@ class _RadishAppState extends State<RadishApp> {
                   shopRepository: widget.shopRepository,
                   walletRepository: widget.walletRepository,
                   experienceRepository: widget.experienceRepository,
-                  followUpStore: widget.followUpStore,
-                  docsFollowUpStore: widget.docsFollowUpStore,
+                  followUpStore:
+                      widget.instanceFollowUps?.forum ?? widget.followUpStore,
+                  docsFollowUpStore: widget.instanceFollowUps?.docs ??
+                      widget.docsFollowUpStore,
                   notificationRepository: widget.notificationRepository,
                   appLifecycleGateway: widget.appLifecycleGateway,
                   themeController: _themeController,

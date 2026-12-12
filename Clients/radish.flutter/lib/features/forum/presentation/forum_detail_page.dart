@@ -80,6 +80,7 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
   bool _isNavigatingToComment = false;
   bool _wasAuthenticated = false;
   bool _requestedSignInFromDetail = false;
+  Object? _detailLogin;
   bool _shouldReturnToQuickReplyAfterLogin = false;
   bool _shouldReturnToAnswerComposerAfterLogin = false;
   bool _shouldReturnToCommentComposerAfterLogin = false;
@@ -591,6 +592,10 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
       _shouldReturnToQuickReplyAfterLogin = false;
       _shouldReturnToAnswerComposerAfterLogin = false;
       _shouldReturnToCommentComposerAfterLogin = false;
+      if (widget.authController?.canResumePageLogin(_detailLogin) == false) {
+        _wasAuthenticated = isAuthenticated;
+        return;
+      }
       final onConsume = widget.onConsumeActiveDetailLoginTarget;
       if (onConsume != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1105,6 +1110,7 @@ class _ForumDetailPageState extends State<ForumDetailPage> {
     }
     if (!mounted) return;
     final auth = widget.authController;
+    _detailLogin = auth?.pageLogin;
     if (auth != null && auth.requiresServerConfirmation && auth.state.isIdle) {
       _requestedSignInFromDetail = false;
       _shouldReturnToQuickReplyAfterLogin = false;

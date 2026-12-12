@@ -16,6 +16,7 @@ Future<void> showRadishThemeSelector({
   final windowClass = RadishWindowClassResolution.fromWidth(
     MediaQuery.sizeOf(context).width,
   );
+  final instance = controller.instance;
   final content = _RadishThemeSelector(
     controller: controller,
     userId: userId,
@@ -43,7 +44,7 @@ Future<void> showRadishThemeSelector({
       ),
     );
   } finally {
-    controller.clearThemePreview();
+    if (controller.instance == instance) controller.clearThemePreview();
   }
 }
 
@@ -66,6 +67,7 @@ class _RadishThemeSelector extends StatefulWidget {
 
 class _RadishThemeSelectorState extends State<_RadishThemeSelector> {
   late RadishThemeId _candidateTheme;
+  late final _instance = widget.controller.instance;
 
   @override
   void initState() {
@@ -79,6 +81,16 @@ class _RadishThemeSelectorState extends State<_RadishThemeSelector> {
       animation: widget.controller,
       builder: (context, child) {
         final state = widget.controller.state;
+        if (_instance != widget.controller.instance ||
+            (_instance != null && state.userId != widget.userId)) {
+          final route = ModalRoute.of(context);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && route != null && route.isActive) {
+              Navigator.of(context).removeRoute(route);
+            }
+          });
+          return const SizedBox.shrink();
+        }
         final candidateChanged = _candidateTheme != state.currentTheme;
         final canApply = !state.isSyncing &&
             _isAvailable(_candidateTheme, state) &&
@@ -111,6 +123,7 @@ class _RadishThemeSelectorState extends State<_RadishThemeSelector> {
                           : () => widget.controller.syncSession(
                                 userId: widget.userId,
                                 accessToken: widget.accessToken,
+                                instance: _instance,
                                 force: true,
                               ),
                       icon: const Icon(RadishIcons.refresh),

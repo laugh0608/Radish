@@ -5,23 +5,34 @@ import '../../core/network/native_instance_discovery.dart';
 import '../../core/theme/radish_theme.dart';
 import '../../shared/icons/radish_icons.dart';
 import '../../shared/widgets/radish_state_chip.dart';
+import 'active_server_store.dart';
 import 'server_selection_controller.dart';
+
+part 'server_switch_dialog.dart';
 
 /// 登录可能来自任一详情页，统一从应用导航器展示当前登录目标。
 final class ServerSelector {
   ServerSelector(this.controller);
 
   final ServerSelectionController controller;
-  final navigatorKey = GlobalKey<NavigatorState>();
+  GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  GlobalKey<NavigatorState> get navigatorKey => _navigatorKey;
   bool _visible = false;
 
-  Future<void> openSettings() async {
-    await _open(forLogin: false);
+  void resetNavigation() {
+    _navigatorKey = GlobalKey<NavigatorState>();
+    _visible = false;
+  }
+
+  Future<void> openSettings({bool hasDraft = false}) async {
+    // 详情、付款和编辑窗口需要先走各自的离开确认。
+    if (navigatorKey.currentState?.canPop() == true) return;
+    await _open(forLogin: false, hasDraft: hasDraft);
   }
 
   Future<bool> confirmLogin() => _open(forLogin: true);
 
-  Future<bool> _open({required bool forLogin}) async {
+  Future<bool> _open({required bool forLogin, bool hasDraft = false}) async {
     final context = navigatorKey.currentState?.overlay?.context;
     if (context == null || _visible) return false;
     _visible = true;
@@ -29,7 +40,8 @@ final class ServerSelector {
           MediaQuery.sizeOf(context).width,
         ) ==
         RadishWindowClass.compact;
-    final panel = _ServerPanel(controller: controller, forLogin: forLogin);
+    final panel = _ServerPanel(
+        controller: controller, forLogin: forLogin, hasDraft: hasDraft);
     try {
       final confirmed = compact
           ? await showModalBottomSheet<bool>(
@@ -65,10 +77,14 @@ final class ServerSelector {
 }
 
 class _ServerPanel extends StatefulWidget {
-  const _ServerPanel({required this.controller, required this.forLogin});
+  const _ServerPanel(
+      {required this.controller,
+      required this.forLogin,
+      required this.hasDraft});
 
   final ServerSelectionController controller;
   final bool forLogin;
+  final bool hasDraft;
 
   @override
   State<_ServerPanel> createState() => _ServerPanelState();
@@ -111,6 +127,19 @@ class _ServerPanelState extends State<_ServerPanel> {
     widget.controller.verify(_address.text);
   }
 
+  void _confirmSwitch({ServerIdentity? saved}) {
+    _addressFocus.unfocus();
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _ServerSwitchDialog(
+        controller: widget.controller,
+        saved: saved,
+        hasDraft: widget.hasDraft,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -120,6 +149,9 @@ class _ServerPanelState extends State<_ServerPanel> {
       listenable: controller,
       builder: (context, _) {
         final saving = controller.status == ServerSelectionStatus.saving;
+        final canSwitch = !widget.forLogin && controller.onActivate != null;
+        final saved = controller.saved;
+        final active = controller.active;
         return SingleChildScrollView(
           padding: const EdgeInsets.all(RadishSpacing.xLarge),
           child: Column(
@@ -138,39 +170,54 @@ class _ServerPanelState extends State<_ServerPanel> {
                 ),
               ]),
               const SizedBox(height: RadishSpacing.medium),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: tokens.actionSoft,
-                  borderRadius: BorderRadius.circular(RadishRadii.medium),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(RadishSpacing.large),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Icon(RadishIcons.server,
-                            color: tokens.action, size: 18),
-                        const SizedBox(width: RadishSpacing.small),
-                        Expanded(
-                            child: Text('当前服务器',
-                                style: theme.textTheme.titleMedium)),
-                      ]),
-                      const SizedBox(height: RadishSpacing.small),
-                      SelectableText(controller.currentServer),
-                      if (widget.forLogin) ...[
-                        const SizedBox(height: RadishSpacing.medium),
-                        FilledButton(
-                          onPressed: saving
-                              ? null
-                              : () => Navigator.pop(context, true),
-                          child: const Text('在当前服务器登录'),
-                        ),
+              if (!controller.recovering)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: tokens.actionSoft,
+                    borderRadius: BorderRadius.circular(RadishRadii.medium),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(RadishSpacing.large),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Icon(RadishIcons.server,
+                              color: tokens.action, size: 18),
+                          const SizedBox(width: RadishSpacing.small),
+                          Expanded(
+                              child: Text('当前服务器',
+                                  style: theme.textTheme.titleMedium)),
+                        ]),
+                        const SizedBox(height: RadishSpacing.small),
+                        SelectableText(controller.currentServer),
+                        if (active != null)
+                          Text('实例 ID  ${active.instanceId}',
+                              style: theme.textTheme.bodySmall),
+                        if (widget.forLogin) ...[
+                          const SizedBox(height: RadishSpacing.medium),
+                          FilledButton(
+                            onPressed: saving
+                                ? null
+                                : () => Navigator.pop(context, true),
+                            child: const Text('在当前服务器登录'),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              if (canSwitch &&
+                  controller.buildServer != null &&
+                  (controller.recovering ||
+                      controller.currentServer != controller.buildServer))
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: saving ? null : () => _confirmSwitch(),
+                    child: const Text('切回构建服务器'),
+                  ),
+                ),
               const SizedBox(height: RadishSpacing.large),
               Wrap(
                 spacing: RadishSpacing.small,
@@ -186,7 +233,9 @@ class _ServerPanelState extends State<_ServerPanel> {
               Text('自部署服务器', style: theme.textTheme.titleMedium),
               const SizedBox(height: RadishSpacing.xSmall),
               Text(
-                '地址仅保存在本机，暂不支持切换登录。',
+                widget.forLogin
+                    ? '保存地址后，可在游客菜单中切换服务器。'
+                    : '地址仅保存在本机。确认切换后才会从新服务器加载内容。',
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: tokens.textMuted),
               ),
@@ -219,6 +268,16 @@ class _ServerPanelState extends State<_ServerPanel> {
               ),
               const SizedBox(height: RadishSpacing.medium),
               _VerificationResult(controller: controller, onVerify: _verify),
+              if (canSwitch &&
+                  saved != null &&
+                  controller.status == ServerSelectionStatus.verified &&
+                  (controller.recovering || saved != active)) ...[
+                const SizedBox(height: RadishSpacing.medium),
+                FilledButton(
+                  onPressed: () => _confirmSwitch(saved: saved),
+                  child: const Text('切换到已保存的服务器'),
+                ),
+              ],
             ],
           ),
         );
@@ -269,7 +328,8 @@ class _VerificationResult extends StatelessWidget {
       ServerSelectionStatus.reading => '正在读取本机记录…',
       ServerSelectionStatus.readFailed => '无法读取本机记录，请重试。',
       ServerSelectionStatus.checking => '正在验证服务器…',
-      ServerSelectionStatus.checkFailed => _failureText(controller.failure!),
+      ServerSelectionStatus.checkFailed =>
+        discoveryFailureText(controller.failure!),
       ServerSelectionStatus.saving => '正在保存…',
       ServerSelectionStatus.saveFailed => '保存失败，请重试。',
       ServerSelectionStatus.verified => '已保存，服务器验证通过。',
@@ -332,7 +392,7 @@ class _VerificationResult extends StatelessWidget {
   }
 }
 
-String _failureText(InstanceDiscoveryFailure error) => switch (error) {
+String discoveryFailureText(InstanceDiscoveryFailure error) => switch (error) {
       InstanceDiscoveryFailure.invalidAddress =>
         '请输入完整的 HTTPS 站点地址，不含路径、参数或账号。',
       InstanceDiscoveryFailure.untrustedCertificate => '无法验证服务器证书，请核对域名和证书。',

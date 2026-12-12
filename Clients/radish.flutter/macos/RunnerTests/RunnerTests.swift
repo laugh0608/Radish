@@ -1,12 +1,11 @@
-import Cocoa
-import FlutterMacOS
+import Foundation
 import XCTest
 
 class RunnerTests: XCTestCase {
   func testAuthCallbackPayloadParsesLoginCode() throws {
     let payload = RadishNativeAuthCallbackPayloads.payload(
       for: try XCTUnwrap(
-        URL(string: "radish://oidc/callback?code=native-code-1&state=native-state-1")
+        URL(string: "radish://oidc/callback?code=native-code-1&state=native-state-1&iss=https%3A%2F%2Fcommunity.radishx.com%2F")
       )
     )
 
@@ -16,6 +15,7 @@ class RunnerTests: XCTestCase {
         "type": "login",
         "code": "native-code-1",
         "state": "native-state-1",
+        "iss": "https://community.radishx.com/",
       ]
     )
   }
@@ -24,7 +24,7 @@ class RunnerTests: XCTestCase {
     let payload = RadishNativeAuthCallbackPayloads.payload(
       for: try XCTUnwrap(
         URL(
-          string: "radish://oidc/callback?error=access_denied&error_description=User%20canceled&state=native-state-2"
+          string: "radish://oidc/callback?error=access_denied&error_description=User%20canceled&state=native-state-2&iss=https%3A%2F%2Fcommunity.radishx.com%2F"
         )
       )
     )
@@ -34,6 +34,7 @@ class RunnerTests: XCTestCase {
       [
         "type": "login",
         "state": "native-state-2",
+        "iss": "https://community.radishx.com/",
         "error": "access_denied",
         "errorDescription": "User canceled",
       ]
@@ -42,15 +43,34 @@ class RunnerTests: XCTestCase {
 
   func testAuthCallbackPayloadParsesLogoutCompletion() throws {
     let payload = RadishNativeAuthCallbackPayloads.payload(
-      for: try XCTUnwrap(URL(string: "radish://oidc/logout-complete"))
+      for: try XCTUnwrap(URL(string: "radish://oidc/logout-complete?state=logout-state"))
     )
 
-    XCTAssertEqual(try decode(payload), ["type": "logout"])
+    XCTAssertEqual(try decode(payload), ["type": "logout", "state": "logout-state"])
+  }
+
+  func testLoginRequiresUnambiguousStateIssuerAndOutcome() throws {
+    for query in [
+      "state=a&code=c", "state=a&error=access_denied",
+      "iss=i&code=c", "state=&iss=i&code=c", "state=a&iss=&code=c",
+      "state=a&state=a&iss=i&code=c", "state=a&iss=i&%69ss=i&error=denied",
+      "state=%20a&iss=i&code=c", "state=a&iss=i%20&code=c",
+      "state=a&iss=i&code=c&code=c", "state=a&iss=i&code=c&error=denied",
+      "state=a&iss=i&error=denied&error=denied", "state=a&iss=i",
+    ] {
+      let url = try XCTUnwrap(URL(string: "radish://oidc/callback?" + query))
+      XCTAssertNil(RadishNativeAuthCallbackPayloads.payload(for: url), query)
+    }
   }
 
   func testAuthCallbackPayloadRejectsUntrustedUris() throws {
     let urls = [
-      "https://localhost/callback?code=1",
+      "https://localhost/callback?code=1&state=a&iss=i",
+      "radish://user@oidc/callback?code=c&state=a&iss=i",
+      "radish://oidc:443/callback?code=c&state=a&iss=i",
+      "radish://oidc/callback?code=c&state=a&iss=i#fragment",
+      "radish://oidc/logout-complete",
+      "radish://oidc/logout-complete?state=a&state=b",
       "radish://other/callback?code=1",
       "radish://oidc/unknown?code=1",
     ]
@@ -70,7 +90,7 @@ class RunnerTests: XCTestCase {
     XCTAssertTrue(
       callbackStore.receive(
         try XCTUnwrap(
-          URL(string: "radish://oidc/callback?code=native-code&state=native-state")
+          URL(string: "radish://oidc/callback?code=native-code&state=native-state&iss=https%3A%2F%2Fcommunity.radishx.com%2F")
         )
       )
     )
@@ -80,6 +100,7 @@ class RunnerTests: XCTestCase {
         "type": "login",
         "code": "native-code",
         "state": "native-state",
+        "iss": "https://community.radishx.com/",
       ]
     )
     XCTAssertNil(callbackStore.take())

@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+# Xcode 27.2 把 Flutter 同时传入的第二个架构当作输入文件。
+# 仅拆开 Flutter 的双架构校验，两次都必须由当前 Xcode 的 lipo 通过。
+tool=$(/usr/bin/xcrun --find lipo)
+if [ "$#" -eq 4 ] && [ "$2" = "-verify_arch" ]; then
+  case "$3 $4" in
+    "arm64 x86_64"|"x86_64 arm64")
+      "$tool" "$1" -verify_arch "$3"
+      exec "$tool" "$1" -verify_arch "$4"
+      ;;
+  esac
+fi
+
+exec "$tool" "$@"

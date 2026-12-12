@@ -27,7 +27,8 @@ class SessionRefreshService {
 
   Future<AuthSession> refresh(AuthSession session) async {
     final client = HttpClient();
-    if (environment.allowLocalDevelopmentCertificates) {
+    if (session.instance == null &&
+        environment.allowLocalDevelopmentCertificates) {
       client.badCertificateCallback = (certificate, host, port) {
         return environment.allowsBadCertificate(host, port);
       };
@@ -36,6 +37,7 @@ class SessionRefreshService {
     try {
       final uri = Uri.parse('${environment.authBaseUrl}/connect/token');
       final request = await client.postUrl(uri);
+      if (session.instance != null) request.followRedirects = false;
       request.headers.set(
         HttpHeaders.contentTypeHeader,
         'application/x-www-form-urlencoded',
@@ -57,6 +59,13 @@ class SessionRefreshService {
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final error = payload is Map ? payload['error']?.toString() : null;
+        final invalid = error?.trim().toLowerCase() == 'invalid_grant';
+        if (session.instance != null) {
+          throw SessionRefreshException(
+            invalid ? '会话已失效，请重新登录。' : '无法刷新登录会话，请稍后重试。',
+            invalidatesSession: invalid,
+          );
+        }
         final description =
             payload is Map ? payload['error_description']?.toString() : null;
         final detail = [error, description]
@@ -65,7 +74,7 @@ class SessionRefreshService {
             .join(': ');
         throw SessionRefreshException(
           detail.isEmpty ? '刷新登录会话失败，状态码 ${response.statusCode}' : detail,
-          invalidatesSession: error?.trim().toLowerCase() == 'invalid_grant',
+          invalidatesSession: invalid,
         );
       }
 

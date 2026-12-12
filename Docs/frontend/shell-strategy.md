@@ -10,7 +10,7 @@
 
 Radish 的当前前端投入顺位为 **Web 优先、Flutter 次级**。
 
-2026-10-12 已确认[官方客户端与自部署实例连接规划](client-server-connection-plan.md)。Flutter Native 同一官方安装包必须支持运行时选择官方端点或自部署后端，无需重新编译。Web 继续使用实例同源入口和同一构建产物的运行配置。[macOS 游客选择服务器](client-server-connection-plan.md#selection)已支持匿名校验、保存和启动复验，登录与业务请求仍使用构建配置的地址。
+2026-10-12 已确认[官方客户端与自部署实例连接规划](client-server-connection-plan.md)。Flutter Native 同一官方安装包必须支持运行时选择官方端点或自部署后端，无需重新编译。Web 继续使用实例同源入口和同一构建产物的运行配置。[macOS 游客选择服务器](client-server-connection-plan.md#selection)已支持匿名校验、保存和启动复验，[登录与会话](client-server-connection-plan.md#auth-binding)绑定经复验的当前服务器，[本地最近访问和主题权益](client-server-connection-plan.md#local-privacy)按实例和账户隔离。[运行时切换](client-server-connection-plan.md#runtime-switch)仅在游客菜单或启动恢复页开放，须确认后重建会话、请求、仓库和导航。同一份 Release 已通过[本机双实例主流程联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)，官方端点另验。
 
 Web 承担浏览器默认入口、公开访问、登录后使用、SEO、分享以及 PC / 移动浏览器体验，是功能、视觉和验收的正式优先主线。Flutter Native 是次级原生安装包产品线，目标覆盖 Android、iOS、Windows、macOS 与 Linux；移动优先，桌面达到阶段门禁后再产品化，不机械追平 Web。Tauri 正式弃用并只保留历史资产。WebOS 不再作为未来功能扩展方向，只保留在 `/desktop` 作为历史桌面工作台入口。
 

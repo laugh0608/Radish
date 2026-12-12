@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-12">2026-12-12</time> · dev <code>c7b69a49</code> + 服务器选择第二批</small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-12">2026-12-12</time> · dev <code>14e8470f</code> + macOS 双实例运行联验</small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -134,7 +134,7 @@ noscript {display:block;padding:20px}
 
 <script type="application/json" id="map-data">
 [
-  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。农场首个经营循环已验收，牧场暂缓。macOS 游客服务器选择与启动复验已通过离线测试。", "source": "planning/current.md", "upstream": [], "highlights": ["instances", "native", "farm", "community-badges", "api-key", "soft-delete", "session", "logging", "candidate"]},
+  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。农场首个经营循环已验收，牧场暂缓。macOS 同一份 Release 已跑通两个自部署实例间的切换和恢复。", "source": "planning/current.md", "upstream": [], "highlights": ["instances", "native", "farm", "community-badges", "api-key", "soft-delete", "session", "logging", "candidate"]},
   {"id": "community", "parent": "radish", "title": "社区与治理", "status": "分期交付", "stage": "内容、关系与信任", "note": "从发现一个帖子，到参与讨论、收到提醒，再到举报处置和知识协作。", "source": "planning/topics.md", "upstream": []},
   {"id": "product", "parent": "radish", "title": "产品与体验", "status": "分期交付", "stage": "激励与多端", "note": "社区资产、成长与商城由服务端记账。用户通过 Web 或按平台验收的 Flutter 安装包使用社区。", "source": "development-plan.md", "upstream": []},
   {"id": "engineering", "parent": "radish", "title": "工程基础", "status": "分期交付", "stage": "平台与交付", "note": "后端宿主、数据、任务和验证体系共同支撑业务。运行候选与发行产物分别验收。", "source": "architecture/overview.md", "upstream": []},
@@ -218,16 +218,16 @@ noscript {display:block;padding:20px}
   {"id": "packages", "parent": "experience", "title": "Web 共享包", "status": "已实现", "stage": "npm workspaces", "note": "Client 与 Console 复用同一请求契约与源码组件。两侧仍各自拥有应用入口与路由。", "source": "frontend/technical-stack.md", "upstream": []},
   {"id": "http", "parent": "packages", "title": "请求与类型 · @radish/http", "status": "已实现", "stage": "统一 API 客户端", "note": "管理 HTTP 请求、响应解析、刷新、错误与业务类型。Web 调用方统一消费此包。", "source": "frontend/http-client.md", "upstream": ["api"], "code": "Frontend/radish.http/package.json"},
   {"id": "ui", "parent": "packages", "title": "共享组件 · @radish/ui", "status": "已实现", "stage": "源码直连", "note": "表格、Markdown、状态槽等组件供 Client 和 Console 复用，样式读取语义 token。", "source": "frontend/ui-library.md", "upstream": ["http"], "code": "Frontend/radish.ui/package.json"},
-  {"id": "native", "parent": "experience", "title": "Flutter Native", "status": "分期交付", "stage": "P1–P8 · macOS 实例连接", "note": "共享 UI 与 macOS 单实例本地运行已验收。游客可验证和保存自部署地址，认证隔离待接入。Windows / Linux 留到发布准备期。", "source": "features/flutter-native-product-ui-design.md", "upstream": ["gateway", "auth"], "code": "Clients/radish.flutter/pubspec.yaml"},
+  {"id": "native", "parent": "experience", "title": "Flutter Native", "status": "分期交付", "stage": "P1–P8 · macOS 实例连接", "note": "共享 UI 与 macOS 单实例本地运行已验收。macOS 已跑通本地双实例主流程，详情页返回时的未发评论保护待处理。Windows / Linux 留到发布准备期。", "source": "features/flutter-native-product-ui-design.md", "upstream": ["gateway", "auth"], "code": "Clients/radish.flutter/pubspec.yaml"},
   {"id": "native-ui", "parent": "native", "title": "共享壳与业务页面族", "status": "阶段已验", "stage": "P1–P5", "note": "共享主题及自适应壳承接发现、论坛、通知、资料、Docs、经验、榜单、商品和钱包复访。", "source": "features/flutter-native-product-ui-design.md", "upstream": ["api"], "code": "Clients/radish.flutter/lib/features"},
   {"id": "handoff", "parent": "native", "title": "外部链接与登录回流", "status": "阶段已验", "stage": "Android AVD / iOS Simulator", "note": "原生来源、受限轻写入及登录回流按页面恢复。设备和商店条件分平台复核。", "source": "guide/flutter-mobile-handoff.md", "upstream": ["native-ui", "auth"]},
   {"id": "android", "parent": "native", "title": "Android", "status": "阶段已验", "stage": "P6 · 双 AVD Go", "note": "两种 AVD 通过 UI 候选验收。P6-C 真机、正式签名及外部分发仍待完成。", "source": "planning/current.md", "upstream": ["native-ui"], "code": "Clients/radish.flutter/android"},
   {"id": "ios", "parent": "native", "title": "iOS", "status": "阶段已验", "stage": "P7-C Simulator Go / D1", "note": "iPhone、iPad 模拟器与 D1 静态准备完成。D2/D3 因账号、设备条件暂缓，TestFlight 和商店分发后置。", "source": "planning/current.md", "upstream": ["native-ui"], "code": "Clients/radish.flutter/ios"},
-  {"id": "macos", "parent": "native", "title": "macOS", "status": "阶段已验", "stage": "P8-B2 · 本地 development Go", "note": "本地独立 Debug app 完成签名校验与单实例运行态验收。新增服务器选择仅通过离线测试。正式签名、公证、安装包和分发另验。", "source": "planning/current.md", "upstream": ["native-ui"], "code": "Clients/radish.flutter/macos"},
+  {"id": "macos", "parent": "native", "title": "macOS", "status": "阶段已验", "stage": "本地双实例主流程通过", "note": "应用下限 13.0，测试目标 14.0。双架构 Release 在 Apple Silicon 上通过两站登录、参与、退出与重启验证。最低系统实机、正式签名与分发另验。", "source": "features/flutter-native-product-ui-design.md#macos-build-compatibility", "upstream": ["native-ui"], "code": "Clients/radish.flutter/macos"},
   {"id": "windows", "parent": "native", "title": "Windows", "status": "已暂停", "stage": "P8-C · readiness", "note": "原 ARM64 VM 盘点仅作历史参考。发布准备期按届时机器复核工具链、空间和用户会话。当前 runtime 为 unsupported 内存壳。", "source": "features/flutter-native-p8c-windows-plan.md", "upstream": ["native-ui"]},
   {"id": "linux", "parent": "native", "title": "Linux", "status": "已暂停", "stage": "P8-D · 平台待建设", "note": "共享 expanded UI 可复用，平台 runtime 为 unsupported 内存壳。认证、安全存储和重启待验。", "source": "planning/current.md", "upstream": ["native-ui"]},
   {"id": "group-gate", "parent": "native", "title": "桌面成组验收", "status": "已暂停", "stage": "P8-E", "note": "发布准备期按 Windows、Linux 平台建设结果与 macOS 既有范围组批验收。", "source": "planning/current.md", "upstream": ["windows", "linux", "macos"]},
-  {"id": "instances", "parent": "native", "title": "官方与自部署实例连接", "status": "分期交付", "stage": "第二批 · macOS 游客选择服务器", "note": "Auth 发现默认关闭。macOS 游客可验证、确认保存和复验一个自部署地址。离线测试通过，登录仍使用构建配置。认证隔离、双实例切换与官方端点待验。", "source": "frontend/client-server-connection-plan.md#selection", "upstream": ["macos", "gateway", "auth"], "code": "Clients/radish.flutter/lib/features/connection/server_selector.dart"},
+  {"id": "instances", "parent": "native", "title": "官方与自部署实例连接", "status": "分期交付", "stage": "第五批 · macOS 本地双实例", "note": "A → B → A 已跑通。同编号内容、评论和通知按站点隔离。切换失败保留原站和发帖草稿，重启遇到故障不回退。官方端点未开放。", "source": "frontend/client-server-connection-plan.md#dual-instance", "upstream": ["macos", "gateway", "auth"], "code": "Clients/radish.flutter/lib/app/macos_server_host.dart"},
   {"id": "legacy", "parent": "experience", "title": "历史壳层", "status": "兼容维护", "stage": "产品线收束", "note": "早期桌面壳有不同维护边界。正式产品继续使用 Web 和 Flutter Native。", "source": "frontend/shell-strategy.md", "upstream": []},
   {"id": "webos", "parent": "legacy", "title": "WebOS · /desktop", "status": "兼容维护", "stage": "仅阻断级修复", "note": "保留 Dock、窗口与旧应用入口，供历史兼容和迁移使用。", "source": "frontend/webos-shell-architecture.md", "upstream": ["web-client"], "code": "Frontend/radish.client/src/desktop"},
   {"id": "tauri", "parent": "legacy", "title": "Tauri", "status": "已弃用", "stage": "历史资产", "note": "旧安装壳退出开发、CI、构建、签名、发布和验收范围。", "source": "planning/current.md", "upstream": [], "code": "Clients/radish-tauri"},

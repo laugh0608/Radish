@@ -56,6 +56,7 @@ class _ShopProductDetailPageState extends State<ShopProductDetailPage> {
   late ShopProductDetailController _detailController;
   late ShopPurchaseController _purchaseController;
   String? _syncedPurchaseTarget;
+  Object? _purchaseLogin;
   bool _isConfirmingDiscard = false;
   bool _suppressDraftListener = false;
 
@@ -124,6 +125,12 @@ class _ShopProductDetailPageState extends State<ShopProductDetailPage> {
   }
 
   void _handleSessionChanged() {
+    if (_purchaseController.state.hasPendingSignIn &&
+        widget.onRequestSignIn == null &&
+        _currentAccessToken != null &&
+        widget.authController?.canResumePageLogin(_purchaseLogin) == false) {
+      _purchaseController.cancelPendingSignIn();
+    }
     _syncPurchaseTarget();
   }
 
@@ -234,6 +241,7 @@ class _ShopProductDetailPageState extends State<ShopProductDetailPage> {
     if (!mounted) {
       return;
     }
+    _purchaseLogin = authController.pageLogin;
     final error = authController.state.lastErrorMessage?.trim();
     if (authController.state.isIdle && error?.isNotEmpty == true) {
       _purchaseController.cancelPendingSignIn(message: error!);

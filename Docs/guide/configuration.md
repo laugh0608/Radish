@@ -43,7 +43,7 @@ Radish.Api/
 
 ## Native 实例发现
 
-Auth 的 `NativeConnection:InstanceId` 默认为空，基础 Compose 不开启发现。启用时通过本地配置或环境变量 `NativeConnection__InstanceId` 指定公开的非零 UUID。`OpenIddict:Server:Issuer` 须为公开 HTTPS 根地址，与已配置的 `RADISH_PUBLIC_URL` 一致。修改或清空标识后重启所有 Auth 副本。[实例标识、备份恢复和响应契约](../frontend/client-server-connection-plan.md#discovery)
+Auth 的 `NativeConnection:InstanceId` 默认为空，基础 Compose 不开启发现。启用时通过本地配置或环境变量 `NativeConnection__InstanceId` 指定公开的非零 UUID。`OpenIddict:Server:Issuer` 须为公开 HTTPS 根地址，与已配置的 `RADISH_PUBLIC_URL` 一致。修改或清空标识后重启所有 Auth 副本。[macOS 实例绑定登录](../frontend/client-server-connection-plan.md#auth-binding)依赖此配置，未开启发现时，初始构建服务器只允许游客访问。作为[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)目标的服务器均须开启发现，已启用实例在重启时复验失败会停在恢复页。[实例标识、备份恢复和响应契约](../frontend/client-server-connection-plan.md#discovery)
 
 ## 普通 Web 会话候选
 
