@@ -21,6 +21,86 @@ namespace Radish.Api.Tests.Services;
 /// </summary>
 public class CommentEditHistoryServiceTest
 {
+    private static readonly DateTimeOffset Now = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    [Theory(DisplayName = "评论编辑按 UTC 计算，恰好五分钟仍可保存")]
+    [InlineData(DateTimeKind.Utc, TimeSpan.TicksPerMinute, false, true)]
+    [InlineData(DateTimeKind.Unspecified, TimeSpan.TicksPerMinute, false, true)]
+    [InlineData(DateTimeKind.Local, TimeSpan.TicksPerMinute, false, true)]
+    [InlineData(DateTimeKind.Unspecified, 5 * TimeSpan.TicksPerMinute, false, true)]
+    [InlineData(DateTimeKind.Unspecified, 5 * TimeSpan.TicksPerMinute + 1, false, false)]
+    [InlineData(DateTimeKind.Utc, 6 * TimeSpan.TicksPerMinute, false, false)]
+    [InlineData(DateTimeKind.Local, 6 * TimeSpan.TicksPerMinute, false, false)]
+    [InlineData(DateTimeKind.Unspecified, 6 * TimeSpan.TicksPerMinute, true, false)]
+    public async Task UpdateCommentAsync_ShouldUseUtcForWindowAndModification(
+        DateTimeKind kind, long ageTicks, bool isAdmin, bool expectedSuccess)
+    {
+        var createdUtc = Now.UtcDateTime.AddTicks(-ageTicks);
+        var comment = new Comment
+        {
+            Id = 1005,
+            PostId = 2005,
+            AuthorId = 3005,
+            Content = "old-content",
+            ContentRevision = 1,
+            CreateTime = kind == DateTimeKind.Local
+                ? createdUtc.ToLocalTime()
+                : DateTime.SpecifyKind(createdUtc, kind)
+        };
+        var repository = new Mock<IBaseRepository<Comment>>();
+        repository.Setup(r => r.QueryByIdAsync(comment.Id)).ReturnsAsync(comment);
+        repository.Setup(r => r.UpdateColumnsAsync(
+            It.IsAny<Expression<Func<Comment, Comment>>>(),
+            It.IsAny<Expression<Func<Comment, bool>>>())).ReturnsAsync(1);
+
+        var service = new CommentService(
+            repository.Object,
+            Mock.Of<IBaseRepository<UserCommentLike>>(),
+            Mock.Of<IBaseRepository<CommentHighlight>>(),
+            Mock.Of<IPostService>(),
+            Mock.Of<ICaching>(),
+            Mock.Of<ICoinRewardService>(),
+            Mock.Of<INotificationService>(),
+            Mock.Of<INotificationDedupService>(),
+            Mock.Of<IExperienceService>(),
+            Mock.Of<IAttachmentUrlResolver>(),
+            Options.Create(new CommentHighlightOptions()),
+            Mock.Of<IBaseRepository<CommentEditHistory>>(),
+            Options.Create(new ForumEditHistoryOptions
+            {
+                Comment = new ForumCommentEditHistoryOptions { EditWindowMinutes = 5, MaxEditCount = 3 },
+                AdminOverride = new ForumEditHistoryAdminOverrideOptions { BypassCommentEditWindow = false }
+            }),
+            CreateDefaultSystemSettingProvider(),
+            timeProvider: new FixedClock());
+
+        var (success, message) = await service.UpdateCommentAsync(
+            comment.Id, "new-content", comment.AuthorId, "test-user", isAdmin);
+
+        success.ShouldBe(expectedSuccess);
+        message.ShouldBe(expectedSuccess ? "编辑成功" : "评论发布超过5分钟，无法编辑");
+        comment.Content.ShouldBe(expectedSuccess ? "new-content" : "old-content");
+        comment.ContentRevision.ShouldBe(expectedSuccess ? 2 : 1);
+        comment.EditCount.ShouldBe(expectedSuccess ? 1 : 0);
+        if (expectedSuccess)
+        {
+            comment.ModifyTime.ShouldBe(Now.UtcDateTime);
+            comment.ModifyTime?.Kind.ShouldBe(DateTimeKind.Utc);
+        }
+        else
+        {
+            comment.ModifyTime.ShouldBeNull();
+        }
+        repository.Verify(r => r.UpdateColumnsAsync(
+            It.IsAny<Expression<Func<Comment, Comment>>>(),
+            It.IsAny<Expression<Func<Comment, bool>>>()), expectedSuccess ? Times.Once() : Times.Never());
+    }
+
     [Fact(DisplayName = "评论内容无变化时不应写入编辑历史")]
     public async Task UpdateCommentAsync_ShouldSkipHistoryAndUpdate_WhenContentIsUnchanged()
     {
@@ -44,7 +124,7 @@ public class CommentEditHistoryServiceTest
             AuthorName = "test-user",
             Content = "old-content",
             EditCount = 2,
-            CreateTime = DateTime.Now.AddMinutes(-1),
+            CreateTime = Now.UtcDateTime.AddMinutes(-1),
             IsDeleted = false,
             TenantId = 1
         };
@@ -78,7 +158,8 @@ public class CommentEditHistoryServiceTest
                     EditWindowMinutes = 5
                 }
             }),
-            CreateDefaultSystemSettingProvider());
+            CreateDefaultSystemSettingProvider(),
+            timeProvider: new FixedClock());
 
         var (success, message) = await service.UpdateCommentAsync(
             comment.Id,
@@ -123,7 +204,7 @@ public class CommentEditHistoryServiceTest
             AuthorName = "test-user",
             Content = "old-content",
             EditCount = 2,
-            CreateTime = DateTime.Now.AddMinutes(-1),
+            CreateTime = Now.UtcDateTime.AddMinutes(-1),
             IsDeleted = false,
             TenantId = 1
         };
@@ -170,7 +251,8 @@ public class CommentEditHistoryServiceTest
             Options.Create(highlightOptions),
             commentEditHistoryRepository.Object,
             Options.Create(editOptions),
-            CreateDefaultSystemSettingProvider());
+            CreateDefaultSystemSettingProvider(),
+            timeProvider: new FixedClock());
 
         // Act
         var (success, message) = await service.UpdateCommentAsync(comment.Id, "new-content", comment.AuthorId, "test-user", isAdmin: false);
@@ -207,7 +289,7 @@ public class CommentEditHistoryServiceTest
             AuthorId = 3003,
             AuthorName = "test-user",
             Content = "old-content",
-            CreateTime = DateTime.Now.AddMinutes(-1),
+            CreateTime = Now.UtcDateTime.AddMinutes(-1),
             IsDeleted = false,
             TenantId = 1,
             EditCount = 3
@@ -253,7 +335,8 @@ public class CommentEditHistoryServiceTest
             Options.Create(new CommentHighlightOptions()),
             commentEditHistoryRepository.Object,
             Options.Create(editOptions),
-            CreateDefaultSystemSettingProvider());
+            CreateDefaultSystemSettingProvider(),
+            timeProvider: new FixedClock());
 
         var (success, message) = await service.UpdateCommentAsync(comment.Id, "new-content", comment.AuthorId, "test-user", isAdmin: false);
 
@@ -286,7 +369,7 @@ public class CommentEditHistoryServiceTest
             AuthorId = 3002,
             AuthorName = "original-author",
             Content = "old-content",
-            CreateTime = DateTime.Now.AddMinutes(-30),
+            CreateTime = Now.UtcDateTime.AddMinutes(-30),
             IsDeleted = false,
             TenantId = 1
         };
@@ -351,7 +434,8 @@ public class CommentEditHistoryServiceTest
             Options.Create(highlightOptions),
             commentEditHistoryRepository.Object,
             Options.Create(editOptions),
-            CreateDefaultSystemSettingProvider());
+            CreateDefaultSystemSettingProvider(),
+            timeProvider: new FixedClock());
 
         // Act
         var (success, message) = await service.UpdateCommentAsync(comment.Id, "new-content", comment.AuthorId, "admin-user", isAdmin: true);
@@ -388,7 +472,7 @@ public class CommentEditHistoryServiceTest
             AuthorId = 3001,
             AuthorName = "test-user",
             Content = "old-content",
-            CreateTime = DateTime.Now,
+            CreateTime = Now.UtcDateTime,
             IsDeleted = false,
             TenantId = 1
         };
@@ -433,7 +517,8 @@ public class CommentEditHistoryServiceTest
             Options.Create(new CommentHighlightOptions()),
             commentEditHistoryRepository.Object,
             Options.Create(editOptions),
-            CreateDefaultSystemSettingProvider(commentBodyMaxLength: 3));
+            CreateDefaultSystemSettingProvider(commentBodyMaxLength: 3),
+            timeProvider: new FixedClock());
 
         var (success, message) = await service.UpdateCommentAsync(comment.Id, "超过长度", comment.AuthorId, "test-user", isAdmin: false);
 

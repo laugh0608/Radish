@@ -44,6 +44,7 @@ public class CommentService : BaseService<Comment, CommentVo>, ICommentService
     private readonly ISystemSettingProvider _systemSettingProvider;
     private readonly IReliableOutboxService? _reliableOutboxService;
     private readonly IUserAdornmentService? _userAdornmentService;
+    private readonly TimeProvider _timeProvider;
 
     public CommentService(
         IBaseRepository<Comment> baseRepository,
@@ -64,7 +65,8 @@ public class CommentService : BaseService<Comment, CommentVo>, ICommentService
         IBaseRepository<User>? userRepository = null,
         ICommentRepository? commentCustomRepository = null,
         IReliableOutboxService? reliableOutboxService = null,
-        IUserAdornmentService? userAdornmentService = null)
+        IUserAdornmentService? userAdornmentService = null,
+        TimeProvider? timeProvider = null)
         : base(ForumMapper.ToCommentVo, baseRepository)
     {
         _commentRepository = baseRepository;
@@ -82,6 +84,7 @@ public class CommentService : BaseService<Comment, CommentVo>, ICommentService
         _systemSettingProvider = systemSettingProvider;
         _reliableOutboxService = reliableOutboxService;
         _userAdornmentService = userAdornmentService;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     private async Task ValidateCommentContentSettingsAsync(string content)
@@ -774,9 +777,13 @@ public class CommentService : BaseService<Comment, CommentVo>, ICommentService
 
         // 3. 检查时间窗口
         var editWindowMinutes = Math.Max(0, commentOptions.EditWindowMinutes);
-        var timeSinceCreation = DateTime.Now - comment.CreateTime;
+        var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        // SQLite 读回的 Unspecified 已是 UTC，只转换明确标记为 Local 的时刻。
+        var createdUtc = comment.CreateTime.Kind == DateTimeKind.Local
+            ? comment.CreateTime.ToUniversalTime()
+            : DateTime.SpecifyKind(comment.CreateTime, DateTimeKind.Utc);
         if ((!isAdmin || !_editHistoryOptions.AdminOverride.BypassCommentEditWindow)
-            && timeSinceCreation.TotalMinutes > editWindowMinutes)
+            && nowUtc - createdUtc > TimeSpan.FromMinutes(editWindowMinutes))
         {
             return (false, $"评论发布超过{editWindowMinutes}分钟，无法编辑");
         }
@@ -813,7 +820,7 @@ public class CommentService : BaseService<Comment, CommentVo>, ICommentService
         comment.Content = trimmedContent;
         comment.EditCount = nextEditSequence;
         comment.ContentRevision = expectedContentRevision + 1;
-        comment.ModifyTime = DateTime.Now;
+        comment.ModifyTime = nowUtc;
         comment.ModifyBy = safeUserName;
         comment.ModifyId = userId;
         var affectedRows = await _commentRepository.UpdateColumnsAsync(
