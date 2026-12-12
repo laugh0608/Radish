@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -101,6 +102,7 @@ class NativeAuthController extends ChangeNotifier {
 
   NativeAuthState _state = const NativeAuthState.idle();
   Future<void>? _consumeFuture;
+  bool _callbackSignaled = false;
 
   NativeAuthState get state => _state;
 
@@ -119,7 +121,10 @@ class NativeAuthController extends ChangeNotifier {
     return true;
   }
 
-  void cancelServerSwitch() => _switchingServer = false;
+  void cancelServerSwitch() {
+    _switchingServer = false;
+    _resumeSignaledCallback();
+  }
 
   void dismissError() {
     if (_state.lastErrorMessage == null || _state.lastErrorMessage!.isEmpty) {
@@ -136,7 +141,7 @@ class NativeAuthController extends ChangeNotifier {
   }) async {
     if (_switchingServer || _state.isBusy || _preparingLogin) return;
     if (_instanceBound &&
-        (_consumeFuture != null || !_sessionController.state.isAnonymous)) {
+        (_consumeFuture != null || !_sessionController.canStartLogin)) {
       return;
     }
     final epoch = _sessionController.sessionEpoch;
@@ -192,6 +197,7 @@ class NativeAuthController extends ChangeNotifier {
       await _openBrowserForLogin(instance, epoch, returnContext);
     } finally {
       _preparingLogin = false;
+      _resumeSignaledCallback();
     }
   }
 
@@ -261,6 +267,7 @@ class NativeAuthController extends ChangeNotifier {
         lastErrorMessage: '无法清除本地登录会话。',
       );
       notifyListeners();
+      _resumeSignaledCallback();
       return;
     }
 
@@ -304,19 +311,45 @@ class NativeAuthController extends ChangeNotifier {
       },
     );
     notifyListeners();
+    _resumeSignaledCallback();
   }
+
+  // macOS 已在前台时不一定再有 resumed。启动尚未恢复时由壳层首次读取。
+  void onCallbackAvailable() {
+    if (!_instanceBound || _sessionController.state.isRestoring) return;
+    _callbackSignaled = true;
+    _resumeSignaledCallback();
+  }
+
+  void _resumeSignaledCallback() {
+    if (_callbackSignaled) unawaited(consumePendingCallback());
+  }
+
+  bool get _callbackBlocked =>
+      _switchingServer ||
+      (_instanceBound && (_preparingLogin || _state.isOpeningLogout));
 
   Future<void> consumePendingCallback() {
-    if (_switchingServer ||
-        (_instanceBound && (_preparingLogin || _state.isOpeningLogout))) {
-      return Future.value();
-    }
-    return _consumeFuture ??=
-        _consumePendingCallback().whenComplete(() => _consumeFuture = null);
+    if (_callbackBlocked) return Future.value();
+    return _consumeFuture ??= _drainPendingCallbacks();
   }
 
-  Future<void> _consumePendingCallback() async {
+  Future<void> _drainPendingCallbacks() async {
+    try {
+      do {
+        final signaled = _callbackSignaled;
+        _callbackSignaled = false;
+        await _consumePendingCallback(signaled: signaled);
+        // 已发出的 take 可能先于新回调返回空值。合并期间信号，串行再取一次。
+      } while (_callbackSignaled && !_callbackBlocked);
+    } finally {
+      _consumeFuture = null;
+    }
+  }
+
+  Future<void> _consumePendingCallback({required bool signaled}) async {
     final epoch = _sessionController.sessionEpoch;
+    final waitingForKeychain = _sessionController.state.waitingForKeychain;
     NativeAuthCallbackPayload? callback;
     try {
       callback = await _gateway.takePendingCallback();
@@ -328,8 +361,13 @@ class NativeAuthController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (_instanceBound && epoch != _sessionController.sessionEpoch) return;
+    if (_instanceBound &&
+        (waitingForKeychain || epoch != _sessionController.sessionEpoch)) {
+      return;
+    }
     if (callback == null) {
+      // 通知可能晚于前台检查。空通知不等于用户取消了浏览器登录。
+      if (signaled || _callbackSignaled) return;
       if (_state.isOpeningLogin) {
         _state = const NativeAuthState.idle(
           lastErrorMessage: '浏览器返回应用前，登录已取消。',
@@ -488,7 +526,7 @@ class NativeAuthController extends ChangeNotifier {
 
   bool _isCurrentGuest(int epoch) =>
       _sessionController.sessionEpoch == epoch &&
-      _sessionController.state.isAnonymous;
+      _sessionController.canStartLogin;
 
   bool _matchesBoundCallback(NativeAuthCallbackPayload callback,
       NativeOidcAuthorizationAttempt attempt) {

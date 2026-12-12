@@ -60,6 +60,8 @@ class AppDelegate: FlutterAppDelegate {
       return false
     }
 
+    // 窗口可能已经处于前台。只通知有新回调，内容仍由 takePendingCallback 取走一次。
+    nativeAuthChannel?.invokeMethod("callbackAvailable", arguments: nil)
     mainFlutterWindow?.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     return true

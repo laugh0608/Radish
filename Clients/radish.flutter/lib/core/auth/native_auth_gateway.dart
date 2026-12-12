@@ -273,8 +273,21 @@ class PlatformNativeAuthGateway implements NativeAuthGateway {
   PlatformNativeAuthGateway({
     MethodChannel? channel,
     required AuthorizationAttemptStore authorizationAttemptStore,
-  })  : _channel = channel ?? const MethodChannel('radish.flutter/native_auth'),
+  })  : _channel = channel ?? _platformChannel,
         _authorizationAttemptStore = authorizationAttemptStore;
+
+  static const _platformChannel = MethodChannel('radish.flutter/native_auth');
+
+  static void setMacosCallbackHandler(void Function()? onAvailable) {
+    if (onAvailable == null) {
+      _platformChannel.setMethodCallHandler(null);
+      return;
+    }
+    _platformChannel.setMethodCallHandler((call) async {
+      if (call.method != 'callbackAvailable') throw MissingPluginException();
+      onAvailable();
+    });
+  }
 
   final MethodChannel _channel;
   final AuthorizationAttemptStore _authorizationAttemptStore;

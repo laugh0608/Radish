@@ -1140,7 +1140,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
       ),
       RadishShellAccountAction(
         isAuthenticated: sessionState.isAuthenticated,
-        isBusy: authState.isBusy,
+        isBusy: authState.isBusy || sessionState.waitingForKeychain,
         userLabel: sessionState.session?.userId,
         includeTheme: !isExpanded,
         onOpenProfile: _openMyProfile,
@@ -1283,6 +1283,13 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
     required SessionState sessionState,
     required NativeAuthState authState,
   }) {
+    if (sessionState.waitingForKeychain) {
+      return const _ShellNoticeBanner(
+        severity: _ShellNoticeSeverity.info,
+        title: '正在以游客身份浏览',
+        message: '钥匙串仍在读取。请检查系统提示，读取结束后即可登录或切换服务器。',
+      );
+    }
     if (authState.status == NativeAuthStatus.verifyingInstance) {
       return const _ShellNoticeBanner(
         severity: _ShellNoticeSeverity.info,

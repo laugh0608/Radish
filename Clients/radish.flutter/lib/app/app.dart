@@ -177,7 +177,7 @@ class _RadishAppState extends State<RadishApp> {
           themeAnimationDuration:
               disableAnimations ? Duration.zero : RadishMotion.standard,
           home: sessionState.isRestoring || themeState.isRestoring
-              ? const _RadishLaunchGate()
+              ? _RadishLaunchGate(controller: widget.sessionController)
               : RadishFlutterShell(
                   environment: widget.environment,
                   onOpenServers: widget.serverSelector?.openSettings,
@@ -207,10 +207,16 @@ class _RadishAppState extends State<RadishApp> {
 }
 
 class _RadishLaunchGate extends StatelessWidget {
-  const _RadishLaunchGate();
+  const _RadishLaunchGate({required this.controller});
+
+  final SessionController controller;
 
   @override
   Widget build(BuildContext context) {
+    final state = controller.state;
+    if (state.isRestoring && state.waitingForKeychain) {
+      return _buildKeychainPrompt(context);
+    }
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -232,6 +238,52 @@ class _RadishLaunchGate extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildKeychainPrompt(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '正在等待钥匙串',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '请检查 macOS 的钥匙串提示。以游客身份进入会跳过本次恢复，保留原有登录记录。读取结束前暂时无法登录或切换服务器。',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton(
+                        onPressed: controller.skipKeychainRestore,
+                        child: const Text('以游客身份进入'),
+                      ),
+                      FilledButton(
+                        onPressed: controller.keepWaitingForKeychain,
+                        child: const Text('继续等待'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

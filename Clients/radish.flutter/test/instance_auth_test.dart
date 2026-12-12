@@ -73,7 +73,8 @@ class _Refresh extends SessionRefreshService {
 }
 
 class _BlockedStore extends InMemorySessionStore {
-  _BlockedStore() : super(initialSession: _session(instance: _original));
+  _BlockedStore({AuthSession? initial})
+      : super(initialSession: initial ?? _session(instance: _original));
   final writing = Completer<void>();
   final release = Completer<void>();
 
@@ -82,6 +83,34 @@ class _BlockedStore extends InMemorySessionStore {
     writing.complete();
     await release.future;
     await super.write(session);
+  }
+}
+
+class _SignalingGateway extends InMemoryNativeAuthGateway {
+  Completer<void>? delayReply;
+  int reads = 0;
+  void Function(Uri)? onOpen;
+
+  @override
+  Future<NativeAuthCallbackPayload?> takePendingCallback() async {
+    reads++;
+    final pending = super.takePendingCallback();
+    final delay = delayReply;
+    delayReply = null;
+    if (delay != null) await delay.future;
+    return pending;
+  }
+
+  @override
+  Future<void> openAuthorizeUrl(Uri authorizeUri) async {
+    await super.openAuthorizeUrl(authorizeUri);
+    onOpen?.call(authorizeUri);
+  }
+
+  @override
+  Future<void> openLogoutUrl(Uri logoutUri) async {
+    await super.openLogoutUrl(logoutUri);
+    onOpen?.call(logoutUri);
   }
 }
 
@@ -303,6 +332,117 @@ void main() {
     expect(auth.state.lastErrorMessage, isNull);
   });
 
+  test('a signal racing an empty resume read drains the callback exactly once',
+      () async {
+    final channel = _SignalingGateway();
+    gateway = channel;
+    auth = createAuth();
+    await auth.startLogin();
+    final errors = <String?>[];
+    auth.addListener(() => errors.add(auth.state.lastErrorMessage));
+    final delay = Completer<void>();
+    channel.delayReply = delay;
+    final resuming = auth.consumePendingCallback();
+    channel.setPendingCallback(NativeAuthCallbackPayload(
+      type: NativeAuthCallbackType.login,
+      state: channel.lastAuthorizeUri!.queryParameters['state'],
+      issuer: _original.issuer,
+      code: 'real-callback',
+    ));
+    auth.onCallbackAvailable();
+    auth.onCallbackAvailable();
+    expect(channel.reads, 1);
+    expect(auth.consumePendingCallback(), same(resuming));
+    expect(auth.beginServerSwitch(), isFalse);
+    delay.complete();
+    await resuming;
+    expect(channel.reads, 2);
+    expect(errors.whereType<String>(), isEmpty);
+    expect(exchange.calls, 1);
+    expect(sessions.state.isAuthenticated, isTrue);
+    expect(await gateway.readAuthorizationAttempt(), isNull);
+  });
+
+  test('signals during browser launch wait for the login or logout to finish',
+      () async {
+    final channel = _SignalingGateway();
+    gateway = channel;
+    auth = createAuth();
+    channel.onOpen = (uri) {
+      final login = uri.path == '/connect/authorize';
+      channel.setPendingCallback(NativeAuthCallbackPayload(
+        type: login
+            ? NativeAuthCallbackType.login
+            : NativeAuthCallbackType.logout,
+        state: uri.queryParameters['state'],
+        issuer: login ? _original.issuer : null,
+        code: login ? 'code' : null,
+      ));
+      final reads = channel.reads;
+      auth.onCallbackAvailable();
+      expect(channel.reads, reads);
+    };
+    await auth.startLogin(returnContext: const {'tabIndex': 4});
+    await Future<void>.delayed(Duration.zero);
+    expect(exchange.calls, 1);
+    expect(sessions.takeLoginReturn(), {'tabIndex': 4});
+    expect(channel.reads, 1);
+    await auth.startLogout();
+    await Future<void>.delayed(Duration.zero);
+    expect(channel.reads, 2);
+    expect(sessions.state.isAnonymous, isTrue);
+    expect(auth.state.lastErrorMessage, isNull);
+    expect(auth.beginServerSwitch(), isTrue);
+  });
+
+  test(
+      'an empty signal never cancels login or bypasses issuer and state checks',
+      () async {
+    await auth.startLogin();
+    auth.onCallbackAvailable();
+    await auth.consumePendingCallback();
+    expect(auth.state.isOpeningLogin, isTrue);
+    final attempt = (await gateway.readAuthorizationAttempt())!;
+    for (final (state, issuer) in [
+      ('stale', _original.issuer),
+      (attempt.state, _moved.issuer),
+      (attempt.state, _original.issuer),
+    ]) {
+      gateway.setPendingCallback(NativeAuthCallbackPayload(
+        type: NativeAuthCallbackType.login,
+        state: state,
+        issuer: issuer,
+        error: 'access_denied',
+      ));
+      auth.onCallbackAvailable();
+      await auth.consumePendingCallback();
+      final matches = state == attempt.state && issuer == _original.issuer;
+      expect(await gateway.readAuthorizationAttempt(),
+          matches ? isNull : same(attempt));
+    }
+    expect(auth.state.lastErrorMessage, contains('取消登录'));
+    expect(exchange.calls, 0);
+  });
+
+  test('a failed switch releases deferred callbacks only to the original owner',
+      () async {
+    final channel = _SignalingGateway();
+    gateway = channel;
+    auth = createAuth();
+    expect(auth.beginServerSwitch(), isTrue);
+    channel.setPendingCallback(const NativeAuthCallbackPayload(
+      type: NativeAuthCallbackType.logout,
+      state: 'prior-logout',
+    ));
+    auth.onCallbackAvailable();
+    expect(channel.reads, 0);
+    auth.cancelServerSwitch();
+    await Future<void>.delayed(Duration.zero);
+    expect(channel.reads, 1);
+    expect(auth.state.lastErrorMessage, isNull);
+    expect(sessions.state.isAnonymous, isTrue);
+  });
+
   test('a matching error consumes only that attempt and never redeems',
       () async {
     await auth.startLogin(returnContext: const {'tabIndex': 1});
@@ -454,6 +594,149 @@ void main() {
     expect(await sessions.resolveAccessToken(rejectedAccessToken: 'unrelated'),
         isNull);
   });
+
+  test('a cold start keeps an expired session private until refresh succeeds',
+      () async {
+    final expired = _session(instance: _original).copyWith(
+      expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
+    );
+    await store.write(expired);
+    final cold = controller(store);
+    addTearDown(cold.dispose);
+    refresh.pending = Completer<AuthSession>();
+    final restoring = cold.restore();
+    await refresh.started.future;
+    final pending = cold.state;
+    final storedBeforeRefresh = await store.read();
+    refresh.pending!.complete(_session(token: 'fresh'));
+    await restoring;
+
+    expect(cold.state.session?.accessToken, 'fresh');
+    expect(cold.state.session?.instance, _original);
+    expect(checks, 1);
+    expect(refresh.calls, 1);
+    expect(storedBeforeRefresh, same(expired));
+    expect(pending.isRestoring, isTrue);
+    expect(pending.session, isNull);
+  });
+
+  test('server switch waits for earlier refreshes across a second login',
+      () async {
+    await sessions.setSession(_session(instance: _original));
+    final first = Completer<AuthSession>();
+    refresh.pending = first;
+    final stale = sessions.resolveAccessToken(forceRefresh: true);
+    await refresh.started.future;
+    await sessions.clearSession();
+    expect(sessions.canSwitchServer, isFalse);
+    await sessions.setSession(_session(instance: _original, token: 'other'));
+    refresh.pending = null;
+    expect(await sessions.resolveAccessToken(forceRefresh: true), 'rotated');
+    await sessions.clearSession();
+    final switchedEarly = auth.beginServerSwitch();
+    if (switchedEarly) auth.cancelServerSwitch();
+
+    first.complete(_session(token: 'late'));
+    await expectLater(stale, throwsA(isA<SessionRefreshException>()));
+    expect(sessions.state.isAnonymous, isTrue);
+    expect(await store.read(), isNull);
+    expect(sessions.canSwitchServer, isTrue);
+    expect(switchedEarly, isFalse);
+  });
+
+  test('transient failure does not publish an expired cold-start session',
+      () async {
+    final expired = _session(instance: _original).copyWith(
+      expiresAt: DateTime.now().toUtc().subtract(const Duration(seconds: 1)),
+    );
+    await store.write(expired);
+    final cold = controller(store);
+    addTearDown(cold.dispose);
+    refresh.pending = Completer<AuthSession>();
+    final restoring = cold.restore();
+    await refresh.started.future;
+    refresh.pending!.completeError(const SessionRefreshException('网络暂时不可用'));
+    await restoring;
+    expect(await store.read(), same(expired));
+    expect(cold.state.isAnonymous, isTrue);
+    expect(cold.state.lastErrorMessage, isNotEmpty);
+  });
+
+  test('a refresh cannot replace stored credentials with an expired token',
+      () async {
+    final source = _session(instance: _original);
+    await sessions.setSession(source);
+    refresh.pending = Completer<AuthSession>();
+    final resolving = sessions.resolveAccessToken(forceRefresh: true);
+    await refresh.started.future;
+    refresh.pending!.complete(_session(token: 'expired').copyWith(
+      expiresAt: DateTime.now().toUtc().subtract(const Duration(seconds: 1)),
+    ));
+    await expectLater(resolving, throwsA(isA<SessionRefreshException>()));
+    expect(await store.read(), same(source));
+  });
+
+  test('a delayed request cannot reuse an already expired rotated token',
+      () async {
+    var now = DateTime.utc(2026, 12, 12);
+    final active = SessionController(
+      sessionStore: store,
+      refreshService: refresh,
+      verifyInstance: verify,
+      utcNow: () => now,
+    );
+    addTearDown(active.dispose);
+    await active.setSession(_session(instance: _original).copyWith(
+      expiresAt: now.add(const Duration(minutes: 1)),
+    ));
+    refresh.pending = Completer<AuthSession>()
+      ..complete(_session(token: 'rotated-once').copyWith(
+        expiresAt: now.add(const Duration(minutes: 2)),
+      ));
+    expect(await active.resolveAccessToken(forceRefresh: true), 'rotated-once');
+    now = now.add(const Duration(minutes: 2));
+    refresh.pending = Completer<AuthSession>()
+      ..complete(_session(token: 'rotated-twice').copyWith(
+        expiresAt: now.add(const Duration(minutes: 5)),
+      ));
+    expect(await active.resolveAccessToken(rejectedAccessToken: 'access'),
+        'rotated-twice');
+    expect(refresh.calls, 2);
+    expect(checks, 2);
+  });
+
+  for (final expiresDuringSave in [false, true]) {
+    test('cold refresh waits for keychain write (expires=$expiresDuringSave)',
+        () async {
+      var now = DateTime.utc(2026, 12, 12);
+      final blocked = _BlockedStore(
+        initial: _session(instance: _original).copyWith(expiresAt: now),
+      );
+      final cold = SessionController(
+        sessionStore: blocked,
+        refreshService: refresh,
+        verifyInstance: verify,
+        utcNow: () => now,
+      );
+      addTearDown(cold.dispose);
+      refresh.pending = Completer<AuthSession>()
+        ..complete(_session(token: 'fresh').copyWith(
+          expiresAt: now.add(const Duration(minutes: 1)),
+        ));
+      final restoring = cold.restore();
+      await blocked.writing.future;
+      expect(cold.state.isRestoring, isTrue);
+      expect(cold.state.session, isNull);
+      expect(cold.canSwitchServer, isFalse);
+      if (expiresDuringSave) now = now.add(const Duration(minutes: 1));
+      blocked.release.complete();
+      await restoring;
+      expect((await blocked.read())?.accessToken, 'fresh');
+      expect(
+          cold.state.session?.accessToken, expiresDuringSave ? null : 'fresh');
+      expect(cold.state.isAnonymous, expiresDuringSave);
+    });
+  }
 
   test('refresh cannot change the subject or replace the stored session',
       () async {

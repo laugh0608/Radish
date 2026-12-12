@@ -20,6 +20,7 @@ class _ServerTraffic {
   final requests = <(Uri, _Request)>[];
   final browser = <Uri>[];
   String? callback;
+  int callbackReads = 0;
   String? accessToken;
   Iterable<Uri> get business => requests
       .map((entry) => entry.$1)
@@ -29,11 +30,23 @@ class _ServerTraffic {
       HttpOverrides.runZoned(action,
           createHttpClient: (_) => _RuntimeClient(this));
 
+  static const _authChannel = MethodChannel('radish.flutter/native_auth');
+
+  Future<void> signalCallback(WidgetTester tester) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      _authChannel.name,
+      _authChannel.codec.encodeMethodCall(
+        const MethodCall('callbackAvailable'),
+      ),
+      null,
+    );
+  }
+
   void mockBrowser(WidgetTester tester) {
-    const channel = MethodChannel('radish.flutter/native_auth');
     final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(channel, (call) async {
+    messenger.setMockMethodCallHandler(_authChannel, (call) async {
       if (call.method == 'takePendingCallback') {
+        callbackReads++;
         final pending = callback;
         callback = null;
         return pending;
@@ -41,7 +54,7 @@ class _ServerTraffic {
       browser.add(Uri.parse(call.arguments as String));
       return null;
     });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    addTearDown(() => messenger.setMockMethodCallHandler(_authChannel, null));
   }
 }
 
@@ -94,6 +107,20 @@ class _RuntimeClient extends _Client {
 class _LockedKeychain extends InMemorySecureValueStore {
   @override
   Future<void> delete(String key) async {}
+}
+
+class _WaitingKeychain extends InMemorySecureValueStore {
+  final release = Completer<void>();
+  int sessionReads = 0;
+
+  @override
+  Future<String?> read(String key) async {
+    if (key == SecureSessionStore.boundStorageKey) {
+      sessionReads++;
+      await release.future;
+    }
+    return super.read(key);
+  }
 }
 
 void registerRuntimeServerCases(Map<String, dynamic> document) {
@@ -296,7 +323,7 @@ void registerRuntimeServerCases(Map<String, dynamic> document) {
         tester.widget<RadishApp>(find.byType(RadishApp));
 
     Future<void> launch(WidgetTester tester,
-        {Size size = const Size(1200, 960)}) async {
+        {Size size = const Size(1200, 960), bool settle = true}) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -309,7 +336,11 @@ void registerRuntimeServerCases(Map<String, dynamic> document) {
         secureValues: secure,
         themePreferences: InMemoryRadishThemePreferenceStore(),
       ));
-      await tester.pumpAndSettle();
+      if (settle) {
+        await tester.pumpAndSettle();
+      } else {
+        await tester.pump();
+      }
     }
 
     Future<void> tap(WidgetTester tester, Finder finder) async {
@@ -350,6 +381,48 @@ void registerRuntimeServerCases(Map<String, dynamic> document) {
             }));
 
     testWidgets(
+        'a cold signal stays pending until restore and the host detaches on disposal',
+        (tester) => traffic.run(() async {
+              final locked = _WaitingKeychain();
+              secure = locked;
+              await secure.write(
+                  attemptKey,
+                  jsonEncode(NativeOidcAuthorizationAttempt(
+                    state: 'cold-state',
+                    codeVerifier: 'v' * 43,
+                    redirectUri: _development.environment.nativeOidcRedirectUri,
+                    startedAt: DateTime.now().toUtc(),
+                    instance: _serverA,
+                  ).toJson()));
+              await launch(tester, settle: false);
+              expect(app(tester).sessionController.state.isRestoring, isTrue);
+              traffic.callback = jsonEncode({
+                'type': 'login',
+                'state': 'cold-state',
+                'iss': _serverA.issuer,
+                'error': 'access_denied',
+              });
+              await traffic.signalCallback(tester);
+              await tester.pump();
+              expect(traffic.callbackReads, 0);
+              expect(await secure.read(attemptKey), isNotNull);
+              locked.release.complete();
+              await tester.pumpAndSettle();
+              expect(traffic.callbackReads, 1);
+              expect(await secure.read(attemptKey), isNull);
+              expect(app(tester).authController.state.lastErrorMessage,
+                  contains('取消登录'));
+              expect(
+                  traffic.requests
+                      .any((entry) => entry.$1.path == '/connect/token'),
+                  isFalse);
+              await tester.pumpWidget(const SizedBox.shrink());
+              await traffic.signalCallback(tester);
+              await tester.pump();
+              expect(traffic.callbackReads, 1);
+            }));
+
+    testWidgets(
         'same account ID signs in and out at each origin using fresh credentials',
         (tester) => traffic.run(() async {
               await preferences.write(savedKey, jsonEncode(_serverB.toJson()));
@@ -374,6 +447,11 @@ void registerRuntimeServerCases(Map<String, dynamic> document) {
                   'iss': server.issuer,
                   'state': authorize.queryParameters['state'],
                 });
+                // 窗口已在前台。两站都必须仅凭原生信号完成一次换码。
+                await traffic.signalCallback(tester);
+                await tester.pumpAndSettle();
+                expect(traffic.callback, isNull);
+                await traffic.signalCallback(tester);
                 await current.authController.consumePendingCallback();
                 await tester.pumpAndSettle();
                 final session = current.sessionController.state.session!;
@@ -438,6 +516,93 @@ void registerRuntimeServerCases(Map<String, dynamic> document) {
                   app(tester).serverSelector!.controller.active, replacement);
               expect(traffic.browser, isEmpty);
             }));
+
+    for (final outcome in ['wait', 'skip', 'denied']) {
+      testWidgets(
+          'slow keychain read has a safe guest exit ($outcome)',
+          (tester) => traffic.run(() async {
+                final locked = _WaitingKeychain();
+                secure = locked;
+                final record = jsonEncode(AuthSession(
+                  instance: _serverA,
+                  accessToken: 'initial-access',
+                  refreshToken: 'initial-refresh',
+                  userId: '42',
+                  expiresAt:
+                      DateTime.now().toUtc().add(const Duration(hours: 1)),
+                ).toJson());
+                await locked.write(sessionKey, record);
+                await launch(tester,
+                    size: outcome == 'skip'
+                        ? const Size(380, 342)
+                        : const Size(1200, 910),
+                    settle: false);
+                final current = app(tester);
+                final sessions = current.sessionController;
+                final auth = current.authController;
+                await tester.pump(const Duration(milliseconds: 9999));
+                expect(find.text('正在恢复会话'), findsOneWidget);
+                expect(find.text('以游客身份进入'), findsNothing);
+                await tester.pump(const Duration(milliseconds: 1));
+                expect(find.text('正在等待钥匙串'), findsOneWidget);
+                expect(sessions.state.session, isNull);
+                expect(traffic.requests, isEmpty);
+                await tester.tap(find.text('继续等待'));
+                await tester.pump();
+                expect(find.text('正在恢复会话'), findsOneWidget);
+                expect(locked.sessionReads, 1);
+                if (outcome == 'wait') {
+                  locked.release.complete();
+                  await tester.pumpAndSettle();
+                  expect(sessions.state.session?.userId, '42');
+                  expect(sessions.state.waitingForKeychain, isFalse);
+                  expect(locked.sessionReads, 1);
+                  await tester.pump(const Duration(seconds: 12));
+                  expect(find.text('正在等待钥匙串'), findsNothing);
+                  return;
+                }
+                await tester.pump(const Duration(seconds: 10));
+                await tester.tap(find.text('以游客身份进入'));
+                await tester.pumpAndSettle();
+                expect(find.text('正在以游客身份浏览'), findsOneWidget);
+                expect(sessions.state.isAnonymous, isTrue);
+                expect(sessions.canStartLogin, isFalse);
+                expect(auth.beginServerSwitch(), isFalse);
+                await auth.startLogin(onConfirmed: () async => fail('blocked'));
+                traffic.callback = jsonEncode({
+                  'type': 'login',
+                  'state': 'ignored-while-waiting',
+                  'iss': _serverA.issuer,
+                  'code': 'late',
+                });
+                await traffic.signalCallback(tester);
+                await tester.pump();
+                expect(traffic.callback, isNull);
+                expect(auth.state.lastErrorMessage, isNull);
+                expect(traffic.browser, isEmpty);
+                expect(locked.sessionReads, 1);
+                if (outcome == 'denied') {
+                  locked.release
+                      .completeError(PlatformException(code: 'denied'));
+                } else {
+                  locked.release.complete();
+                }
+                await tester.pumpAndSettle();
+                expect(sessions.canStartLogin, isTrue);
+                expect(sessions.canSwitchServer, isTrue);
+                expect(sessions.state.session, isNull);
+                expect(sessions.state.lastErrorMessage, isNull);
+                expect(find.text('正在以游客身份浏览'), findsNothing);
+                expect(
+                    traffic.requests.any((entry) =>
+                        entry.$1.path.startsWith('/connect/') ||
+                        entry.$2.headers.values.containsKey('authorization')),
+                    isFalse);
+                if (outcome == 'skip') {
+                  expect(await locked.read(sessionKey), record);
+                }
+              }));
+    }
 
     testWidgets(
         'a keychain delete without effect blocks activation',

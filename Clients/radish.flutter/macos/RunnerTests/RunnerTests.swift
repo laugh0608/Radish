@@ -106,6 +106,18 @@ class RunnerTests: XCTestCase {
     XCTAssertNil(callbackStore.take())
   }
 
+  func testRejectedCallbackDoesNotReplaceAnUnreadCallback() throws {
+    let store = RadishNativeAuthCallbackStore()
+    let logout = try XCTUnwrap(URL(string: "radish://oidc/logout-complete?state=logout-state"))
+    let ambiguous = try XCTUnwrap(
+      URL(string: "radish://oidc/callback?state=a&state=b&iss=i&code=c")
+    )
+    XCTAssertTrue(store.receive(logout))
+    XCTAssertFalse(store.receive(ambiguous))
+    XCTAssertEqual(try decode(store.take()), ["type": "logout", "state": "logout-state"])
+    XCTAssertNil(store.take())
+  }
+
   private func decode(_ payload: String?) throws -> [String: String] {
     let data = try XCTUnwrap(payload?.data(using: .utf8))
     return try XCTUnwrap(

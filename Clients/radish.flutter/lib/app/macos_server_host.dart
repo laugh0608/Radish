@@ -135,6 +135,10 @@ class _MacosServerHostState extends State<MacosServerHost> {
       serverSelector: _selector(discovery),
       requestScope: next,
     );
+    // 通道属于单窗口宿主。切站直接替换接收者，旧页面销毁时不注销新实例。
+    PlatformNativeAuthGateway.setMacosCallbackHandler(
+      app.authController.onCallbackAvailable,
+    );
     _requests?.retire();
     if (old != null) {
       // 同域重建的实例可能复用旧头像 URL。Flutter 默认按 URL 缓存网络图片。
@@ -159,9 +163,11 @@ class _MacosServerHostState extends State<MacosServerHost> {
 
   @override
   void dispose() {
+    PlatformNativeAuthGateway.setMacosCallbackHandler(null);
     _requests?.retire();
     _recovery?.controller.dispose();
     _app?.serverSelector?.controller.dispose();
+    _app?.sessionController.dispose();
     super.dispose();
   }
 
