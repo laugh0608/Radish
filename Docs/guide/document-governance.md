@@ -49,7 +49,7 @@
 - 拆分文档后，应同步更新 `Docs/README.md`、对应目录 `index.md` 或专题入口。
 - 短入口应链接到长文档，而不是复制长文档正文。
 - 同一主题出现多个文件时，应明确哪个文件是当前真相源，哪个文件是历史记录或参考资料。
-- `AGENTS.md` 与 `CLAUDE.md` 除标题和首段入口名称外必须保持逐字同步，并通过 `npm run check:docs` 验证。
+- `AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致，并通过 `npm run check:docs` 验证。
 
 <a id="planning-hierarchy"></a>
 
