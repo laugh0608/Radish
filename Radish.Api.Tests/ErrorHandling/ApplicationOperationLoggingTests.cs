@@ -57,7 +57,8 @@ public sealed class ApplicationOperationLoggingTests
         var current = Mock.Of<ICurrentUserAccessor>(a => a.Current == new CurrentUser { UserId = 123, UserName = HttpBoundaryCapture.Secret, Roles = new[] { "User" } });
         var controller = new UserController(users.Object, current, Mock.Of<IPostService>(), Mock.Of<ICommentService>(),
             Mock.Of<IUserBrowseHistoryService>(), Mock.Of<IUserTimePreferenceService>(), attachments.Object,
-            Options.Create(new TimeOptions()), Mock.Of<IUserAdornmentService>(), Mock.Of<IPetService>(), Mock.Of<IExperienceService>());
+            Options.Create(new TimeOptions()), Mock.Of<IUserAdornmentService>(), Mock.Of<IPetService>(),
+            Mock.Of<IExperienceService>(), Mock.Of<ICommunityBadgeService>());
         var normal = await controller.GetUserByHttpContext();
         Assert.True(normal.IsSuccess);
         Assert.Same(permissions, Assert.IsType<CurrentUserVo>(normal.ResponseData).VoPermissions);

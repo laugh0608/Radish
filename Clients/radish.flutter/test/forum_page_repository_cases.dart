@@ -61,29 +61,102 @@ void registerForumRepositoryTests() {
       'replyToUserName': 'radish',
     });
   });
-  test('http forum repository sends answer client submission id', () async {
+  test('answer sends postIdentifier and reads a single answer mutation',
+      () async {
     final apiClient = _RecordingForumApiClient();
     final repository = HttpForumRepository(
       apiClient: apiClient,
       endpoints: const RadishApiEndpoints(AppEnvironment.development()),
     );
 
-    final question = await repository.answerQuestion(
-      postId: 'post-42',
+    final mutation = await repository.answerQuestion(
+      postIdentifier: ' pst_question_42 ',
       content: '回答内容',
       accessToken: 'access-token',
       clientSubmissionId: 'forum-answer:test-key',
     );
 
-    expect(question.postId, 'post-42');
-    expect(question.answerCount, 1);
+    expect(mutation.postPublicId, 'pst_question_42');
+    expect(mutation.answerCount, 12);
+    expect(mutation.answer.id, '9223372036854775804');
+    expect(mutation.answer.postId, '9223372036854775805');
+    expect(mutation.answer.authorId, '9223372036854775806');
+    expect(mutation.answer.content, '回答内容');
     expect(apiClient.lastUri?.path, '/api/v1/Question/Answer');
     expect(apiClient.lastBearerToken, 'access-token');
     expect(apiClient.lastBody, {
-      'postId': 'post-42',
+      'postIdentifier': 'pst_question_42',
       'content': '回答内容',
       'clientSubmissionId': 'forum-answer:test-key',
     });
+  });
+  test('blank answer post identifier never reaches the API', () {
+    final apiClient = _RecordingForumApiClient();
+    final repository = HttpForumRepository(
+      apiClient: apiClient,
+      endpoints: const RadishApiEndpoints(AppEnvironment.development()),
+    );
+    expect(
+      () => repository.answerQuestion(
+        postIdentifier: '   ',
+        content: '回答内容',
+        accessToken: 'access-token',
+        clientSubmissionId: 'forum-answer:test-key',
+      ),
+      throwsA(isA<RadishApiClientException>().having(
+        (error) => error.message,
+        'message',
+        '回答请求缺少帖子标识',
+      )),
+    );
+    expect(apiClient.lastUri, isNull);
+  });
+  test('answer mutation rejects detail snapshots and invalid receipts', () {
+    const answer = {
+      'voAnswerId': '12',
+      'voPostId': '42',
+      'voAuthorId': '7',
+      'voContent': '回答',
+    };
+    const receipt = <String, Object?>{
+      'voPostPublicId': 'pst_question_42',
+      'voAnswer': answer,
+      'voAnswerCount': 1,
+    };
+    for (final invalid in [
+      {
+        'voPostId': '42',
+        'voAnswers': [answer],
+        'voAnswerCount': 1
+      },
+      {...receipt, 'voPostPublicId': null},
+      {...receipt, 'voAnswerCount': 0},
+      {...receipt, 'voAnswerCount': 1.5},
+      {...receipt, 'voAnswer': null},
+      {
+        ...receipt,
+        'voAnswer': {...answer, 'voAnswerId': false}
+      },
+      {
+        ...receipt,
+        'voAnswer': {...answer, 'voContent': ' '}
+      },
+      {
+        ...receipt,
+        'voAnswer': {...answer, 'voAnswerId': ''}
+      },
+      {
+        ...receipt,
+        'voAnswer': {...answer, 'voPostId': null}
+      },
+      {
+        ...receipt,
+        'voAnswer': {...answer, 'voAuthorId': ' '}
+      },
+    ]) {
+      expect(
+          () => ForumAnswerMutation.fromJson(invalid), throwsFormatException);
+    }
   });
   test('http forum repository sends post edit client submission id', () async {
     final apiClient = _RecordingForumApiClient();
@@ -184,7 +257,7 @@ void registerForumRepositoryTests() {
 
     expect(
       () => repository.answerQuestion(
-        postId: 'post-42',
+        postIdentifier: 'post-42',
         content: '回答内容',
         accessToken: 'access-token',
         clientSubmissionId: ' ',

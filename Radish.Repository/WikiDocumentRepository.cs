@@ -331,27 +331,32 @@ public class WikiDocumentRepository : BaseRepository<WikiDocument>, IWikiDocumen
 
     public async Task<int> ApplyDraftToDocumentAsync(WikiDraftApplyCommand command)
     {
-        return await ExecuteDbOperationAsync(() => DbProtectedClient.Updateable<WikiDocument>()
-            .SetColumns(document => new WikiDocument
-            {
-                Title = command.Draft.Title,
-                Slug = command.Draft.Slug,
-                Summary = command.Draft.Summary,
-                MarkdownContent = command.Draft.MarkdownContent,
-                CoverAttachmentId = command.Draft.CoverAttachmentId,
-                ParentId = command.FinalParentId,
-                Version = command.Draft.BaseDocumentVersion + 1,
-                ModifyTime = command.NowUtc,
-                ModifyBy = command.OperatorName,
-                ModifyId = command.OperatorId
-            })
-            .Where(document =>
-                document.Id == command.DocumentId &&
-                document.TenantId == command.TenantId &&
-                document.Version == command.Draft.BaseDocumentVersion &&
-                document.ActiveDraftId == command.Draft.Id &&
-                !document.IsDeleted)
-            .ExecuteCommandAsync());
+        return await ExecuteDbOperationAsync(async () =>
+        {
+            // 审核应用与治理发布共用文档锁，确保进入公开态的版本可从事务中读取。
+            await AcquireGovernanceLockAsync(command.TenantId, command.DocumentId);
+            return await DbProtectedClient.Updateable<WikiDocument>()
+                .SetColumns(document => new WikiDocument
+                {
+                    Title = command.Draft.Title,
+                    Slug = command.Draft.Slug,
+                    Summary = command.Draft.Summary,
+                    MarkdownContent = command.Draft.MarkdownContent,
+                    CoverAttachmentId = command.Draft.CoverAttachmentId,
+                    ParentId = command.FinalParentId,
+                    Version = command.Draft.BaseDocumentVersion + 1,
+                    ModifyTime = command.NowUtc,
+                    ModifyBy = command.OperatorName,
+                    ModifyId = command.OperatorId
+                })
+                .Where(document =>
+                    document.Id == command.DocumentId &&
+                    document.TenantId == command.TenantId &&
+                    document.Version == command.Draft.BaseDocumentVersion &&
+                    document.ActiveDraftId == command.Draft.Id &&
+                    !document.IsDeleted)
+                .ExecuteCommandAsync();
+        });
     }
 
     public async Task<int> PurgeTerminalDraftPayloadsAsync(DateTime cutoffUtc, int batchSize, DateTime nowUtc)

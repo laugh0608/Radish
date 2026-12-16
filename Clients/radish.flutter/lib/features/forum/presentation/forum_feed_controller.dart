@@ -132,6 +132,12 @@ class ForumFeedController extends ChangeNotifier {
 
   ForumFeedState get state => _state;
 
+  @override
+  void dispose() {
+    ++_requestVersion;
+    super.dispose();
+  }
+
   Future<void> loadInitial() async {
     await _load(
       pageIndex: _state.pageIndex,

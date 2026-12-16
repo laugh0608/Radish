@@ -198,6 +198,8 @@ class _ForumDetailContent extends StatelessWidget {
     required this.isSubmittingPostEdit,
     required this.postEditErrorMessage,
     required this.postEditSuccessMessage,
+    required this.onStartPostEdit,
+    required this.onCancelPostEdit,
     required this.onSubmitPostEdit,
     required this.quickReplyState,
     required this.quickReplySectionKey,
@@ -218,7 +220,7 @@ class _ForumDetailContent extends StatelessWidget {
     required this.commentSubmitSuccessMessage,
     required this.commentLoginReturnNotice,
     required this.onSubmitComment,
-    required this.commentEditTarget,
+    required this.drafts,
     required this.isSubmittingCommentEdit,
     required this.commentEditErrorMessage,
     required this.commentEditSuccessMessage,
@@ -251,31 +253,33 @@ class _ForumDetailContent extends StatelessWidget {
   final bool isSubmittingPostEdit;
   final String? postEditErrorMessage;
   final String? postEditSuccessMessage;
-  final Future<bool> Function(String content) onSubmitPostEdit;
+  final VoidCallback onStartPostEdit;
+  final VoidCallback onCancelPostEdit;
+  final Future<void> Function(String content) onSubmitPostEdit;
   final ForumQuickReplyState quickReplyState;
   final GlobalKey quickReplySectionKey;
   final GlobalKey answerSectionKey;
   final GlobalKey commentSectionKey;
   final String? quickReplyLoginReturnNotice;
   final VoidCallback onRetryQuickReplies;
-  final Future<bool> Function(String content) onSubmitQuickReply;
+  final Future<void> Function(String content) onSubmitQuickReply;
   final bool isSubmittingAnswer;
   final String? answerSubmitErrorMessage;
   final String? answerSubmitSuccessMessage;
   final String? answerLoginReturnNotice;
-  final Future<bool> Function(String content) onSubmitAnswer;
+  final Future<void> Function(String content) onSubmitAnswer;
   final VoidCallback? onRequestSignInForAnswer;
   final _ForumCommentReplyTarget? commentReplyTarget;
   final bool isSubmittingComment;
   final String? commentSubmitErrorMessage;
   final String? commentSubmitSuccessMessage;
   final String? commentLoginReturnNotice;
-  final Future<bool> Function(String content) onSubmitComment;
-  final _ForumCommentEditTarget? commentEditTarget;
+  final Future<void> Function(String content) onSubmitComment;
+  final _ForumDetailDrafts drafts;
   final bool isSubmittingCommentEdit;
   final String? commentEditErrorMessage;
   final String? commentEditSuccessMessage;
-  final Future<bool> Function(String content) onSubmitCommentEdit;
+  final Future<void> Function(String content) onSubmitCommentEdit;
   final VoidCallback? onRequestSignInForComment;
   final VoidCallback onCancelCommentReply;
   final VoidCallback? onRequestSignIn;
@@ -447,7 +451,10 @@ class _ForumDetailContent extends StatelessWidget {
               currentUserId == detail.authorId) ...[
             const SizedBox(height: 16),
             ForumPostEditPanel(
-              detail: detail,
+              controller: drafts.postEdit,
+              isEditing: drafts.editingPost != null,
+              onStart: onStartPostEdit,
+              onCancel: onCancelPostEdit,
               isSubmitting: isSubmittingPostEdit,
               submitErrorMessage: postEditErrorMessage,
               submitSuccessMessage: postEditSuccessMessage,
@@ -459,6 +466,7 @@ class _ForumDetailContent extends StatelessWidget {
             KeyedSubtree(
               key: answerSectionKey,
               child: _ForumQuestionAnswerSection(
+                controller: drafts.answer,
                 detail: detail,
                 isAuthenticated: isAuthenticated,
                 isAuthBusy: authState?.isBusy ?? false,
@@ -477,6 +485,7 @@ class _ForumDetailContent extends StatelessWidget {
           KeyedSubtree(
             key: quickReplySectionKey,
             child: _ForumQuickReplySection(
+              controller: drafts.quickReply,
               state: quickReplyState,
               isAuthenticated: isAuthenticated,
               isAuthBusy: authState?.isBusy ?? false,
@@ -505,7 +514,7 @@ class _ForumDetailContent extends StatelessWidget {
               onLoadMore: onLoadMoreComments,
               onSubmitComment: onSubmitComment,
               currentUserId: currentUserId,
-              editTarget: commentEditTarget,
+              drafts: drafts,
               isSubmittingCommentEdit: isSubmittingCommentEdit,
               commentEditErrorMessage: commentEditErrorMessage,
               commentEditSuccessMessage: commentEditSuccessMessage,
@@ -530,6 +539,7 @@ class _ForumDetailContent extends StatelessWidget {
 
 class _ForumQuestionAnswerSection extends StatelessWidget {
   const _ForumQuestionAnswerSection({
+    required this.controller,
     required this.detail,
     required this.isAuthenticated,
     required this.isAuthBusy,
@@ -543,6 +553,7 @@ class _ForumQuestionAnswerSection extends StatelessWidget {
     required this.onOpenProfileUser,
   });
 
+  final TextEditingController controller;
   final ForumPostDetail detail;
   final bool isAuthenticated;
   final bool isAuthBusy;
@@ -551,7 +562,7 @@ class _ForumQuestionAnswerSection extends StatelessWidget {
   final String? submitErrorMessage;
   final String? submitSuccessMessage;
   final String? loginReturnNotice;
-  final Future<bool> Function(String content) onSubmitAnswer;
+  final Future<void> Function(String content) onSubmitAnswer;
   final VoidCallback? onRequestSignIn;
   final ValueChanged<String>? onOpenProfileUser;
 
@@ -616,6 +627,7 @@ class _ForumQuestionAnswerSection extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         _ForumAnswerComposer(
+          controller: controller,
           isAuthenticated: isAuthenticated,
           isAuthBusy: isAuthBusy,
           hasAccessToken: hasAccessToken,
@@ -690,8 +702,9 @@ class _ForumAnswerCard extends StatelessWidget {
   }
 }
 
-class _ForumAnswerComposer extends StatefulWidget {
+class _ForumAnswerComposer extends StatelessWidget {
   const _ForumAnswerComposer({
+    required this.controller,
     required this.isAuthenticated,
     required this.isAuthBusy,
     required this.hasAccessToken,
@@ -703,6 +716,7 @@ class _ForumAnswerComposer extends StatefulWidget {
     required this.onRequestSignIn,
   });
 
+  final TextEditingController controller;
   final bool isAuthenticated;
   final bool isAuthBusy;
   final bool hasAccessToken;
@@ -710,55 +724,22 @@ class _ForumAnswerComposer extends StatefulWidget {
   final String? submitErrorMessage;
   final String? submitSuccessMessage;
   final String? loginReturnNotice;
-  final Future<bool> Function(String content) onSubmit;
+  final Future<void> Function(String content) onSubmit;
   final VoidCallback? onRequestSignIn;
 
-  @override
-  State<_ForumAnswerComposer> createState() => _ForumAnswerComposerState();
-}
-
-class _ForumAnswerComposerState extends State<_ForumAnswerComposer> {
-  final TextEditingController _controller = TextEditingController();
-
-  bool get _canSubmit =>
-      _controller.text.trim().isNotEmpty && !widget.isSubmitting;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(_handleTextChanged);
-  }
-
-  @override
-  void dispose() {
-    _controller.removeListener(_handleTextChanged);
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _handleTextChanged() {
-    setState(() {});
-  }
-
   Future<void> _submit() async {
-    final content = _controller.text.trim();
-    if (content.isEmpty || widget.isSubmitting) {
+    final content = controller.text.trim();
+    if (content.isEmpty || isSubmitting) {
       return;
     }
-
-    final submitted = await widget.onSubmit(content);
-    if (!mounted || !submitted) {
-      return;
-    }
-
-    _controller.clear();
+    await onSubmit(content);
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    if (!widget.isAuthenticated || !widget.hasAccessToken) {
+    if (!isAuthenticated || !hasAccessToken) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -771,16 +752,16 @@ class _ForumAnswerComposerState extends State<_ForumAnswerComposer> {
               ),
               const SizedBox(height: 8),
               const Text('登录会保留当前帖子位置，完成后可继续发布回答。'),
-              if (widget.onRequestSignIn != null) ...[
+              if (onRequestSignIn != null) ...[
                 const SizedBox(height: 12),
                 FilledButton.icon(
-                  onPressed: widget.isAuthBusy ? null : widget.onRequestSignIn,
+                  onPressed: isAuthBusy ? null : onRequestSignIn,
                   icon: Icon(
-                    widget.isAuthBusy
+                    isAuthBusy
                         ? Icons.hourglass_top_outlined
                         : Icons.login_outlined,
                   ),
-                  label: Text(widget.isAuthBusy ? '正在打开登录...' : '登录后回答'),
+                  label: Text(isAuthBusy ? '正在打开登录...' : '登录后回答'),
                 ),
               ],
             ],
@@ -799,35 +780,35 @@ class _ForumAnswerComposerState extends State<_ForumAnswerComposer> {
               '发表回答',
               style: textTheme.titleSmall,
             ),
-            if (widget.submitErrorMessage != null &&
-                widget.submitErrorMessage!.isNotEmpty) ...[
+            if (submitErrorMessage != null &&
+                submitErrorMessage!.isNotEmpty) ...[
               const SizedBox(height: 12),
               _ForumInlineErrorCard(
                 title: '回答发布失败',
-                message: widget.submitErrorMessage!,
+                message: submitErrorMessage!,
                 retryLabel: '重试发布',
                 onRetry: _submit,
               ),
             ],
-            if (widget.submitSuccessMessage != null &&
-                widget.submitSuccessMessage!.isNotEmpty) ...[
+            if (submitSuccessMessage != null &&
+                submitSuccessMessage!.isNotEmpty) ...[
               const SizedBox(height: 12),
-              _ForumInlineSuccessCard(message: widget.submitSuccessMessage!),
+              _ForumInlineSuccessCard(message: submitSuccessMessage!),
             ],
-            if (widget.loginReturnNotice != null &&
-                widget.loginReturnNotice!.isNotEmpty &&
-                (widget.submitSuccessMessage == null ||
-                    widget.submitSuccessMessage!.isEmpty)) ...[
+            if (loginReturnNotice != null &&
+                loginReturnNotice!.isNotEmpty &&
+                (submitSuccessMessage == null ||
+                    submitSuccessMessage!.isEmpty)) ...[
               const SizedBox(height: 12),
-              _ForumInlineSuccessCard(message: widget.loginReturnNotice!),
+              _ForumInlineSuccessCard(message: loginReturnNotice!),
             ],
             const SizedBox(height: 12),
             TextField(
-              controller: _controller,
+              controller: controller,
               minLines: 4,
               maxLines: 8,
               maxLength: 20000,
-              enabled: !widget.isSubmitting,
+              enabled: !isSubmitting,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
                 labelText: '写下你的回答',
@@ -837,14 +818,19 @@ class _ForumAnswerComposerState extends State<_ForumAnswerComposer> {
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
-              child: FilledButton.icon(
-                onPressed: _canSubmit ? _submit : null,
-                icon: Icon(
-                  widget.isSubmitting
-                      ? Icons.hourglass_top_outlined
-                      : Icons.send_outlined,
+              child: ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) => FilledButton.icon(
+                  onPressed: !isSubmitting && controller.text.trim().isNotEmpty
+                      ? _submit
+                      : null,
+                  icon: Icon(
+                    isSubmitting
+                        ? Icons.hourglass_top_outlined
+                        : Icons.send_outlined,
+                  ),
+                  label: Text(isSubmitting ? '正在发布' : '发布回答'),
                 ),
-                label: Text(widget.isSubmitting ? '正在发布' : '发布回答'),
               ),
             ),
           ],

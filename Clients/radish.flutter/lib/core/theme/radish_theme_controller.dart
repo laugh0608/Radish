@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../network/native_instance_discovery.dart';
 import 'radish_theme.dart';
 import 'radish_theme_preference_store.dart';
 
@@ -181,8 +182,10 @@ class RadishThemeController extends ChangeNotifier {
 
   RadishThemeState _state = RadishThemeState.initial();
   int _syncGeneration = 0;
+  ServerIdentity? _instance;
 
   RadishThemeState get state => _state;
+  ServerIdentity? get instance => _instance;
 
   void previewTheme(RadishThemeId themeId) {
     if (_state.isSyncing || _state.previewTheme == themeId) {
@@ -224,6 +227,7 @@ class RadishThemeController extends ChangeNotifier {
   Future<void> syncSession({
     required String? userId,
     required String? accessToken,
+    ServerIdentity? instance,
     bool force = false,
   }) async {
     final normalizedUserId = _normalized(userId);
@@ -232,6 +236,7 @@ class RadishThemeController extends ChangeNotifier {
         normalizedUserId != null && normalizedAccessToken != null;
 
     if (!isAuthenticated) {
+      _instance = null;
       _syncGeneration += 1;
       _replaceState(
         _state.copyWith(
@@ -247,7 +252,9 @@ class RadishThemeController extends ChangeNotifier {
       return;
     }
 
-    final isSameUser = _state.userId == normalizedUserId;
+    final isSameUser =
+        _state.userId == normalizedUserId && _instance == instance;
+    _instance = instance;
     if (!force && isSameUser && _state.entitlements.isNotEmpty) {
       return;
     }
@@ -334,9 +341,11 @@ class RadishThemeController extends ChangeNotifier {
   }) async {
     final activeEntitlement = _state.activeEntitlement;
     final normalizedAccessToken = _normalized(accessToken);
+    final actionGeneration = _syncGeneration;
     try {
       await _preferenceStore.writeBuiltInTheme(themeId);
     } catch (_) {
+      if (actionGeneration != _syncGeneration) return;
       _replaceState(
         _state.copyWith(
           isSyncing: false,
@@ -346,6 +355,14 @@ class RadishThemeController extends ChangeNotifier {
       return;
     }
 
+    if (actionGeneration != _syncGeneration) {
+      // 本机内置偏好已写入，但不能用前一账户的权益或凭据停用新主题。
+      _replaceState(_state.copyWith(
+        preferredBuiltInTheme: themeId,
+        currentTheme: _state.activeEntitlement?.themeId ?? themeId,
+      ));
+      return;
+    }
     if (activeEntitlement != null) {
       if (!activeEntitlement.canDeactivate || normalizedAccessToken == null) {
         _replaceState(
@@ -356,7 +373,6 @@ class RadishThemeController extends ChangeNotifier {
         );
         return;
       }
-      final actionGeneration = _syncGeneration;
       _replaceState(
         _state.copyWith(
           preferredBuiltInTheme: themeId,

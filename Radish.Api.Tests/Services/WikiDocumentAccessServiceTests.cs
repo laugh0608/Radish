@@ -55,6 +55,26 @@ public class WikiDocumentAccessServiceTests
         (await service.GetPublicBySlugAsync("deleted-doc")).ShouldBeNull();
     }
 
+    [Fact]
+    public async Task IntegrationCatalog_ShouldExposeOnlyRootTenantPublicMetadata()
+    {
+        var otherTenant = CreateDocument(
+            2, "other-tenant", WikiDocumentStatusEnum.Published, WikiDocumentVisibilityEnum.Public);
+        otherTenant.TenantId = 9;
+        var service = CreateService([
+            CreateDocument(1, "public", WikiDocumentStatusEnum.Published, WikiDocumentVisibilityEnum.Public),
+            otherTenant,
+            CreateDocument(3, "login-only", WikiDocumentStatusEnum.Published, WikiDocumentVisibilityEnum.Authenticated),
+            CreateDocument(4, "unpublished", WikiDocumentStatusEnum.Draft, WikiDocumentVisibilityEnum.Public)
+        ]);
+
+        var page = await service.GetIntegrationPublicCatalogAsync(1, 20);
+        var entry = Assert.Single(page.Data);
+        Assert.Equal("public", entry.VoSlug);
+        Assert.Equal(1, page.DataCount);
+        Assert.DoesNotContain("VoSourcePath", System.Text.Json.JsonSerializer.Serialize(entry));
+    }
+
     [Fact(DisplayName = "匿名用户可读取公开文档")]
     public async Task GetDetailAsync_ShouldAllowAnonymous_WhenDocumentIsPublic()
     {

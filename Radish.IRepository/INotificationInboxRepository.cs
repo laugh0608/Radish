@@ -62,6 +62,8 @@ public interface INotificationInboxRepository
 
     Task<NotificationInboxSummarySnapshot> GetSummaryAsync(long tenantId, long userId);
 
+    Task<long> GetRevisionAsync(long tenantId, long userId);
+
     Task<IReadOnlyList<long>> GetGroupIdsByNotificationIdsAsync(
         long tenantId,
         long userId,

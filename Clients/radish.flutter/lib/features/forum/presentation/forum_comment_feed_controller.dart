@@ -106,6 +106,12 @@ class ForumCommentFeedController extends ChangeNotifier {
 
   ForumCommentFeedState get state => _state;
 
+  @override
+  void dispose() {
+    _requestVersion++;
+    super.dispose();
+  }
+
   Future<void> openPost(String postId) async {
     final normalizedPostId = postId.trim();
     if (normalizedPostId.isEmpty) {

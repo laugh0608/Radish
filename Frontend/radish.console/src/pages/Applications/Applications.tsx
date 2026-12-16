@@ -39,6 +39,7 @@ import type { ClientSecretResult, OidcClient } from '@/types/oidc';
 import { formatConsoleNumber } from '@/utils/localeFormatters';
 import { log } from '@/utils/logger';
 import { ApplicationForm } from './ApplicationForm';
+import { ApplicationIntegrationKeys } from './ApplicationIntegrationKeys';
 import {
   ApplicationSecretResult,
   type ApplicationSecretDisclosure,
@@ -71,6 +72,7 @@ export const Applications = () => {
   const [formApplication, setFormApplication] = useState<OidcClient>();
   const [busyAction, setBusyAction] = useState<string>();
   const [secretDisclosure, setSecretDisclosure] = useState<ApplicationSecretDisclosure>();
+  const [integrationApplication, setIntegrationApplication] = useState<OidcClient>();
   const requestSequence = useRef(0);
   const snapshotQueryKey = useRef<string | undefined>(undefined);
   const canViewApplications = usePermission(CONSOLE_PERMISSIONS.applicationsView);
@@ -78,6 +80,7 @@ export const Applications = () => {
   const canEditApplication = usePermission(CONSOLE_PERMISSIONS.applicationsEdit);
   const canDeleteApplication = usePermission(CONSOLE_PERMISSIONS.applicationsDelete);
   const canResetApplicationSecret = usePermission(CONSOLE_PERMISSIONS.applicationsResetSecret);
+  const canViewIntegrationKeys = usePermission(CONSOLE_PERMISSIONS.integrationApiKeysView);
   const actionsAreAuthoritative = readState === 'ready';
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize));
   const activeClientCount = clients.filter((client) => client.status !== 'Disabled').length;
@@ -334,6 +337,12 @@ export const Applications = () => {
             </Button>
           </Popconfirm>
         ) : null}
+        {canViewIntegrationKeys && application.clientType === 'confidential' && (
+          <Button variant="ghost" size="small" disabled={!actionsAreAuthoritative || anyBusy}
+            onClick={() => setIntegrationApplication(application)}>
+            {t('applications.apiKeys.open')}
+          </Button>
+        )}
       </Space>
     );
   };
@@ -665,6 +674,11 @@ export const Applications = () => {
         }}
         onSuccess={handleFormSuccess}
       />
+
+      {integrationApplication && canViewIntegrationKeys && (
+        <ApplicationIntegrationKeys key={integrationApplication.id} application={integrationApplication}
+          onClose={() => setIntegrationApplication(undefined)} onDisclose={setSecretDisclosure} />
+      )}
 
       <ApplicationSecretResult
         disclosure={secretDisclosure}

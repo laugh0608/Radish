@@ -397,6 +397,15 @@ return await RuntimeProcess.RunAsync("api", async () =>
     builder.Services.AddScoped<Radish.Auth.OpenIddict.WebAccountSessionRevocation>();
     builder.Services.AddScoped<IAccountDisableService, Radish.Api.Services.AccountDisableService>();
     builder.Services.AddScoped<IHangfireDashboardSessionService, HangfireDashboardSessionService>();
+    builder.Services.AddScoped<IIntegrationApplicationDirectory, Radish.Api.Services.IntegrationApplicationDirectory>();
+    builder.Services.AddSingleton<IntegrationApiKeySecretHasher>();
+    builder.Services.AddOptions<IntegrationApiKeyOptions>()
+        .BindConfiguration(IntegrationApiKeyOptions.SectionName)
+        .Validate(IntegrationApiKeySecretHasher.ValidateOptions, "第三方 API Key 的验证密钥或请求额度配置无效。")
+        .ValidateOnStart();
+    builder.Services.AddSingleton(new IntegrationApiKeyTransport(
+        builder.Configuration.GetSection("IntegrationApiKeys:TrustedGatewayNetworks").Get<string[]>()
+        ?? ["127.0.0.1/32", "::1/128"]));
     var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
     if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
     {
@@ -407,7 +416,9 @@ return await RuntimeProcess.RunAsync("api", async () =>
     builder.Services.AddAuthentication()
         .AddCookie(HangfireDashboardAuthentication.Scheme, options =>
             HangfireDashboardAuthentication.Configure(options,
-                builder.Configuration["Hangfire:Dashboard:RoutePrefix"] ?? "/hangfire"));
+                builder.Configuration["Hangfire:Dashboard:RoutePrefix"] ?? "/hangfire"))
+        .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, Radish.Api.Services.IntegrationApiKeyAuthenticationHandler>(
+            IntegrationApiKeyAccess.AuthenticationScheme, _ => { });
 
     // 注册 JWT 认证服务（使用 Radish.Auth 作为 OIDC 授权服务器）
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -440,6 +451,10 @@ return await RuntimeProcess.RunAsync("api", async () =>
                }).Build())
                .AddPolicy(WebSessionHubBoundary.AuthorizationPolicy, policy => policy.RequireAuthenticatedUser()
                    .RequireAssertion(context => WebSessionHubBoundary.HasWebClientIdentity(context.User)))
+               .AddPolicy(IntegrationApiKeyAccess.WikiCatalogPolicy, policy => policy
+                   .AddAuthenticationSchemes(IntegrationApiKeyAccess.AuthenticationScheme)
+                   .RequireAuthenticatedUser()
+                   .RequireClaim(IntegrationApiKeyAccess.AuthenticationClaim, IntegrationApiKeyAccess.WikiCatalogScope))
                // System 授权方案，RequireRole 方式
                .AddPolicy(AuthorizationPolicies.System, policy => policy.RequireRole(UserRoles.System).Build())
                // SystemOrAdmin 授权方案，RequireRole 方式

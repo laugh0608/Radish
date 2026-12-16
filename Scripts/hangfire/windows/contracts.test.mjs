@@ -20,7 +20,7 @@ test('generation inventory fixes all 23 template/output pairs and all 24 payload
   for (const pair of contract.pairs) { assert.equal(pair.output, pair.input + '.cs');assert.notEqual(pair.lfSha256, pair.windowsCrlfSha256);assert.match(pair.gitBlob, /^[a-f0-9]{40}$/u); }
   assert.equal(contract.payload.filter(item => item.path.endsWith('.dll')).length, 24);
 });
-test('existing five native/SQLite jobs are structurally unchanged', () => {
+test('native and SQLite jobs match the reviewed structural baseline', () => {
   const baseline = JSON.parse(read('workflow-baseline.json'));
   for (const [name, expected] of Object.entries(baseline.jobs)) assert.equal(createHash('sha256').update(JSON.stringify(workflow.jobs[name])).digest('hex'), expected, name);
   assert.equal(Object.keys(workflow.jobs).length, 6);

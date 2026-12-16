@@ -1,7 +1,8 @@
 part of 'forum_detail_page.dart';
 
-class _ForumQuickReplySection extends StatefulWidget {
+class _ForumQuickReplySection extends StatelessWidget {
   const _ForumQuickReplySection({
+    required this.controller,
     required this.state,
     required this.isAuthenticated,
     required this.isAuthBusy,
@@ -12,46 +13,26 @@ class _ForumQuickReplySection extends StatefulWidget {
     required this.onRequestSignIn,
   });
 
+  final TextEditingController controller;
   final ForumQuickReplyState state;
   final bool isAuthenticated;
   final bool isAuthBusy;
   final bool hasAccessToken;
   final String? loginReturnNotice;
   final VoidCallback onRetry;
-  final Future<bool> Function(String content) onSubmit;
+  final Future<void> Function(String content) onSubmit;
   final VoidCallback? onRequestSignIn;
 
-  @override
-  State<_ForumQuickReplySection> createState() =>
-      _ForumQuickReplySectionState();
-}
-
-class _ForumQuickReplySectionState extends State<_ForumQuickReplySection> {
-  final TextEditingController _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   Future<void> _submit() async {
-    final content = _controller.text.trim();
-    if (content.isEmpty || widget.state.isSubmitting) {
+    final content = controller.text.trim();
+    if (content.isEmpty || state.isSubmitting) {
       return;
     }
-
-    final submitted = await widget.onSubmit(content);
-    if (!mounted || !submitted) {
-      return;
-    }
-
-    _controller.clear();
+    await onSubmit(content);
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = widget.state;
     final textTheme = Theme.of(context).textTheme;
 
     return Column(
@@ -79,7 +60,7 @@ class _ForumQuickReplySectionState extends State<_ForumQuickReplySection> {
             title: '暂时无法加载轻回应',
             message: state.errorMessage ?? '无法加载轻回应。',
             retryLabel: '重试轻回应',
-            onRetry: widget.onRetry,
+            onRetry: onRetry,
           ),
         if (state.isReady) ...[
           if (state.items.isEmpty)
@@ -111,17 +92,17 @@ class _ForumQuickReplySectionState extends State<_ForumQuickReplySection> {
           _ForumInlineSuccessCard(message: state.submitSuccessMessage!),
           const SizedBox(height: 12),
         ],
-        if (widget.loginReturnNotice != null &&
-            widget.loginReturnNotice!.isNotEmpty &&
+        if (loginReturnNotice != null &&
+            loginReturnNotice!.isNotEmpty &&
             !state.isSubmitting &&
             (state.submitSuccessMessage == null ||
                 state.submitSuccessMessage!.isEmpty)) ...[
-          _ForumInlineSuccessCard(message: widget.loginReturnNotice!),
+          _ForumInlineSuccessCard(message: loginReturnNotice!),
           const SizedBox(height: 12),
         ],
-        if (widget.isAuthenticated && widget.hasAccessToken)
+        if (isAuthenticated && hasAccessToken)
           _ForumQuickReplyComposer(
-            controller: _controller,
+            controller: controller,
             isSubmitting: state.isSubmitting,
             onSubmit: _submit,
           )
@@ -138,18 +119,17 @@ class _ForumQuickReplySectionState extends State<_ForumQuickReplySection> {
                   ),
                   const SizedBox(height: 8),
                   const Text('轻回应会保留当前帖子上下文，登录完成后可继续回来发布。'),
-                  if (widget.onRequestSignIn != null) ...[
+                  if (onRequestSignIn != null) ...[
                     const SizedBox(height: 12),
                     FilledButton.icon(
-                      onPressed:
-                          widget.isAuthBusy ? null : widget.onRequestSignIn,
+                      onPressed: isAuthBusy ? null : onRequestSignIn,
                       icon: Icon(
-                        widget.isAuthBusy
+                        isAuthBusy
                             ? Icons.hourglass_top_outlined
                             : Icons.login_outlined,
                       ),
                       label: Text(
-                        widget.isAuthBusy ? '正在打开登录...' : '登录后发布',
+                        isAuthBusy ? '正在打开登录...' : '登录后发布',
                       ),
                     ),
                   ],

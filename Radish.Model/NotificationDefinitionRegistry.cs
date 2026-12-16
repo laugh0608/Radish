@@ -158,6 +158,9 @@ public static class NotificationDefinitionRegistry
         yield return Define(NotificationType.LevelUp, NotificationCategory.Growth,
             NotificationPriority.High, NotificationTargetKind.Experience, active: true,
             requiredTemplateArguments: ["oldLevel", "newLevel"]);
+        yield return Define(NotificationType.CommunityBadgeGranted, NotificationCategory.Growth,
+            NotificationPriority.Normal, NotificationTargetKind.UserProfile, active: true,
+            requiredTemplateArguments: ["badgeKey"]);
         yield return Define(NotificationType.LotteryWon, NotificationCategory.Growth,
             NotificationPriority.High, NotificationTargetKind.ForumPost, active: true,
             requiredTemplateArguments: ["targetTitle", "prizeName"]);

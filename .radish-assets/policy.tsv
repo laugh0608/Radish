@@ -1,5 +1,5 @@
 # Tab-separated entries. See the family asset policy v1 documentation.
-version	1.0.0
+version	1.0.1
 baseline	c0d1666246e24f8a96ac82567ebf88b175668c55
 deny	artifacts/*
 deny	Frontend/*/dist/*

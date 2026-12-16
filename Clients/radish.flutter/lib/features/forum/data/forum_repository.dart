@@ -57,8 +57,8 @@ abstract class ForumRepository {
     String? replyToUserName,
   });
 
-  Future<ForumQuestionDetail> answerQuestion({
-    required String postId,
+  Future<ForumAnswerMutation> answerQuestion({
+    required String postIdentifier,
     required String content,
     required String accessToken,
     required String clientSubmissionId,
@@ -302,15 +302,18 @@ class HttpForumRepository implements ForumRepository {
   }
 
   @override
-  Future<ForumQuestionDetail> answerQuestion({
-    required String postId,
+  Future<ForumAnswerMutation> answerQuestion({
+    required String postIdentifier,
     required String content,
     required String accessToken,
     required String clientSubmissionId,
   }) {
-    final normalizedPostId = postId.trim();
+    final normalizedPostIdentifier = postIdentifier.trim();
     final normalizedContent = content.trim();
     final normalizedClientSubmissionId = clientSubmissionId.trim();
+    if (normalizedPostIdentifier.isEmpty) {
+      throw const RadishApiClientException('回答请求缺少帖子标识');
+    }
     if (normalizedClientSubmissionId.isEmpty) {
       throw const RadishApiClientException('回答请求缺少提交意图 ID');
     }
@@ -320,12 +323,12 @@ class HttpForumRepository implements ForumRepository {
     return apiClient.post(
       uri: uri,
       body: {
-        'postId': normalizedPostId,
+        'postIdentifier': normalizedPostIdentifier,
         'content': normalizedContent,
         'clientSubmissionId': normalizedClientSubmissionId,
       },
       bearerToken: accessToken,
-      decode: ForumQuestionDetail.fromJson,
+      decode: ForumAnswerMutation.fromJson,
     );
   }
 

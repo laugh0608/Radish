@@ -82,6 +82,7 @@ public static class NotificationType
     /// <summary>等级提升</summary>
     /// <remarks>优先级：高（3）</remarks>
     public const string LevelUp = "LevelUp";
+    public const string CommunityBadgeGranted = "CommunityBadgeGranted";
 
     /// <summary>抽奖中奖</summary>
     /// <remarks>优先级：高（3）</remarks>

@@ -22,6 +22,7 @@ import {
   type MeContentTab,
 } from '../me/meRouteState.ts';
 import { PET_ENTRY_PATH } from '../pet/petRouteState.ts';
+import { FARM_ENTRY_PATH } from '../farm/farmRouteState.ts';
 
 const AUTH_RETURN_PATH_STORAGE_KEY = 'radish:auth:return-path';
 const AUTH_RETURN_PATH_BASE_URL = 'https://radish.local';
@@ -110,6 +111,10 @@ export function normalizeAuthReturnPath(value: string | null | undefined): strin
 
     if (pathname === PET_ENTRY_PATH) {
       return normalizePetReturnPath(url);
+    }
+
+    if (pathname === FARM_ENTRY_PATH) {
+      return url.search || url.hash ? null : FARM_ENTRY_PATH;
     }
 
     if (pathname === '/forum/compose') {

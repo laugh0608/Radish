@@ -108,6 +108,9 @@ class RadishShellAccountAction extends StatelessWidget {
     required this.onOpenProfile,
     required this.onOpenTheme,
     required this.onAuthenticate,
+    this.onOpenServers,
+    this.serverAddress,
+    this.serverInstanceId,
     this.onOpenRecentForum,
     this.onOpenRecentDocument,
     super.key,
@@ -120,6 +123,9 @@ class RadishShellAccountAction extends StatelessWidget {
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenTheme;
   final VoidCallback onAuthenticate;
+  final VoidCallback? onOpenServers;
+  final String? serverAddress;
+  final String? serverInstanceId;
   final VoidCallback? onOpenRecentForum;
   final VoidCallback? onOpenRecentDocument;
 
@@ -140,11 +146,27 @@ class RadishShellAccountAction extends StatelessWidget {
             onOpenRecentDocument?.call();
           case _AccountAction.theme:
             onOpenTheme();
+          case _AccountAction.servers:
+            onOpenServers?.call();
           case _AccountAction.authenticate:
             onAuthenticate();
         }
       },
       itemBuilder: (context) => [
+        if (serverAddress case final address?)
+          PopupMenuItem<_AccountAction>(
+            enabled: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(address, style: Theme.of(context).textTheme.bodySmall),
+                if (serverInstanceId case final id?)
+                  Text('实例 ID  $id',
+                      style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
         PopupMenuItem<_AccountAction>(
           value: _AccountAction.profile,
           child: _ShellMenuItem(
@@ -176,6 +198,14 @@ class RadishShellAccountAction extends StatelessWidget {
               label: '外观主题',
             ),
           ),
+        if (!isAuthenticated && onOpenServers != null)
+          const PopupMenuItem<_AccountAction>(
+            value: _AccountAction.servers,
+            child: _ShellMenuItem(
+              icon: RadishIcons.server,
+              label: '服务器选择',
+            ),
+          ),
         const PopupMenuDivider(),
         PopupMenuItem<_AccountAction>(
           value: _AccountAction.authenticate,
@@ -198,6 +228,7 @@ enum _AccountAction {
   recentForum,
   recentDocument,
   theme,
+  servers,
   authenticate,
 }
 

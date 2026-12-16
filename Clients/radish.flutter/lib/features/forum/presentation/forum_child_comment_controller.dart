@@ -111,6 +111,12 @@ class ForumChildCommentController extends ChangeNotifier {
 
   ForumChildCommentState get state => _state;
 
+  @override
+  void dispose() {
+    _requestVersion++;
+    super.dispose();
+  }
+
   Future<void> loadInitialIfNeeded() async {
     if (_state.isLoading ||
         _state.comments.isNotEmpty ||

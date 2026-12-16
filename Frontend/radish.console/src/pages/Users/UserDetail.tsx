@@ -54,6 +54,7 @@ import type { UserListItem } from '@/types/user';
 import '../adminFeature.css';
 import './UserDetail.css';
 import { DisableAccountAction } from './DisableAccountAction';
+import { UserCommunityBadges } from './UserCommunityBadges';
 
 interface UserDetailData {
   uuid: string;
@@ -799,6 +800,10 @@ export const UserDetail = () => {
 
       {canViewUsers && user.uuid === userId && (
         <DisableAccountAction key={user.uuid} user={user} ready={profileReadState === 'ready'} reload={loadUserDetail} />
+      )}
+
+      {canViewUsers && profileReadState === 'ready' && user.uuid === userId && (
+        <UserCommunityBadges key={user.uuid} userId={user.uuid} tenantId={user.tenantId} />
       )}
 
       <section className="admin-feature-metrics" aria-label={t('users.detail.metricsLabel')}>

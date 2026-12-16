@@ -330,6 +330,8 @@ QuestionController
 - 发送前复核接收者账号、目标状态和双向屏蔽；抑制不回滚回答或采纳。
 - 从通知进入后，客户端分页加载直到定位目标；目标失效时停在帖子并显示通用不可用状态。
 
+<a id="answer-mutation"></a>
+
 ## 十、API 与 HTTP 契约
 
 F4-O-B 实际落地的 Controller / `@radish/http` 契约如下。Controller 继续沿用仓库现有 action route，不能按设计草案推断成资源式 `PUT / DELETE`：
@@ -337,7 +339,7 @@ F4-O-B 实际落地的 Controller / `@radish/http` 契约如下。Controller 继
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | `GET` | `/api/v1/Question/Page?postIdentifier=...&pageIndex=1&pageSize=20&sort=default` | 回答分页，同时返回问题解决态与采纳摘要 |
-| `POST` | `/api/v1/Question/Answer` | 创建回答；新客户端提交 `postIdentifier` |
+| `POST` | `/api/v1/Question/Answer` | 创建回答。新客户端提交 `postIdentifier`，优先使用帖子公开标识。成功返回 `PostAnswerMutationVo`，由 `voPostPublicId`、单条 `voAnswer` 和 `voAnswerCount` 组成 |
 | `POST` | `/api/v1/Question/Edit` | 按 `answerPublicId` CAS 编辑回答 |
 | `POST` | `/api/v1/Question/Delete` | 按 `answerPublicId` 幂等软删除 |
 | `GET` | `/api/v1/Question/Revisions?answerPublicId=...` | 受权版本列表 |
@@ -345,6 +347,8 @@ F4-O-B 实际落地的 Controller / `@radish/http` 契约如下。Controller 继
 | `POST` | `/api/v1/Question/Restore` | 按 `answerPublicId` CAS 恢复为新版本 |
 | `POST` | `/api/v1/Question/Accept` | 采纳或替换 |
 | `POST` | `/api/v1/Question/Revoke` | 撤销采纳 |
+
+[帖子详情](../../Radish.Service/Posts/PostService.Query.cs)最多带回 20 条回答。默认采纳置顶，其余按创建时间、回答 ID 升序排列。更多回答由 `Question/Page` 提供。[Flutter 详情页](./flutter-native-product-ui-design.md#forum-detail-leave)将创建回执按回答 ID 合并到已加载的内容，保留原采纳状态，总数取 `voAnswerCount`。回执不代表重新获取了完整分页。
 
 DTO 规则：
 

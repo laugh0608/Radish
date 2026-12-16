@@ -58,6 +58,7 @@
 - 编辑：`console.applications.edit`
 - 删除：`console.applications.delete`
 - 重置密钥：`console.applications.reset-secret`
+- 「第三方 API Key」在 `console.applications.view` 基础上，用 `console.applications.api-keys.view / manage-policy / issue / revoke` 对应查看、管理授权、签发与轮换、撤销。试点限默认租户的公开 Wiki 目录，正式配置默认关闭。[试点契约](../features/open-platform.md#第三方-api-key-试点)
 
 ### 当前状态
 
@@ -74,6 +75,7 @@
 
 - 列表与详情按 `console.users.view` 访问。
 - 用户详情内的「停用账号」另需 `console.users.disable`。填写原因后停用同租户普通账号，页面显示普通 Web 会话的撤销进度。[账号停用契约](../features/auth-session-overnight-recovery-plan.md#web-account-disable-proposal)
+- 用户详情内的「社区贡献徽章」按 `console.community-badges.view / grant / rules` 分别授权查看历史、授予及撤销、各规则启停。用户与版本范围由 API 校验，授予和撤销时记录原因。[徽章治理契约](../features/community-badges.md#接口与页面)
 
 ### 已明确下线
 

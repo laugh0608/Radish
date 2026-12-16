@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../data/forum_models.dart';
-
-class ForumPostEditPanel extends StatefulWidget {
+class ForumPostEditPanel extends StatelessWidget {
   const ForumPostEditPanel({
-    required this.detail,
+    required this.controller,
+    required this.isEditing,
+    required this.onStart,
+    required this.onCancel,
     required this.isSubmitting,
     required this.submitErrorMessage,
     required this.submitSuccessMessage,
@@ -12,100 +13,41 @@ class ForumPostEditPanel extends StatefulWidget {
     super.key,
   });
 
-  final ForumPostDetail detail;
+  final TextEditingController controller;
+  final bool isEditing;
+  final VoidCallback onStart;
+  final VoidCallback onCancel;
   final bool isSubmitting;
   final String? submitErrorMessage;
   final String? submitSuccessMessage;
-  final Future<bool> Function(String content) onSubmit;
-
-  @override
-  State<ForumPostEditPanel> createState() => _ForumPostEditPanelState();
-}
-
-class _ForumPostEditPanelState extends State<ForumPostEditPanel> {
-  late final TextEditingController _controller;
-  bool _isEditing = false;
-
-  bool get _canSubmit =>
-      _controller.text.trim().isNotEmpty && !widget.isSubmitting;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.detail.content);
-    _controller.addListener(_handleTextChanged);
-  }
-
-  @override
-  void didUpdateWidget(covariant ForumPostEditPanel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    final shouldCloseAfterSuccess =
-        oldWidget.submitSuccessMessage != widget.submitSuccessMessage &&
-            widget.submitSuccessMessage != null &&
-            widget.submitSuccessMessage!.isNotEmpty;
-    if (shouldCloseAfterSuccess) {
-      _isEditing = false;
-    }
-
-    if (!_isEditing &&
-        (oldWidget.detail.id != widget.detail.id ||
-            oldWidget.detail.content != widget.detail.content)) {
-      _controller.text = widget.detail.content;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.removeListener(_handleTextChanged);
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _handleTextChanged() {
-    setState(() {});
-  }
-
-  void _startEditing() {
-    setState(() {
-      _isEditing = true;
-      _controller.text = widget.detail.content;
-    });
-  }
-
-  void _cancelEditing() {
-    setState(() {
-      _isEditing = false;
-      _controller.text = widget.detail.content;
-    });
-  }
+  final Future<void> Function(String content) onSubmit;
 
   Future<void> _submit() async {
-    final content = _controller.text.trim();
-    if (content.isEmpty || widget.isSubmitting) {
+    final content = controller.text.trim();
+    if (content.isEmpty || isSubmitting) {
       return;
     }
 
-    await widget.onSubmit(content);
+    await onSubmit(content);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_isEditing) {
+    if (!isEditing) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (widget.submitSuccessMessage != null &&
-              widget.submitSuccessMessage!.isNotEmpty) ...[
+          if (submitSuccessMessage != null &&
+              submitSuccessMessage!.isNotEmpty) ...[
             _ForumEditInlineSuccessCard(
-              message: widget.submitSuccessMessage!,
+              message: submitSuccessMessage!,
             ),
             const SizedBox(height: 12),
           ],
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
-              onPressed: widget.isSubmitting ? null : _startEditing,
+              onPressed: isSubmitting ? null : onStart,
               icon: const Icon(Icons.edit_note_outlined),
               label: const Text('编辑正文'),
             ),
@@ -124,23 +66,23 @@ class _ForumPostEditPanelState extends State<ForumPostEditPanel> {
               '编辑帖子正文',
               style: Theme.of(context).textTheme.titleSmall,
             ),
-            if (widget.submitErrorMessage != null &&
-                widget.submitErrorMessage!.isNotEmpty) ...[
+            if (submitErrorMessage != null &&
+                submitErrorMessage!.isNotEmpty) ...[
               const SizedBox(height: 12),
               _ForumEditInlineErrorCard(
                 title: '帖子编辑失败',
-                message: widget.submitErrorMessage!,
+                message: submitErrorMessage!,
                 retryLabel: '重试保存',
                 onRetry: _submit,
               ),
             ],
             const SizedBox(height: 12),
             TextField(
-              controller: _controller,
+              controller: controller,
               minLines: 5,
               maxLines: 12,
               maxLength: 20000,
-              enabled: !widget.isSubmitting,
+              enabled: !isSubmitting,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
                 labelText: '帖子正文',
@@ -151,17 +93,23 @@ class _ForumPostEditPanelState extends State<ForumPostEditPanel> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton.icon(
-                  onPressed: _canSubmit ? _submit : null,
-                  icon: Icon(
-                    widget.isSubmitting
-                        ? Icons.hourglass_top_outlined
-                        : Icons.save_outlined,
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) => FilledButton.icon(
+                    onPressed:
+                        !isSubmitting && controller.text.trim().isNotEmpty
+                            ? _submit
+                            : null,
+                    icon: Icon(
+                      isSubmitting
+                          ? Icons.hourglass_top_outlined
+                          : Icons.save_outlined,
+                    ),
+                    label: Text(isSubmitting ? '正在保存' : '保存正文'),
                   ),
-                  label: Text(widget.isSubmitting ? '正在保存' : '保存正文'),
                 ),
                 TextButton.icon(
-                  onPressed: widget.isSubmitting ? null : _cancelEditing,
+                  onPressed: isSubmitting ? null : onCancel,
                   icon: const Icon(Icons.close),
                   label: const Text('取消编辑'),
                 ),
@@ -174,9 +122,9 @@ class _ForumPostEditPanelState extends State<ForumPostEditPanel> {
   }
 }
 
-class ForumCommentEditComposer extends StatefulWidget {
+class ForumCommentEditComposer extends StatelessWidget {
   const ForumCommentEditComposer({
-    required this.initialContent,
+    required this.controller,
     required this.isSubmitting,
     required this.submitErrorMessage,
     required this.onSubmit,
@@ -184,58 +132,19 @@ class ForumCommentEditComposer extends StatefulWidget {
     super.key,
   });
 
-  final String initialContent;
+  final TextEditingController controller;
   final bool isSubmitting;
   final String? submitErrorMessage;
-  final Future<bool> Function(String content) onSubmit;
+  final Future<void> Function(String content) onSubmit;
   final VoidCallback onCancel;
 
-  @override
-  State<ForumCommentEditComposer> createState() =>
-      _ForumCommentEditComposerState();
-}
-
-class _ForumCommentEditComposerState extends State<ForumCommentEditComposer> {
-  late final TextEditingController _controller;
-
-  bool get _canSubmit =>
-      _controller.text.trim().isNotEmpty && !widget.isSubmitting;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.initialContent);
-    _controller.addListener(_handleTextChanged);
-  }
-
-  @override
-  void didUpdateWidget(covariant ForumCommentEditComposer oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.initialContent != widget.initialContent &&
-        !widget.isSubmitting) {
-      _controller.text = widget.initialContent;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.removeListener(_handleTextChanged);
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _handleTextChanged() {
-    setState(() {});
-  }
-
   Future<void> _submit() async {
-    final content = _controller.text.trim();
-    if (content.isEmpty || widget.isSubmitting) {
+    final content = controller.text.trim();
+    if (content.isEmpty || isSubmitting) {
       return;
     }
 
-    await widget.onSubmit(content);
+    await onSubmit(content);
   }
 
   @override
@@ -250,23 +159,23 @@ class _ForumCommentEditComposerState extends State<ForumCommentEditComposer> {
               '编辑评论',
               style: Theme.of(context).textTheme.titleSmall,
             ),
-            if (widget.submitErrorMessage != null &&
-                widget.submitErrorMessage!.isNotEmpty) ...[
+            if (submitErrorMessage != null &&
+                submitErrorMessage!.isNotEmpty) ...[
               const SizedBox(height: 12),
               _ForumEditInlineErrorCard(
                 title: '评论编辑失败',
-                message: widget.submitErrorMessage!,
+                message: submitErrorMessage!,
                 retryLabel: '重试保存',
                 onRetry: _submit,
               ),
             ],
             const SizedBox(height: 12),
             TextField(
-              controller: _controller,
+              controller: controller,
               minLines: 3,
               maxLines: 6,
               maxLength: 2000,
-              enabled: !widget.isSubmitting,
+              enabled: !isSubmitting,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
                 labelText: '评论内容',
@@ -277,17 +186,23 @@ class _ForumCommentEditComposerState extends State<ForumCommentEditComposer> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton.icon(
-                  onPressed: _canSubmit ? _submit : null,
-                  icon: Icon(
-                    widget.isSubmitting
-                        ? Icons.hourglass_top_outlined
-                        : Icons.save_outlined,
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) => FilledButton.icon(
+                    onPressed:
+                        !isSubmitting && controller.text.trim().isNotEmpty
+                            ? _submit
+                            : null,
+                    icon: Icon(
+                      isSubmitting
+                          ? Icons.hourglass_top_outlined
+                          : Icons.save_outlined,
+                    ),
+                    label: Text(isSubmitting ? '正在保存' : '保存评论'),
                   ),
-                  label: Text(widget.isSubmitting ? '正在保存' : '保存评论'),
                 ),
                 TextButton.icon(
-                  onPressed: widget.isSubmitting ? null : widget.onCancel,
+                  onPressed: isSubmitting ? null : onCancel,
                   icon: const Icon(Icons.close),
                   label: const Text('取消编辑'),
                 ),

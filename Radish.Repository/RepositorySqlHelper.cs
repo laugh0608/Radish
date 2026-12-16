@@ -5,15 +5,18 @@ namespace Radish.Repository;
 internal static class RepositorySqlHelper
 {
     // 手写 SQL 必须遵循与 ORM 查询相同的实体映射和 PostgreSQL 小写约定。
-    public static string GetTableIdentifier<T>(ISqlSugarClient db)
-    {
-        return QuoteMappedIdentifier(db, db.EntityMaintenance.GetEntityInfo<T>().DbTableName);
-    }
+    public static string GetTableIdentifier<T>(ISqlSugarClient db) =>
+        GetTableIdentifier(db, db.EntityMaintenance.GetEntityInfo<T>());
 
-    public static string GetColumnIdentifier<T>(ISqlSugarClient db, string propertyName)
+    public static string GetTableIdentifier(ISqlSugarClient db, EntityInfo entity) =>
+        QuoteMappedIdentifier(db, entity.DbTableName);
+
+    public static string GetColumnIdentifier<T>(ISqlSugarClient db, string propertyName) =>
+        GetColumnIdentifier(db, db.EntityMaintenance.GetEntityInfo<T>(), propertyName);
+
+    public static string GetColumnIdentifier(ISqlSugarClient db, EntityInfo entity, string propertyName)
     {
-        var column = db.EntityMaintenance.GetEntityInfo<T>().Columns
-            .Single(item => item.PropertyName == propertyName);
+        var column = entity.Columns.Single(item => item.PropertyName == propertyName);
         return QuoteMappedIdentifier(db, column.DbColumnName);
     }
 

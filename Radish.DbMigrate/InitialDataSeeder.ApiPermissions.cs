@@ -196,6 +196,51 @@ internal static partial class InitialDataSeeder
             },
             new
             {
+                ApiModuleId = 50970L,
+                ApiModuleName = "Get integration API key policy",
+                LinkUrl = "/api/v1/IntegrationApiKey/GetPolicy/.+",
+                ControllerName = "IntegrationApiKey",
+                ActionName = "GetPolicy",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50971L,
+                ApiModuleName = "Set integration API key policy",
+                LinkUrl = "/api/v1/IntegrationApiKey/SetPolicy/.+",
+                ControllerName = "IntegrationApiKey",
+                ActionName = "SetPolicy",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50972L,
+                ApiModuleName = "Issue integration API key",
+                LinkUrl = "/api/v1/IntegrationApiKey/Issue/.+",
+                ControllerName = "IntegrationApiKey",
+                ActionName = "Issue",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50973L,
+                ApiModuleName = "Rotate integration API key",
+                LinkUrl = "/api/v1/IntegrationApiKey/Rotate/.+/.+",
+                ControllerName = "IntegrationApiKey",
+                ActionName = "Rotate",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50974L,
+                ApiModuleName = "Revoke integration API key",
+                LinkUrl = "/api/v1/IntegrationApiKey/Revoke/.+/.+",
+                ControllerName = "IntegrationApiKey",
+                ActionName = "Revoke",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
                 ApiModuleId = 50040L,
                 ApiModuleName = "Get system configs",
                 LinkUrl = "/api/v1/SystemConfig/GetSystemConfigs",
@@ -1218,6 +1263,42 @@ internal static partial class InitialDataSeeder
                 LinkUrl = "/api/v1/ChannelDiscoverability/UpdateVisibility/.+",
                 ControllerName = "ChannelDiscoverability",
                 ActionName = "UpdateVisibility",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50960L,
+                ApiModuleName = "Get user community badges",
+                LinkUrl = "/api/v1/CommunityBadge/AdminGetUser",
+                ControllerName = "CommunityBadge",
+                ActionName = "AdminGetUser",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50961L,
+                ApiModuleName = "Change a community badge grant",
+                LinkUrl = "/api/v1/CommunityBadge/AdminChangeGrant",
+                ControllerName = "CommunityBadge",
+                ActionName = "AdminChangeGrant",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50962L,
+                ApiModuleName = "Get community badge rule",
+                LinkUrl = "/api/v1/CommunityBadge/AdminGetRule",
+                ControllerName = "CommunityBadge",
+                ActionName = "AdminGetRule",
+                Roles = new[] { 10000L, 10001L }
+            },
+            new
+            {
+                ApiModuleId = 50963L,
+                ApiModuleName = "Set community badge rule",
+                LinkUrl = "/api/v1/CommunityBadge/AdminSetRule",
+                ControllerName = "CommunityBadge",
+                ActionName = "AdminSetRule",
                 Roles = new[] { 10000L, 10001L }
             }
         };

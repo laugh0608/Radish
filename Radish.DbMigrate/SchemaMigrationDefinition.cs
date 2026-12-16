@@ -59,6 +59,12 @@ internal static class SchemaMigrationRegistry
         WikiDocumentGovernanceSchemaMigration.Instance,
         ExperienceAuthoritativeGovernanceSchemaMigration.Instance,
         RuntimeLogIngestSchemaMigration.Instance,
-        RuntimeLogConsoleSchemaMigration.Instance
+        RuntimeLogConsoleSchemaMigration.Instance,
+        ForumPostListCoveringIndexMigration.Instance,
+        CommunityBadgeSchemaMigration.Instance,
+        AcceptedAnswerBadgeSchemaMigration.Instance,
+        WikiContributionBadgeSchemaMigration.Instance,
+        IntegrationApiKeySchemaMigration.Instance,
+        FarmSchemaMigration.Instance
     ];
 }

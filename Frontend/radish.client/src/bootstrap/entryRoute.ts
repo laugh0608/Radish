@@ -4,6 +4,7 @@ import { isMePathname } from '../me/meRouteState.ts';
 import { isMessagesPathname } from '../messages/messagesRouteState.ts';
 import { isNotificationsPathname } from '../notifications/notificationRouteState.ts';
 import { isPetPathname } from '../pet/petRouteState.ts';
+import { isFarmPathname } from '../farm/farmRouteState.ts';
 import { isShopPathname } from '../shop/shopRouteState.ts';
 import { isPublicDiscoverPathname } from '../public/discoverRouteState.ts';
 import { isPublicShopPathname } from '../public/shopRouteState.ts';
@@ -20,6 +21,7 @@ export type BrowserEntryKind =
   | 'messages'
   | 'notifications'
   | 'pet'
+  | 'farm'
   | 'me'
   | 'circle'
   | 'shop'
@@ -89,6 +91,10 @@ export function resolveBrowserEntryKind(pathname: string): BrowserEntryKind {
 
   if (isPetPathname(pathname)) {
     return 'pet';
+  }
+
+  if (isFarmPathname(pathname)) {
+    return 'farm';
   }
 
   if (isMePathname(pathname)) {

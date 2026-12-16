@@ -134,26 +134,23 @@ class _FakeForumRepository implements ForumRepository {
   }
 
   @override
-  Future<ForumQuestionDetail> answerQuestion({
-    required String postId,
+  Future<ForumAnswerMutation> answerQuestion({
+    required String postIdentifier,
     required String content,
     required String accessToken,
     required String clientSubmissionId,
   }) async {
-    return ForumQuestionDetail(
-      postId: postId,
-      isSolved: false,
+    return ForumAnswerMutation(
+      postPublicId: postIdentifier,
       answerCount: 1,
-      answers: [
-        ForumAnswerSummary(
-          id: 'answer-created',
-          postId: postId,
-          authorId: 'user-current',
-          authorName: 'current',
-          content: content,
-          createTime: '2026-04-20T08:14:00Z',
-        ),
-      ],
+      answer: ForumAnswerSummary(
+        id: 'answer-created',
+        postId: postIdentifier,
+        authorId: 'user-current',
+        authorName: 'current',
+        content: content,
+        createTime: '2026-04-20T08:14:00Z',
+      ),
     );
   }
 
@@ -428,26 +425,23 @@ class _SeededForumRepository implements ForumRepository {
   }
 
   @override
-  Future<ForumQuestionDetail> answerQuestion({
-    required String postId,
+  Future<ForumAnswerMutation> answerQuestion({
+    required String postIdentifier,
     required String content,
     required String accessToken,
     required String clientSubmissionId,
   }) async {
-    return ForumQuestionDetail(
-      postId: postId,
-      isSolved: false,
+    return ForumAnswerMutation(
+      postPublicId: postIdentifier,
       answerCount: 1,
-      answers: [
-        ForumAnswerSummary(
-          id: 'answer-created',
-          postId: postId,
-          authorId: 'user-current',
-          authorName: 'current',
-          content: content,
-          createTime: '2026-04-20T11:31:00Z',
-        ),
-      ],
+      answer: ForumAnswerSummary(
+        id: 'answer-created',
+        postId: postIdentifier,
+        authorId: 'user-current',
+        authorName: 'current',
+        content: content,
+        createTime: '2026-04-20T11:31:00Z',
+      ),
     );
   }
 
@@ -703,26 +697,23 @@ class _SeededBigIdForumRepository implements ForumRepository {
   }
 
   @override
-  Future<ForumQuestionDetail> answerQuestion({
-    required String postId,
+  Future<ForumAnswerMutation> answerQuestion({
+    required String postIdentifier,
     required String content,
     required String accessToken,
     required String clientSubmissionId,
   }) async {
-    return ForumQuestionDetail(
-      postId: postId,
-      isSolved: false,
+    return ForumAnswerMutation(
+      postPublicId: postIdentifier,
       answerCount: 1,
-      answers: [
-        ForumAnswerSummary(
-          id: 'answer-big-created',
-          postId: postId,
-          authorId: 'current-user',
-          authorName: 'current',
-          content: content,
-          createTime: '2026-04-18T12:21:00Z',
-        ),
-      ],
+      answer: ForumAnswerSummary(
+        id: 'answer-big-created',
+        postId: postIdentifier,
+        authorId: 'current-user',
+        authorName: 'current',
+        content: content,
+        createTime: '2026-04-18T12:21:00Z',
+      ),
     );
   }
 

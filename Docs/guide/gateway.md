@@ -151,13 +151,21 @@ Gateway 使用 YARP 进行路由转发，配置在 `appsettings.json` 的 `Rever
 | `/hangfire/**` | Radish.Api (:5100) | Hangfire 定时任务面板 | - |
 | `/console/**` | radish.console (:3100) | 管理控制台 | 保留 `/console` 前缀，WebSocket |
 | `/Account/**` | Radish.Auth (:5200) | OIDC 登录页面 | X-Forwarded-* 头 |
-| `/connect/**` | Radish.Auth (:5200) | OIDC 协议端点 | X-Forwarded-* 头 |
+| `/connect/**` | Radish.Auth (:5200) | OIDC 协议端点及[原生实例发现](../frontend/client-server-connection-plan.md#discovery) | X-Forwarded-* 头，发现响应只使用部署配置 |
 | `/web/session/**` | Radish.Auth (:5200) | 普通 Web 同源会话 | X-Forwarded-* 头，由代码声明并复用 authCluster |
 | `/hub/web/**` | Radish.Api (:5100) | 普通 Web 认证 Hub | WebSocket，由代码声明并复用 apiCluster |
 | `/hub/notification`、`/hub/chat`、`/hub/comment` | Radish.Api (:5100) | 既有实时连接、游客评论 | WebSocket，保留旧客户端入口 |
 | `/**` | radish.client (:3000) | 前端应用（最低优先级） | WebSocket, Order: 1000 |
 
-补充说明：
+<a id="oidc-discovery"></a>
+
+#### 原生实例发现与 OIDC 发现文档
+
+[默认配置](../../Radish.Gateway/appsettings.json)中，`GET /connect/radish-instance` 与授权、换码、退出共用 `auth-connect-route`。Auth 未配置[实例 UUID](./configuration.md#native-discovery)时，原生发现返回 404。
+
+`/.well-known/openid-configuration` 没有对应的 Auth 路由，按 `frontend-root` 交给前端。[本机双实例联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)隔离了前端目标，两个 Gateway 均返回 502。前端可用时还需核对响应类型和内容，不能将返回首页的 200 当作发现成功。公钥地址以 [Auth 发现文档](./authentication.md#oidc-metadata)的 `jwks_uri` 为准。
+
+#### 附件路由
 
 - 附件业务受控读取口径已经切换到 `/_assets/attachments/{id}` 与 `/_assets/attachments/{id}/thumbnail`。
 - `Radish.Gateway/appsettings.json` 当前已内建 `/_assets/attachments/** -> Radish.Api` 路由，避免该路径落到前端兜底路由。

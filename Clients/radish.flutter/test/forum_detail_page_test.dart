@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,9 +14,11 @@ import 'package:radish_flutter/core/network/radish_api_client.dart';
 import 'package:radish_flutter/core/theme/radish_theme.dart';
 import 'package:radish_flutter/features/forum/data/forum_models.dart';
 import 'package:radish_flutter/features/forum/data/forum_repository.dart';
+import 'package:radish_flutter/features/forum/presentation/forum_detail_controller.dart';
 import 'package:radish_flutter/features/forum/presentation/forum_detail_page.dart';
 
 part 'forum_detail_page_comment_edit_cases.dart';
+part 'forum_detail_page_leave_cases.dart';
 part 'forum_detail_page_navigation_cases.dart';
 part 'forum_detail_page_quick_answer_cases.dart';
 part 'forum_detail_page_reading_cases.dart';
@@ -68,5 +72,6 @@ void main() {
   runForumDetailReadingCases();
   runForumDetailQuickAnswerCases();
   runForumDetailCommentEditCases();
+  runForumDetailLeaveCases();
   runForumDetailNavigationCases();
 }

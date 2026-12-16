@@ -37,6 +37,8 @@ public interface IWikiDocumentService : IBaseService<WikiDocument, WikiDocumentV
         string? keyword = null,
         long? parentId = null);
 
+    Task<PageModel<IntegrationWikiCatalogItemVo>> GetIntegrationPublicCatalogAsync(int pageIndex, int pageSize);
+
     Task<List<WikiDocumentTreeNodeVo>> GetPublicTreeAsync();
 
     Task<WikiDocumentDetailVo?> GetPublicBySlugAsync(string slug);

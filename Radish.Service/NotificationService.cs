@@ -160,9 +160,9 @@ public sealed class NotificationService : INotificationService
         ArgumentNullException.ThrowIfNull(query);
         await ApplyInteractionReadBarrierAsync(tenantId, userId);
         ValidateCategory(query.Category, allowEmpty: true);
-        var currentSummary = await _inboxRepository.GetSummaryAsync(tenantId, userId);
+        var currentRevision = await _inboxRepository.GetRevisionAsync(tenantId, userId);
         var cursor = DecodeCursor(query.Cursor);
-        if (cursor != null && cursor.Revision != currentSummary.Revision)
+        if (cursor != null && cursor.Revision != currentRevision)
         {
             throw CursorExpired();
         }
@@ -176,7 +176,7 @@ public sealed class NotificationService : INotificationService
             cursor?.GroupId,
             0,
             Math.Clamp(query.PageSize, 1, 50));
-        if (result.Summary.Revision != currentSummary.Revision)
+        if (result.Summary.Revision != currentRevision)
         {
             throw CursorExpired();
         }
@@ -690,6 +690,10 @@ public sealed class NotificationService : INotificationService
             (NotificationType.BenefitExpired, false) => ("权益已到期", $"你的权益“{Arg("benefitName", "") }”已到期"),
             (NotificationType.LevelUp, true) => ("Level up", $"You advanced from Lv.{Arg("oldLevel")} to Lv.{Arg("newLevel")}."),
             (NotificationType.LevelUp, false) => ("等级提升", $"你已从 Lv.{Arg("oldLevel")} 升级到 Lv.{Arg("newLevel")}"),
+            (NotificationType.CommunityBadgeGranted, true) => ("Community badge earned",
+                CommunityBadgeKeys.GetName(Arg("badgeKey"), english: true) ?? notification.Content ?? string.Empty),
+            (NotificationType.CommunityBadgeGranted, false) => ("获得社区徽章",
+                CommunityBadgeKeys.GetName(Arg("badgeKey"), english: false) ?? notification.Content ?? string.Empty),
             (NotificationType.LotteryWon, true) => ("Lottery result", $"You won {Arg("prizeName", "a prize")} in {target}."),
             (NotificationType.LotteryWon, false) => ("抽奖开奖结果", $"你在《{target}》中赢得了“{Arg("prizeName", "奖品") }”"),
             _ => (notification.Title, notification.Content)

@@ -1,6 +1,6 @@
 # 开放平台设计
 
-本文档冻结 Radish 当前 OIDC 客户端治理边界，并区分已落地能力与未来第三方开放平台规划。当前阶段只治理管理员创建和维护的 OpenIddict 客户端，不开放自助注册、审核、配额或开发者门户。
+本文档记录 OpenIddict 客户端管理和已完成隔离验收的公开 Wiki 目录 API Key 试点。试点由实例管理员授权，具备按应用共享的请求限额，配置默认关闭。后续开放能力见[未来第三方开放平台](#8-未来第三方开放平台)。
 
 ## 1. 当前目标与停止线
 
@@ -10,12 +10,13 @@
 2. 允许具备 Console 权限的管理员动态创建、查询、编辑、软删除和轮换客户端密钥。
 3. 让客户端类型、Grant、Scope、回调地址、Consent 与 PKCE 配置保持为 OpenIddict 单一真相源。
 4. 对分页、搜索、权限和一次性密钥展示提供可验证的管理契约。
+5. 为机密应用同步公开 Wiki 目录提供可撤销、可限额的机器凭据。[第三方 API Key 试点](#第三方-api-key-试点)
 
 当前停止线：
 
-- 不提供第三方开发者自助注册、应用审核、状态流转、配额、调用统计、SDK 或 Webhook。
+- 第三方开发者自助注册、应用审核、状态流转、自助配额、调用统计、SDK 与 Webhook 留待后续评审。
 - 不引入独立 `RadishApplication` 业务实体；客户端事实直接存储于 OpenIddict application 表。
-- 不提供独立启用 / 禁用状态操作；需要撤销客户端时使用软删除，恢复与审核状态待未来专题设计。
+- OIDC 客户端管理以软删除撤销客户端。试点授权在应用管理界面独立启停。
 - 不展示或回读已保存的 Client Secret；Secret 只在创建 confidential 客户端或重置密钥成功后返回一次。
 
 ## 2. 系统归属
@@ -25,6 +26,7 @@
 | OIDC Server | `Radish.Auth` | 承载 `/connect/authorize`、`/connect/token`、`/connect/endsession` 与 `/connect/userinfo` |
 | OpenIddict application 存储 | `Radish.Auth.OpenIddict` 数据库 | 是 ClientId、客户端类型、URI、权限和 properties 的权威真相源 |
 | 客户端管理 API | `Radish.Api` | 通过 `IOpenIddictApplicationManager` 写入，通过 EF Core 权威查询服务分页读取 |
+| 公开 Wiki 目录 API Key | `Radish.Api` 与 Main | 逐请求读取 OpenIddict 应用资格，在 Main 管理授权、凭据验证值、共享额度和审计 |
 | 管理界面 | `Frontend/radish.console` `/applications` | PC 连续表格、mobile 卡片与 Bottom Sheet 工作流 |
 | API 客户端 | `Frontend/radish.console/src/api/clients.ts` | 复用 `@radish/http` 统一请求与错误契约 |
 
@@ -174,6 +176,28 @@ Scope permission 表达客户端可请求的范围，业务 API 的最终权限�
 - 软删除客户端不会进入 Console 列表，也不能通过详情或写接口继续操作。
 - API 与前端日志禁止记录 Secret、Bearer token 或完整敏感请求体。
 
+### 第三方 API Key 试点
+
+首个场景是后台服务同步公开 Wiki 目录。实例管理员从 Console「应用管理」进入既有机密应用的「第三方 API Key」，分别管理授权、签发或轮换、撤销。应用需处于启用状态并支持 `client_credentials`。应用资格直接从 OpenIddict 权威存储读取，API Key 授权、验证值、限额和审计由 Main 保存。试点作用域为 `wiki.catalog.read`，授权限实例默认租户。
+
+| 操作 | 契约 |
+| --- | --- |
+| 查看 | 显示授权状态、作用域、请求额度、密钥状态和最近 50 条审计 |
+| 签发 | 填写原因与 1 至 365 天有效期，成功响应一次性展示明文。响应使用 `Cache-Control: no-store` |
+| 轮换 | 生成新密钥并设置 0 至 60 分钟重叠期，旧密钥到达重叠截止或原到期时间时失效，以较早者为准 |
+| 撤销与停用 | 单条撤销立即失效。停用授权使该代密钥失效，重新启用后需签发新密钥。OpenIddict 应用停用、软删除或移除机密客户端凭据授权后，该应用请求会被拒绝 |
+
+机器端点为 `GET /api/v1/Integration/WikiCatalog`，凭据随 HTTPS 请求头 `X-Radish-Api-Key` 发送。分页参数 `pageIndex` 与 `pageSize` 的默认值分别为 1 和 20，允许 1 至 10000 和 1 至 100。目录使用原匿名 Wiki 规则，只返回默认租户的已发布公开文档元数据，包括 Slug、标题、摘要、版本和时间。密钥状态、应用资格、授权和额度均按请求核对。无效、到期或撤销凭据返回 `401`，应用资格或授权失效返回 `403`，额度超限返回 `429` 和 `Retry-After`。
+
+| 配置 | 试点口径 |
+| --- | --- |
+| `IntegrationApiKeys:Enabled` | 默认关闭，启用前先应用 Main 迁移 `20261207_029_integration_api_key` |
+| `IntegrationApiKeys:ActiveValidationKeyId` / `ValidationKeys:<id>` | 启用时提供当前版本和 32 至 64 字节的 Base64 验证密钥。应由宿主安全配置注入，保留仍在使用的旧验证版本至相应凭据退役 |
+| `IntegrationApiKeys:RequestsPerMinute` | 默认每应用每分钟 60 次。共享 Main 的 API 实例共用 UTC 分钟计数，轮换期间两把密钥共用额度 |
+| `IntegrationApiKeys:TrustedIngressNetworks` / `TrustedGatewayNetworks` | Gateway 默认接收自身终止的 TLS，API 默认只接受回环 Gateway 传来的 HTTPS 标记。反向部署时分别登记可信入口与 Gateway 所在网段 |
+
+应用级命令记录时间、操作者、理由和安全标识。一次性明文和验证密钥均不进入通用审计正文。机器身份只用于目录策略，个人会话和用户委托沿既有 OpenIddict 流程。[隔离试点验收](../records/integration-api-key-wiki-catalog-2026-12-07.md)
+
 ## 8. 未来第三方开放平台
 
 以下能力尚未进入当前开发范围，需要独立专题设计后才能实施：
@@ -181,8 +205,8 @@ Scope permission 表达客户端可请求的范围，业务 API 的最终权限�
 1. 开发者身份、组织与自助应用注册。
 2. 草稿、待审核、通过、驳回、停用与恢复状态机。
 3. 第三方可申请 Scope 白名单与敏感 Scope 审核。
-4. 配额、调用统计、异常授权审计和告警。
-5. 开发者文档、SDK、Webhook 与密钥轮换协作流程。
+4. 自助配额、调用统计、异常授权审计和告警。
+5. 开发者文档、SDK、Webhook 与面向第三方的密钥轮换协作流程。
 
 未来设计不得复用当前软删除字段冒充审核状态，也不得在缺少产品状态机时给现有 Console 增加“第三方审核”占位入口。
 

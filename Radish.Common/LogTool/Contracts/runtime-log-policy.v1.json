@@ -1223,7 +1223,13 @@
         "20260813_021_wiki_document_governance",
         "20260813_022_experience_authoritative_governance",
         "20261105_023_runtime_log_ingest",
-        "20261121_024_runtime_log_console"
+        "20261121_024_runtime_log_console",
+        "20261201_025_forum_post_list_covering_index",
+        "20261207_026_community_badges",
+        "20261207_027_accepted_answer_badge",
+        "20261207_028_wiki_contribution_badge",
+        "20261207_029_integration_api_key",
+        "20261207_030_farm_first_loop"
       ]
     },
     "createdCount": {

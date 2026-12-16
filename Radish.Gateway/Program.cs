@@ -6,6 +6,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Radish.Common;
 using Radish.Common.CoreTool;
 using Radish.Common.HealthTool;
+using Radish.Common.HttpContextTool;
 using Radish.Gateway;
 using Radish.Gateway.PublicHead;
 using Radish.Gateway.HealthChecks;
@@ -146,11 +147,18 @@ return await RuntimeProcess.RunAsync("gateway", async () =>
     app.ConfigureApplication();
 
     // ===== 中间件配置 =====
+    var integrationTransport = new IntegrationApiKeyTransport(
+        app.Configuration.GetSection("IntegrationApiKeys:TrustedIngressNetworks").Get<string[]>() ?? []);
     app.Use(async (context, next) =>
     {
         if (Radish.Common.LogTool.RuntimeLogIngestScope.IsInternalPath(context.Request.Path.Value ?? ""))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        if (!integrationTransport.IsSecure(context) && IntegrationApiKeyTransport.RequiresSecureIngress(context.Request))
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
             return;
         }
         await next(context);

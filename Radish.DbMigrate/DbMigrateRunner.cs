@@ -467,12 +467,6 @@ internal static class DbMigrateRunner
         EnsureIndex(
             db,
             db.EntityMaintenance.GetEntityInfo<Post>().DbTableName,
-            "idx_post_forum_list",
-            [nameof(Post.TenantId), nameof(Post.IsDeleted), nameof(Post.IsPublished), nameof(Post.IsTop), nameof(Post.CreateTime)]);
-
-        EnsureIndex(
-            db,
-            db.EntityMaintenance.GetEntityInfo<Post>().DbTableName,
             "idx_post_forum_category_list",
             [nameof(Post.TenantId), nameof(Post.CategoryId), nameof(Post.IsDeleted), nameof(Post.IsPublished), nameof(Post.CreateTime)]);
     }

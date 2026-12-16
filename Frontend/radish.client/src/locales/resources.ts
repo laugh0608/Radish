@@ -10,6 +10,7 @@ import { enContentReward } from './en/contentReward';
 import { enCore } from './en/core';
 import { enDiscover } from './en/discover';
 import { enDocs } from './en/docs';
+import { enFarm } from './en/farm';
 import { enForumRevision } from './en/forumRevision';
 import { enForumAnswer } from './en/forumAnswer';
 import { enNotification } from './en/notification';
@@ -23,6 +24,7 @@ import { zhContentReward } from './zh/contentReward';
 import { zhCore } from './zh/core';
 import { zhDiscover } from './zh/discover';
 import { zhDocs } from './zh/docs';
+import { zhFarm } from './zh/farm';
 import { zhForumRevision } from './zh/forumRevision';
 import { zhForumAnswer } from './zh/forumAnswer';
 import { zhNotification } from './zh/notification';
@@ -30,8 +32,8 @@ import { zhPostBookmark } from './zh/postBookmark';
 import { zhShell } from './zh/shell';
 
 export const clientTranslationDomains = {
-  en: [enCore, enShell, welcomeEn, welcomeOpenSourceEn, enDiscover, enCommunity, enNotification, enForumRevision, enForumAnswer, enPostBookmark, enContentReward, enChat, enAccount, enCommerce, enDocs],
-  zh: [zhCore, zhShell, welcomeZh, welcomeOpenSourceZh, zhDiscover, zhCommunity, zhNotification, zhForumRevision, zhForumAnswer, zhPostBookmark, zhContentReward, zhChat, zhAccount, zhCommerce, zhDocs],
+  en: [enCore, enShell, welcomeEn, welcomeOpenSourceEn, enDiscover, enCommunity, enNotification, enForumRevision, enForumAnswer, enPostBookmark, enContentReward, enChat, enAccount, enCommerce, enDocs, enFarm],
+  zh: [zhCore, zhShell, welcomeZh, welcomeOpenSourceZh, zhDiscover, zhCommunity, zhNotification, zhForumRevision, zhForumAnswer, zhPostBookmark, zhContentReward, zhChat, zhAccount, zhCommerce, zhDocs, zhFarm],
 } as const;
 
 export const resources = {
@@ -52,6 +54,7 @@ export const resources = {
       ...enAccount,
       ...enCommerce,
       ...enDocs,
+      ...enFarm,
     },
   },
   zh: {
@@ -71,6 +74,7 @@ export const resources = {
       ...zhAccount,
       ...zhCommerce,
       ...zhDocs,
+      ...zhFarm,
     },
   },
 } as const;

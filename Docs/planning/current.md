@@ -11,15 +11,15 @@
 - **阶段**：`Phase 4：长期维护与功能完成`
 - **当前子阶段**：`F4 既有功能持续完成`
 - **工程第一顺位**：`已规划功能完成主线`；2026-11-04 项目所有者明确要求优先补齐功能缺口，再转入以长期运营 / 维护为主的节奏，依赖来源补证等后置。
-- **客户端开发暂停（2026-11-21）**。Flutter Native 平台建设与客户端连接保留原方案和顺位。已选定的普通 Web 会话专题完成隔离候选验收，正式开关保持关闭。[社区功能与平台治理六项提案](./community-platform-next-proposals.md)
-- **规划复核日期**为 2026-11-10，所有者确认日志、Native、客户端连接的收口顺序。该次规划以 `8d6cc63a` 集成的成果为基线。[规划复核记录](../records/planning-closeout-2026-11-10.md)
+- **客户端开发已恢复（2026-12-12）**。牧场首批评审决定暂缓，当前唯一主要功能专题为 macOS Native 客户端连接。Windows / Linux 平台建设留到发布准备期。普通 Web 会话已完成隔离候选验收，正式开关保持关闭。[社区功能与平台治理六项提案](./community-platform-next-proposals.md)
+- **2026-12-08 规划复核**将 Windows / Linux 移至发布准备期。2026-11-10 曾按日志、Native、客户端连接排序。11 月规划以 `8d6cc63a` 集成的成果为基线。[规划复核记录](../records/planning-closeout-2026-11-10.md)
 - **日志出口评审（2026-11-21）**。OrbStack 隔离候选通过登记来源、诊断及数据保全评审。继续接受普通运行日志首次同步前的崩溃窗口，满卷未观测尾段数量保持未知。实际部署预检与慢 SQL 安全指纹单列。[出口评审](../records/unified-logging-exit-review-2026-11-21.md) · [最终联验](../records/unified-logging-exit-console-2026-11-21.md)
-- **源码候选版本**：`26.8.2`；尚未创建该候选的 test tag、GitHub Release、发布镜像或部署。
+- **源码候选版本**为 `26.8.2`。2026-12-12 核对 `dev@c55a4530` 时，本地已有 `v26.8.2-test`，指向 8 月 23 日的 `3d87eb37`。该标签只对应当时的代码。下次测试发布先核对拟发布提交和已有标签，保留旧标签，按[版本规则](../guide/version-governance.md#tag-规则)选未占用的标识。当前候选的测试发布、镜像和部署均需另验。
 - **最近正式发布**：`v26.8.1-release`（2026-08-15，正式 tag 与五镜像已发布）。生产部署与长期运维由项目所有者独立负责，不作为当前开发顺位或功能验收前置。
 
-## 已确认且暂停的客户端方向
+## 客户端交付目标
 
-2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)：同一个官方安装包运行时选择官方端点或用户自部署后端，无需重新编译。服务器选择、认证 / 缓存隔离及官方端点交付尚未验收；该能力明确保留在功能完成队列，不以已有单实例平台验收代替。
+2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 的游客选择、认证隔离、本地私域隔离和[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已通过[本地双实例主流程联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。官方服务暂未开放。
 
 ## 功能优先与依赖维护边界
 
@@ -31,9 +31,14 @@
 
 ## 接下来的事项
 
-1. **建议下次先做软删除查询基线**。从论坛帖子分页和通知收件箱各选一条真实查询，记录 SqlSugar 生成的 SQL、参数和排序。在 SQLite 与隔离 PostgreSQL 上用同一组合成数据对照低、高软删比例，记录查询计划、扫描与排序开销及 P95。第一份交付是两条查询的双库对照表，据此决定是否值得调整索引。需要启动隔离 PostgreSQL 时单独申请授权。[软删除查询提案](./community-platform-next-proposals.md#soft-delete) · [帖子分页](../../Radish.Repository/PostRepository.cs) · [通知收件箱](../../Radish.Repository/NotificationRepository.cs)
-2. **客户端恢复后按原顺位推进**。P8-C Windows、P8-D Linux、P8-E 成组验收完成后接续客户端连接。各平台须取得目标工具链、认证 / 安全存储、窗口 / 输入与重启证据，签名、真机与分发按平台单列。客户端连接按[已确认规划](../frontend/client-server-connection-plan.md)完成同包实例选择、隔离与恢复。
-3. **按范围验收后转入维护为主**。日志完整候选、已确认 Native 平台范围和客户端连接分别验收后，再作阶段评审。批次集成与正式发行 / 生产部署分开，商店分发和外部设备条件继续按各平台门禁。
+1. **评估 Gateway 的标准 OIDC 元数据入口。** [默认路由](../guide/gateway.md#oidc-discovery)把 `/.well-known/openid-configuration` 交给前端。先确认哪些客户端需要自动发现，再对照 Auth 与公开入口的响应内容、`issuer` 和实际 `jwks_uri`，核对签名公钥是否可达。据此决定是否为发现文档和公钥增加精确转发。原生实例发现和固定登录路径已可用，官方服务开放后单独验收。
+2. **功能收口后集中验收桌面平台。** 日志候选与计划内产品功能完成、准备正式发布并转入长期维护时，再启动 P8-C Windows、P8-D Linux 和 P8-E 成组验收。届时按平台核对工具链、安全存储、窗口输入、重启和分发条件。日常功能迭代在本机 macOS 验证，产品需要的数据库和浏览器按功能使用。
+
+数据库、浏览器和移动端按功能需要验证。保留已有模拟器和用户数据。 使用容器或模拟器前核对可用空间，结束或中止仅清理本轮测试数据、临时卷和实例，保留共享资源与宿主原件。
+
+[牧场](./community-platform-next-proposals.md#farm)暂缓，待社区复访场景和产物用途明确后再评审。[受信插件](./community-platform-next-proposals.md#plugins)等待具体扩展需求。两者均不阻塞客户端或 F4 收口。
+
+通知摘要已完成双库验收。分页总数查询保留为独立性能候选，有收件箱分页端到端性能依据时再评审。[摘要复验与分页评估](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
 
 日志生产候选开关维持关闭。实际部署另核目标架构、七类来源、镜像、daemon 路径、容量及停写备份顺序。慢 SQL 同语句聚合等待安全指纹。[部署预检](../features/unified-logging-l3-ingest-plan.md#l1-l3-compose-preflight) · [告警契约](../features/unified-logging-governance-design.md#首轮查询和告警入口)
 
@@ -46,28 +51,47 @@
 | 产品 / 平台 | 已成立的结论 | 仍未关闭的边界 |
 | --- | --- | --- |
 | Web（PC / mobile） | 正式 Web 已发布；F4-B 至 F4-Q、F4-S 与 F4-R Web 页面族 / 主题门禁已关闭 | 后续维护、每批候选回归和独立发布 / 部署复核 |
-| Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭 | 新改动仍按影响面复核；共享测试不替代平台验收 |
+| Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛详情页返回保护与回答回执已通过定向测试 | 新改动仍按影响面复核；共享测试不替代平台验收 |
 | Android | P6 双 AVD 验收，`Android UI AVD RC Go` | P6-C 真机、正式签名与外部分发 |
 | iOS | P7-C `Simulator Go`、P7-D1 minimal readiness 已关闭 | 无付费会员与测试真机，P7-D2 / D3 暂缓；External TestFlight / App Store 后置 |
-| macOS | P8-B1 工程与 P8-B2 本地 development 运行态 `Go` | 正式签名、公证、安装包与分发 |
+| macOS | P8-B1 工程与 P8-B2 单实例本地运行态 `Go`。应用下限 13.0，双架构 Release 已在 Apple Silicon 复验本地双实例、论坛详情、会话恢复与登录回调 | 最低系统实机兼容性、正式签名与跨版本登录延续、公证、安装包与分发 |
 | Windows / Linux | 共享 expanded UI 可继承；runtime 仍为显式 `unsupported` 内存 shell | Windows P8-C、Linux P8-D 平台建设及 P8-E 成组门禁 |
 
 正式产品线只保留 Web 与 Flutter Native；Web 优先，Flutter mobile-first、desktop stage-gated。WebOS `/desktop` 仅历史兼容，Tauri 正式弃用。
 
 ## 最近结论
 
+12 月 12 日，双实例主流程、评论编辑、论坛详情和会话恢复均已提交至 `dev`，代码基线为 `032c6bf0`。各次复验的候选与提交对应关系见[日终回顾](../records/day-end-doc-review-2026-12-12.md)。
+
+12 月 12 日，[macOS 会话与回调复验](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)覆盖同包重启、令牌过期、刷新超时、并发 401 和刷新中退出。刷新未完成时不能切站，旧站迟到结果不会恢复身份。应用已在前台也会主动取回调。更换临时签名时可[等待钥匙串或以游客进入](../features/flutter-native-product-ui-design.md#macos-session-recovery)，跨签名自动沿用登录没有保证。
+
+12 月 12 日，[匿名发现](../frontend/client-server-connection-plan.md#discovery)默认关闭。macOS 的[第五批双实例联验](../frontend/client-server-connection-plan.md#dual-instance)已跑通 A → B → A。同一候选在两站独立登录、评论、退出和恢复。最近阅读及通知按实例隔离，单站不可用时不会静默回退。切换须先退出并明确确认，旧版会话须重登。[详情页复验](../records/f4-flutter-native-macos-detail-leave-2026-12-12.md)确认两站[六类输入](../features/flutter-native-product-ui-design.md#forum-detail-leave)的返回保护、提交与回读。评论编辑按 UTC 计算期限，回答按单条写入回执合并。
+
+12 月 7 日，农场首批完成 SQLite、PostgreSQL 与隔离 PC / mobile 联验。从 Workbench 进入，完成领种、播种、五分钟成熟、收获入仓和再次播种。[农场契约](../features/farm-first-loop.md) · [验收记录](../records/farm-first-loop-2026-12-07.md)
+
+12 月 7 日，第三方 API Key 完成公开 Wiki 目录隔离试点。Console 实例授权、一次性签发、限时轮换、撤销和按应用限额已验收，正式配置默认关闭。[试点契约](../features/open-platform.md#第三方-api-key-试点) · [验收记录](../records/integration-api-key-wiki-catalog-2026-12-07.md)
+
+12 月 7 日，社区贡献徽章完成首次发布公开主题、首次公开回答获采纳和首次公开 Wiki 贡献获批。本人可选公开展示，Console 按徽章治理，来源按当前匿名可读性和授予规则复核。[公开主题验收](../records/community-badges-first-topic-2026-12-07.md) · [回答采纳验收](../records/community-badges-accepted-answer-2026-12-07.md) · [Wiki 贡献验收](../records/community-badges-wiki-contribution-2026-12-07.md)
+
+12 月 7 日，通知摘要通过 SQLite 和隔离 PostgreSQL 的正确性与性能验收。按连接配置复用 SQL 消除了重复构造开销，5% / 80% 软删下两库大样本的 P95 在两轮复验中均下降。分页版本冲突、旧接口和同时间戳页序均通过回归。[双库验收记录](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
+
+12 月 1 日将 PR #78 合入 `master` 并回灌 `dev`。论坛覆盖索引迁移已通过 SQLite 和隔离 PostgreSQL 验收，发布候选仍需复核备份恢复、停写窗口和重建开销。通知摘要已在 SQLite 验证分类、并发版本和旧接口。[日终提交回顾](../records/day-end-doc-review-2026-12-01.md) · [论坛迁移验收](../records/forum-count-index-probe-2026-12-01.md#迁移验证)
+
 11 月 28 日复核了普通 Web 会话的停用撤销、凭据隔离和旧页迁移。最后一轮在 PC 和移动触屏浏览器中分别交替刷新普通 Web 与 WebOS，八次受保护读取均匹配各自账号与租户。正式开关保持关闭，原始掉线反馈的实例与入口无法追溯。[日终提交回顾](../records/day-end-doc-review-2026-11-28.md) · [验收矩阵](../features/auth-session-overnight-recovery-plan.md#修复验收)
 
 ## 当前平台边界
 
 - macOS 已使用真实安全存储与 native auth owner。无付费会员的 ad-hoc 候选使用加密本机登录 Keychain，固定 `first_unlock_this_device`、`synchronizable: false` 与 `usesDataProtectionKeychain: false`；未来正式签名时重新评估。
-- macOS 本地运行证据来自完成深度签名校验的 standalone Debug app。会改写 framework 并影响嵌套签名的 `flutter run / attach` 不作为候选证据。
+- 本机 Xcode 27.2 的构建兼容性已复核。应用最低版本为 macOS 13.0，RunnerTests 为 14.0。arm64 Debug 和 arm64 / x86_64 Release 均通过本机构建及 ad-hoc 签名检查。[编译边界](../features/flutter-native-product-ui-design.md#macos-build-compatibility)
+- macOS 单实例证据来自独立 Debug 应用，双实例证据来自已核对内容摘要的独立 Release。两者均通过深度签名校验。不要用会改写 framework 的 `flutter run / attach` 代替独立候选验收。
 - iOS 近期 Internal TestFlight 临时复用生产 Gateway 的裁决继续有效，但 D2 / D3 尚未执行；该裁决不授权访问生产数据或执行 Apple 外部操作。
 - 以上具体契约以[Flutter Native 专题](/features/flutter-native-product-ui-design)和对应记录为准。
 
-## 客户端暂停点：P8-C Windows readiness
+<a id="客户端暂停点p8-c-windows-readiness"></a>
 
-日常 VM 实测 Windows 11 25H2 ARM64 build `26200.9711`，C: 可用 13.29 GiB。现有 Git、ARM64 MSVC 与 Windows SDK 可复用，实际缺项为 Flutter / Dart、VS 的 x86/x64 C++、ARM64 ATL、CMake / Ninja。先核算安装空间，并从目标用户会话确认 Flutter 引导使用原生 ARM64 PowerShell。Windows CleanBase 的来宾核对安排在获准的候选副本。[只读盘点](../records/f4-flutter-native-p8c-windows-readiness-2026-11-21.md)
+## 发布准备期的 P8-C Windows readiness
+
+2026-11-21 的 [Windows 11 ARM64 盘点](../records/f4-flutter-native-p8c-windows-readiness-2026-11-21.md)仅记录原 UTM 环境。发布准备期在届时的 Windows 机器重新核对架构、可用空间、Flutter / Dart、MSVC 与 SDK。
 
 候选按原生 ARM64 Flutter、Win32 runner、系统浏览器 OIDC、用户级 DPAPI、非敏感 preferences、窗口输入与关闭重启验收。工具安装、runner 生成、隔离服务启动和候选验收按说明范围分别确认。[命令、影响、证据与清理](../features/flutter-native-p8c-windows-plan.md)
 

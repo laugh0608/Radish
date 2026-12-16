@@ -1,0 +1,8 @@
+{
+  "voInstanceId": "25e7ac28-4a75-49d0-b6ba-757b8fe61aad",
+  "voIssuer": "https://localhost:5443/",
+  "voProduct": "radish",
+  "voProtocolMin": 1,
+  "voProtocolMax": 1,
+  "voCapabilities": ["oidc-code-s256", "authorization-response-iss"]
+}

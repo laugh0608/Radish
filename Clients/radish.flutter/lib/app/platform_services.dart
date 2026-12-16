@@ -8,6 +8,7 @@ import '../core/storage/secure_value_store.dart';
 import '../core/storage/string_preference_store.dart';
 import '../features/docs/data/docs_follow_up_store.dart';
 import '../features/forum/data/forum_follow_up_store.dart';
+import 'instance_follow_ups.dart';
 
 enum RadishPlatformKind {
   android,
@@ -31,13 +32,16 @@ enum RadishPlatformKind {
 
 class RadishPlatformServices {
   RadishPlatformServices._({
+    this.instanceFollowUps,
     required this.sessionStore,
     required this.authGateway,
-    required this.followUpStore,
-    required this.docsFollowUpStore,
+    required ForumFollowUpStore followUpStore,
+    required DocsFollowUpStore docsFollowUpStore,
     required this.appLifecycleGateway,
     required Future<void> Function() initialize,
-  }) : _initialize = initialize;
+  })  : _followUpStore = followUpStore,
+        _docsFollowUpStore = docsFollowUpStore,
+        _initialize = initialize;
 
   factory RadishPlatformServices.forPlatform(
     RadishPlatformKind platform, {
@@ -61,10 +65,15 @@ class RadishPlatformServices {
         preferences ?? SharedPreferencesStringPreferenceStore();
     final sessionStore = SecureSessionStore(
       secureValues: secureValueStore,
+      instanceBound: platform == RadishPlatformKind.macos,
     );
     final authorizationAttemptStore = SecureAuthorizationAttemptStore(
       secureValues: secureValueStore,
+      instanceBound: platform == RadishPlatformKind.macos,
     );
+    final instanceFollowUps = platform == RadishPlatformKind.macos
+        ? InstanceFollowUps(preferenceStore)
+        : null;
     final followUpStore = PersistentForumFollowUpStore(
       preferences: preferenceStore,
     );
@@ -90,6 +99,7 @@ class RadishPlatformServices {
 
     return RadishPlatformServices._(
       sessionStore: sessionStore,
+      instanceFollowUps: instanceFollowUps,
       authGateway: PlatformNativeAuthGateway(
         authorizationAttemptStore: authorizationAttemptStore,
       ),
@@ -103,9 +113,14 @@ class RadishPlatformServices {
   }
 
   final SessionStore sessionStore;
+  final InstanceFollowUps? instanceFollowUps;
   final NativeAuthGateway authGateway;
-  final ForumFollowUpStore followUpStore;
-  final DocsFollowUpStore docsFollowUpStore;
+  final ForumFollowUpStore _followUpStore;
+  final DocsFollowUpStore _docsFollowUpStore;
+  ForumFollowUpStore get followUpStore =>
+      instanceFollowUps?.forum ?? _followUpStore;
+  DocsFollowUpStore get docsFollowUpStore =>
+      instanceFollowUps?.docs ?? _docsFollowUpStore;
   final AppLifecycleGateway appLifecycleGateway;
   final Future<void> Function() _initialize;
 

@@ -39,6 +39,12 @@ Radish.Api/
 
 `RadishLogging:Ingest` 默认为关闭。启用前需指定独立端口、明确公共 Kestrel endpoints、部署 / 服务允许列表及独立 collector 凭据；`Credential` 只放本地未提交配置或环境变量。接收模式继承 `RadishLogging:Mode`，不从载荷决定。完整键、预算、失败行为与运行授权边界见[接收入库方案](../features/unified-logging-l3-ingest-plan.md#7-当前配置与验证入口)。配置存在不代表当前任务获得服务启动授权。
 
+<a id="native-discovery"></a>
+
+## Native 实例发现
+
+Auth 的 `NativeConnection:InstanceId` 默认为空，基础 Compose 不开启发现。启用时通过本地配置或环境变量 `NativeConnection__InstanceId` 指定公开的非零 UUID。`OpenIddict:Server:Issuer` 须为公开 HTTPS 根地址，与已配置的 `RADISH_PUBLIC_URL` 一致。修改或清空标识后重启所有 Auth 副本。[macOS 实例绑定登录](../frontend/client-server-connection-plan.md#auth-binding)依赖此配置，未开启发现时，初始构建服务器只允许游客访问。作为[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)目标的服务器均须开启发现，已启用实例在重启时复验失败会停在恢复页。[实例标识、备份恢复和响应契约](../frontend/client-server-connection-plan.md#discovery)
+
 ## 普通 Web 会话候选
 
 `OpenIddict:WebSession:Enabled` 缺省为 `false`。基础 Compose 将同一 `RADISH_PUBLIC_URL` 作为 `OpenIddict__Server__Issuer` 注入 Auth 和 API，供客户端登记、Scalar 授权与令牌地址以及页面回调使用。基础模板保持普通 Web 会话关闭。[基础 Compose](../../Deploy/docker-compose.yaml) · [公开地址解析](../../Radish.Common/HttpContextTool/OidcPublicEndpoints.cs)
@@ -270,7 +276,7 @@ services:
 
 补充说明：
 
-- 开发运行下，`Radish.Api` 继续通过 `Authority=http://localhost:5200` 做 OIDC 元数据发现。
+- 未设置 `RADISH_PUBLIC_URL` 时，`Radish.Api` 使用 `Authority=http://localhost:5200` 直接向 Auth 获取 OIDC 元数据。配置非空值后启用[部署态本地验签](./authentication.md#api-jwt-validation)。两条路径都不能证明 [Gateway 标准发现入口](./gateway.md#oidc-discovery)可达。
 - 测试部署与生产部署下，`Radish.Api` 需要额外读取与 `Radish.Auth` 共享的 signing 证书路径和密码：
   - `OpenIddict__Encryption__SigningCertificatePath`
   - `OpenIddict__Encryption__SigningCertificatePassword`

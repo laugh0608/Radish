@@ -47,14 +47,17 @@ dotnet build Radish.slnx -c Release --no-restore --warnaserror
 
 ## 验证与交付
 
-```sh
+`.github/workflows/native-images.yml` 将可移植检查放在标准 Linux amd64，并验证 Linux arm64 和 Windows 的目标产物。涉及 macOS Rust / FFI 或 API 原生图像装载时，使用就绪的本机工具和依赖运行以下检查，记录提交、宿主架构和结果。
+
+```bash
 node Scripts/validate-native-images.mjs
-node Scripts/check-native-image-security.mjs
-dotnet test Radish.Api.Tests -c Release --filter 'FullyQualifiedName~ImageProcessorTest|FullyQualifiedName~OutboxNativeLoggingTests'
+dotnet test Radish.Api.Tests -c Release --no-restore --filter 'FullyQualifiedName~ImageProcessorTest|FullyQualifiedName~OutboxNativeLoggingTests|FullyQualifiedName~AttachmentServiceUploadContractTest|FullyQualifiedName~AttachmentUploadLoggingTests|FullyQualifiedName~StickerControllerLoggingTests'
 dotnet publish Radish.Api -c Release --no-restore -o artifacts/image-publish
 dotnet artifacts/image-publish/Radish.Api.dll --check-native-images
 ```
 
-`--check-native-images` 在业务宿主创建之前执行中文水印、WebP 输出与读回测试，不监听端口、不连接业务数据库。Dockerfile 在 Linux 目标架构构建 Rust，再把原生产物随 API 发布；经任务授权后运行 `node Scripts/check-native-image-docker.mjs` 验证 amd64 / arm64，完成后删除测试镜像，不推送镜像。
+`--check-native-images` 在业务宿主创建之前执行中文水印、WebP 输出与读回测试。Dockerfile 在 Linux 目标架构构建 Rust，再把原生产物随 API 发布。按任务授权运行 `node Scripts/check-native-image-docker.mjs` 验证 amd64 / arm64，完成后删除测试镜像。
 
-`.github/workflows/native-images.yml` 覆盖五个宿主目标和 Linux 双架构镜像，纳入候选检查。安全审计读取锁文件的实际依赖图；停止维护提示单独记录，不与可利用漏洞混为一类。字体及第三方 notices 必须随产物分发。
+锁文件依赖审计使用 `node Scripts/check-native-image-security.mjs`。
+
+安全审计读取锁文件的实际依赖图；停止维护提示单独记录，不与可利用漏洞混为一类。字体及第三方 notices 必须随产物分发。

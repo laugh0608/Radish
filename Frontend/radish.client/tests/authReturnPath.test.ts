@@ -101,6 +101,7 @@ test('normalizeAuthReturnPath 只接受受控私域入口、正式 Web 交易回
   assert.equal(normalizeAuthReturnPath('/me/blocked?page=3'), '/me/blocked?page=3');
   assert.equal(normalizeAuthReturnPath('/pet'), '/pet');
   assert.equal(normalizeAuthReturnPath('/pet/'), '/pet');
+  assert.equal(normalizeAuthReturnPath('/farm/'), '/farm');
   assert.equal(
     normalizeAuthReturnPath('/shop/product/2042219067430928384?intent=purchase'),
     '/shop/product/2042219067430928384?intent=purchase',
@@ -191,6 +192,8 @@ test('normalizeAuthReturnPath 只接受受控私域入口、正式 Web 交易回
   assert.equal(normalizeAuthReturnPath('/me/appeals?appeal=a&appeal=b'), null);
   assert.equal(normalizeAuthReturnPath('/pet?from=me'), null);
   assert.equal(normalizeAuthReturnPath('/pet#care'), null);
+  assert.equal(normalizeAuthReturnPath('/farm?userId=20001'), null);
+  assert.equal(normalizeAuthReturnPath('/farm#harvest'), null);
   assert.equal(normalizeAuthReturnPath('/shop/product/2042219067430928384'), null);
   assert.equal(normalizeAuthReturnPath('/shop/product/2042219067430928384?intent=read'), null);
   assert.equal(normalizeAuthReturnPath('/shop/product/2042219067430928384?intent=review&from=discover'), null);

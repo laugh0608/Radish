@@ -287,6 +287,7 @@ class _QuestionAnswerForumRepository extends _PagedForumRepository {
   }) async {
     return ForumPostDetail(
       id: postId,
+      publicId: 'pst_question_42',
       title: '问答详情',
       content: '# Question\n\nHow should Flutter answer a forum question?',
       contentType: 'Markdown',
@@ -328,56 +329,61 @@ class _QuestionAnswerForumRepository extends _PagedForumRepository {
 }
 
 class _RecordingAnswerForumRepository extends _QuestionAnswerForumRepository {
+  _RecordingAnswerForumRepository({
+    this.responsePublicId = 'pst_question_42',
+    this.responsePostId = 'post-42',
+    this.responseAuthorId = 'user-current',
+  });
+
+  final String responsePublicId;
+  final String responsePostId;
+  final String responseAuthorId;
   final List<_CreateAnswerRequest> answerRequests = <_CreateAnswerRequest>[];
 
   @override
-  Future<ForumQuestionDetail> answerQuestion({
-    required String postId,
+  Future<ForumAnswerMutation> answerQuestion({
+    required String postIdentifier,
     required String content,
     required String accessToken,
     required String clientSubmissionId,
   }) async {
     answerRequests.add(
       _CreateAnswerRequest(
-        postId: postId,
+        postIdentifier: postIdentifier,
         content: content,
         accessToken: accessToken,
         clientSubmissionId: clientSubmissionId,
       ),
     );
 
-    return ForumQuestionDetail(
-      postId: postId,
-      isSolved: true,
-      acceptedAnswerId: 'answer-1',
+    return ForumAnswerMutation(
+      postPublicId: responsePublicId,
       answerCount: 3,
-      answers: [
-        ForumAnswerSummary(
-          id: 'answer-1',
-          postId: postId,
-          authorId: 'user-1',
-          authorName: 'radish',
-          content: 'Accepted answer content',
-          isAccepted: true,
-          createTime: '2026-04-20T08:05:00Z',
-        ),
-        ForumAnswerSummary(
-          id: 'answer-2',
-          postId: postId,
-          authorId: 'user-2',
-          authorName: 'guest',
-          content: 'Second answer content',
-          createTime: '2026-04-20T08:08:00Z',
-        ),
-        ForumAnswerSummary(
-          id: 'answer-created',
-          postId: postId,
-          authorId: 'user-current',
-          authorName: 'current',
-          content: content,
-          createTime: '2026-04-20T08:14:00Z',
-        ),
-      ],
+      answer: ForumAnswerSummary(
+        id: 'answer-created',
+        postId: responsePostId,
+        authorId: responseAuthorId,
+        authorName: 'current',
+        content: content,
+        createTime: '2026-04-20T08:14:00Z',
+      ),
+    );
+  }
+}
+
+class _QuestionWithoutPublicId extends _RecordingAnswerForumRepository {
+  _QuestionWithoutPublicId() : super(responsePublicId: '');
+
+  @override
+  Future<ForumPostDetail> getPostDetail({required String postId}) async {
+    return ForumPostDetail(
+      id: postId,
+      title: '旧问题',
+      content: '仅有内部标识',
+      categoryId: 'category-1',
+      authorId: 'user-9',
+      isQuestion: true,
+      answerCount: 2,
     );
   }
 }
@@ -385,15 +391,15 @@ class _RecordingAnswerForumRepository extends _QuestionAnswerForumRepository {
 class _AnswerSubmitFailingForumRepository
     extends _RecordingAnswerForumRepository {
   @override
-  Future<ForumQuestionDetail> answerQuestion({
-    required String postId,
+  Future<ForumAnswerMutation> answerQuestion({
+    required String postIdentifier,
     required String content,
     required String accessToken,
     required String clientSubmissionId,
   }) async {
     answerRequests.add(
       _CreateAnswerRequest(
-        postId: postId,
+        postIdentifier: postIdentifier,
         content: content,
         accessToken: accessToken,
         clientSubmissionId: clientSubmissionId,
@@ -588,13 +594,13 @@ class _CommentEditFailingForumRepository extends _RecordingForumEditRepository {
 
 class _CreateAnswerRequest {
   const _CreateAnswerRequest({
-    required this.postId,
+    required this.postIdentifier,
     required this.content,
     required this.accessToken,
     required this.clientSubmissionId,
   });
 
-  final String postId;
+  final String postIdentifier;
   final String content;
   final String accessToken;
   final String clientSubmissionId;

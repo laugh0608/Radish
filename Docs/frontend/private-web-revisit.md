@@ -2,7 +2,7 @@
 
 > 状态：执行中
 >
-> 最后更新：2026-07-21（Asia/Shanghai）
+> 最后更新：2026-12-07（Asia/Shanghai）
 >
 > 本文说明纯 Web 登录态私域复访入口的当前设计边界。阶段进度、验证流水和日结记录不写入本文。
 
@@ -10,7 +10,7 @@
 
 纯 Web 私域复访入口用于让登录用户在普通浏览器中直达高价值私域场景，不需要先进入 WebOS `/desktop` 工作台。
 
-当前已落地七组入口：
+当前已落地八组入口：
 
 | 路由 | 主要任务 | 数据边界 | 不承担 |
 | --- | --- | --- | --- |
@@ -21,6 +21,7 @@
 | `/shop/orders`、`/shop/order/:orderId`、`/shop/inventory` | 查看商城订单、订单详情和背包；从公开商品详情购买成功后确认订单结果 | 当前用户订单、订单状态、商品快照、背包权益 / 消耗品、订单通知回流 | 公开分享、购物车、退款、权益激活、道具使用、Console 治理 |
 | `/messages` | 复访聊天频道与一对一会话、处理陌生人消息请求、定位与搜索消息、使用 Reaction / 置顶 / 轻量阅读回执、从成员进入公开主页后返回聊天 | 频道列表、会话分区、私聊请求与归档、消息历史、搜索 cursor、`channelId/messageId` 定位、Chat Hub、精确已读游标与发送者受限回执 | 公开聊天室成员管理、完整私有群组管理、公告覆盖分析、移动系统通知 |
 | `/pet` | 领取和照顾当前用户电子宠物、查看状态与最近流水 | 宠物主档、四类照顾动作、每日次数 / 冷却、最近状态流水 | 萝卜币消耗、商城物品、社区任务奖励、Console 数值配置、公开主页名片渲染 |
+| `/farm` | 从 Workbench 进入，领种、播种、等待、收获与再次播种 | 每人一块地、玩法库存、服务端成熟时刻和幂等操作流水 | 牧场、好友协作、商城兑换、Console 调参 |
 
 这些入口是登录态页面，不进入公开 sitemap，不输出 public head / canonical / JSON-LD，也不替代 WebOS `/desktop` 的完整工作台能力。
 
@@ -29,7 +30,7 @@
 私域复访入口统一接入 `radish.client` 共享 Web shell：
 
 - `WebShellHeader` 负责正式 Web PC header 与移动底栏；Public / Private 页面共用产品级主导航，PC 固定为 `发现 / 论坛 / 聊天 / 更多`，右侧为 `通知 / 登录注册或头像用户名`，移动底栏固定为 `发现 / 论坛 / 聊天 / 更多 / 我的`。
-- `/me`、`/circle`、`/pet` 和 `/me/*` 归属“我的”；`/messages` 归属“聊天”；`/notifications` 归属右侧通知动作；订单 / 背包、Docs 作者态、论坛作者态、Console、规则、榜单、公开文档、公开商城和 `/desktop` 兼容入口归属“更多”。
+- `/me`、`/circle`、`/pet` 和 `/me/*` 归属“我的”。`/messages` 归属“聊天”，`/notifications` 归属右侧通知动作。农场、订单 / 背包、Docs 作者态、论坛作者态、Console、规则、榜单、公开文档、公开商城和 `/desktop` 兼容入口归属“更多”。
 - `WebStateSlot` 负责加载、空态、错误、权限限制、登录恢复和普通信息状态，不再让 `/me`、`/messages`、`/notifications`、`/circle`、`/pet` 等页面分别维护不同视觉的状态卡。
 - 私域页面进入公开帖子、公开个人页或商品详情时，仍按来源转交规则保留“返回我的状态 / 消息 / 通知中心 / 我的圈子 / 电子宠物”等语义；共享壳层不改变公开 URL、canonical、分享链接或 sitemap。
 - 移动端内容区需要保留 `--rx-mobile-shell-offset` 对应的底部空间，避免 floating tab 遮挡状态槽、列表末尾或关键动作。
@@ -50,6 +51,7 @@
 | `/shop/*` 私域 | `/shop/orders`、`/shop/order/:orderId`、`/shop/inventory`；公开商品购买意图使用 `/shop/product/:productId?intent=purchase` | 匿名访问时保存合法商城私域路径或购买意图，登录后回到订单 / 背包 / 商品购买上下文 |
 | `/messages` | `/messages` 或 `/messages?channelId={id}&messageId={id}` | 匿名访问时保留合法频道 / 消息参数，登录后恢复定位 |
 | `/pet` | 只允许无 query / hash 的 `/pet` | 匿名访问时保存 `/pet`，登录后回到电子宠物页面 |
+| `/farm` | 回流仅接受无 query / hash 的 `/farm`，可收口尾斜线 | 匿名进入后由登录按钮回流，登录完成后按当前用户加载地块与库存。[农场契约](../features/farm-first-loop.md) |
 
 `channelId` 和 `messageId` 必须保持字符串口径，并通过聊天参数解析器校验。外部来源不得把 Snowflake ID 转成 JavaScript `number` 后再拼 URL。
 `/circle` 的 `tab/page` 必须通过 `circleRouteState` 规范化，非法参数回到 `feed` 与第一页；规范化替换不得清掉当前标签页已保存的公开来源返回状态。

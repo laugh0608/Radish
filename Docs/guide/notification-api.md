@@ -2,7 +2,7 @@
 
 > **状态**：当前事实入口
 >
-> **最后更新**：2026-07-25
+> **最后更新**：2026-12-01
 
 当前 Controller 基础路径为 `/api/v1/Notification`，正式 Web 使用以下权威收件箱动作：
 
@@ -16,7 +16,9 @@
 | `GET` | `/GetPreferences` |
 | `PUT` | `/UpdatePreferences` |
 
-所有接口要求 Client policy 登录态，LongId、revision 和计数在前端按字符串消费。分页 cursor 绑定 revision 和筛选条件；过期后返回结构化冲突，客户端刷新第一页，不伪装为连续分页。所有写操作返回最新权威 summary，客户端不得自行增减未读。
+这些接口要求 Client policy 登录态，LongId、revision 和计数在前端按字符串消费。分页 cursor 携带 `Revision + LastOccurredAtUtc + GroupId`。换筛选时从第一页请求。游标格式无效时返回 `400 Notification.CursorInvalid`。游标版本过期或查询期间收件箱版本改变时返回 `409 Notification.CursorExpired`，客户端刷新当前筛选的第一页。
+
+`GetInbox` 的列表应用查询筛选，随页摘要与 `GetInboxSummary` 都针对当前租户及用户的整个收件箱。成功的分组已读、全部已读和删除分组动作返回权威摘要，更新偏好返回偏好列表。角标以服务端的未读组数为准。
 
 F4-G 后注册表新增 Knowledge 分类的 `WikiCollaboratorInvited / WikiReviewUpdated`，目标类型为 `DocsAuthorDraft`，使用 `voDocumentId / voDraftId` 字符串字段。服务端返回目标前重新校验文档、草稿、租户和 Owner / Accepted Editor 关系；失权或目标失效时返回不可用原因，不回退公开文档链接。
 

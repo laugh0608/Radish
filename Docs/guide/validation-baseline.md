@@ -79,7 +79,7 @@ npm run validate:candidate
   - 将 Git `core.hooksPath` 指向仓库内的 `.githooks`
   - 启用 `pre-commit` 与 `commit-msg` 本地拦截
 - `check:docs`
-  - 先校验 `AGENTS.md` 与 `CLAUDE.md` 从第 4 行开始完全一致，再通过 `./Scripts/check-docs.sh` 全量扫描 `Docs/` 与根目录 `README.md / SECURITY.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / AGENTS.md / CLAUDE.md / LICENSE`，包含未跟踪的新文档
+  - 先校验 `AGENTS.md` 与 `CLAUDE.md` 全文逐字节一致，再通过 `./Scripts/check-docs.sh` 全量扫描 `Docs/` 与根目录 `README.md / SECURITY.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / AGENTS.md / CLAUDE.md / LICENSE`，包含未跟踪的新文档
   - 复用仓库卫生检查器，阻断非法 UTF-8、UTF-8 BOM、`U+FFFD`、常见乱码特征、错误换行和缺失末尾换行；该专用入口不输出篇幅治理提醒
   - 同时检查 Markdown 中指向仓库文件或目录的本地相对链接；外部 URL、页内 anchor、正式站内绝对路由和 fenced code 示例不按本地文件误判
 - `check:repo-hygiene`
@@ -115,6 +115,7 @@ npm run validate:candidate
   - 探针固定覆盖 API 四 mode、Auth / DbMigrate 三 mode、Gateway 两 mode（Microsoft / SqlSugar 共用，EF / Hangfire 按宿主能力）；依赖缺失直接失败。检查包括首用路径、实际模块路径与 hash；Hangfire 只在临时 storage 和专用队列执行探针成功 / 重试，不启动宿主或监听端口。它仍属于需当前任务明确授权的运行验证，不并入日常默认门禁；不同平台和最终镜像各自验收，见[SQLite 方案](../features/sqlite-native-unification-plan.md)
   - 模块识别组件区分原生映像与具有明确 PE / CLR 身份的托管 provider；精确核对平台名称 / 格式，空、多模块、重复枚举或未知候选均失败，不去重放行。`module-inventory.json` 在判断前保存实际名称、路径、加载地址、可读取的 hash 与分类 / 错误，并随失败证据保留；原来源 / 实际路径 / hash / 版本门禁保持。Tests 直接链接同一识别源码，新增 22 项用例随 `SqliteNativeContractTests` 进入现有 filter；本机夹具与 macOS 运行不替代 Windows 验收，见[成组方案第 9 节](../features/sqlite-hosted-validation-repair-plan.md#windows-module-probe-followup)
   - MSBuild 参数行为夹具：`node Scripts/ci/check-sqlite-msbuild-argv.mjs --scratch=<全新目录> --evidence=<证据目录>`；真实 Exec → Node，覆盖 sources / build / publish、普通 / RID、特殊路径及末尾分隔符。Windows 额外检查盘符根 / UNC 字符串；本机通过不能替代 Windows runner。托管修正范围见[成组方案](../features/sqlite-hosted-validation-repair-plan.md)
+  - GitHub 的 SQLite 平台专项验证 Linux x64 与 Windows x64。macOS 原生 SQLite 改为在 Intel Mac 上验证。使用现有精确工具 Node `24.22.2`、.NET SDK `10.0.403` 和 Rust `1.96.0`，以明确批准的提交运行 `EXPECTED_HEAD_SHA=<已批准的完整提交> node Scripts/ci/validate-sqlite-platform.mjs --mode=local-native --rid=osx-x64`。执行器在独立临时目录归档指定提交，复用原生加载、测试、发布和探针验证，结束后仅留合成证据。Apple Silicon 或 Rosetta 的结果不能代替原生 Intel Mac 的验证。
 - `check:sensitive-literals`
   - 扫描 Git 已跟踪文件和未忽略的工作区新文件，阻断完整 JWT、硬编码 Bearer Token 与私钥 PEM 头
   - 只报告文件、行号和规则，不回显命中值；环境变量、模板变量、占位值和 `invalid_token` 测试值不会被误判

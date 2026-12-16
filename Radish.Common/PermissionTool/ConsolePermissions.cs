@@ -10,6 +10,10 @@ public static class ConsolePermissions
     public const string ApplicationsEdit = "console.applications.edit";
     public const string ApplicationsDelete = "console.applications.delete";
     public const string ApplicationsResetSecret = "console.applications.reset-secret";
+    public const string IntegrationApiKeysView = "console.applications.api-keys.view";
+    public const string IntegrationApiKeysManagePolicy = "console.applications.api-keys.manage-policy";
+    public const string IntegrationApiKeysIssue = "console.applications.api-keys.issue";
+    public const string IntegrationApiKeysRevoke = "console.applications.api-keys.revoke";
     public const string ProductsView = "console.products.view";
     public const string ProductsCreate = "console.products.create";
     public const string ProductsEdit = "console.products.edit";
@@ -20,6 +24,9 @@ public static class ConsolePermissions
     public const string OrdersRemark = "console.orders.remark";
     public const string UsersView = "console.users.view";
     public const string UsersDisable = "console.users.disable";
+    public const string CommunityBadgesView = "console.community-badges.view";
+    public const string CommunityBadgesGrant = "console.community-badges.grant";
+    public const string CommunityBadgesRules = "console.community-badges.rules";
     public const string ChannelDiscoverabilityView = "console.channel-discoverability.view";
     public const string ChannelDiscoverabilityManage = "console.channel-discoverability.manage";
     public const string BenefitsView = "console.benefits.view";
@@ -112,6 +119,10 @@ public static class ConsolePermissions
             ["/api/v1/Category/UpdateSort/.+"] = new[] { CategoriesSort },
             ["/api/v1/User/DisableAccount/\\d+"] = new[] { UsersDisable },
             ["/api/v1/User/GetUserList"] = new[] { UsersView },
+            ["/api/v1/CommunityBadge/AdminGetUser"] = new[] { CommunityBadgesView },
+            ["/api/v1/CommunityBadge/AdminChangeGrant"] = new[] { CommunityBadgesGrant },
+            ["/api/v1/CommunityBadge/AdminGetRule"] = new[] { CommunityBadgesRules },
+            ["/api/v1/CommunityBadge/AdminSetRule"] = new[] { CommunityBadgesRules },
             ["/api/v1/User/GetUserById/\\d+"] = new[] { UsersView },
             ["/api/v1/ChannelDiscoverability/GetPage"] = new[] { ChannelDiscoverabilityView },
             ["/api/v1/ChannelDiscoverability/GetById"] = new[] { ChannelDiscoverabilityView },
@@ -123,6 +134,11 @@ public static class ConsolePermissions
             ["/api/v1/Client/UpdateClient/.+"] = new[] { ApplicationsEdit },
             ["/api/v1/Client/DeleteClient/.+"] = new[] { ApplicationsDelete },
             ["/api/v1/Client/ResetClientSecret/.+"] = new[] { ApplicationsResetSecret },
+            ["/api/v1/IntegrationApiKey/GetPolicy/.+"] = new[] { ApplicationsView, IntegrationApiKeysView },
+            ["/api/v1/IntegrationApiKey/SetPolicy/.+"] = new[] { ApplicationsView, IntegrationApiKeysManagePolicy },
+            ["/api/v1/IntegrationApiKey/Issue/.+"] = new[] { ApplicationsView, IntegrationApiKeysIssue },
+            ["/api/v1/IntegrationApiKey/Rotate/.+/.+"] = new[] { ApplicationsView, IntegrationApiKeysIssue },
+            ["/api/v1/IntegrationApiKey/Revoke/.+/.+"] = new[] { ApplicationsView, IntegrationApiKeysRevoke },
             ["/api/v1/Shop/GetCategories"] = new[] { ProductsView },
             ["/api/v1/Shop/AdminGetProducts"] = new[] { ProductsView },
             ["/api/v1/Shop/AdminGetProduct/\\d+"] = new[] { ProductsView },
@@ -228,6 +244,10 @@ public static class ConsolePermissions
         ApplicationsEdit,
         ApplicationsDelete,
         ApplicationsResetSecret,
+        IntegrationApiKeysView,
+        IntegrationApiKeysManagePolicy,
+        IntegrationApiKeysIssue,
+        IntegrationApiKeysRevoke,
         ProductsView,
         ProductsCreate,
         ProductsEdit,
@@ -238,6 +258,9 @@ public static class ConsolePermissions
         OrdersRemark,
         UsersView,
         UsersDisable,
+        CommunityBadgesView,
+        CommunityBadgesGrant,
+        CommunityBadgesRules,
         ChannelDiscoverabilityView,
         ChannelDiscoverabilityManage,
         BenefitsView,

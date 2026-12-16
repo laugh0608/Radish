@@ -19,8 +19,7 @@ Radish 项目的固定文档统一维护在 `Docs/` 目录。
 - [首版 dev 边界](./planning/dev-first-scope.md)
 - [首版 dev 功能矩阵状态表](./planning/dev-first-status-matrix.md)
 - [当前进行中](./planning/current.md)
-- [2026-11-04 日终代码与文档回顾](./records/day-end-doc-review-2026-11-04.md)：今日八个提交、SQLite 本次平台验收、Hangfire 日志输出修正及功能优先顺位。
-- [2026-10-31 日终代码与文档回顾](./records/day-end-doc-review-2026-10-31.md)：当日 SQLite 与 Hangfire 结果及未关闭项，后续进展见最新日终记录。
+- [接下来的事项](./planning/current.md#接下来的事项) · [日终回顾与验收记录](./records/index.md)
 - [工程改进候选清单](./planning/engineering-improvement-candidates.md)
 - [Console 权限治理 V1](./guide/console-permission-governance.md)
 - [Console 权限覆盖矩阵](./guide/console-permission-coverage-matrix.md)
@@ -84,6 +83,7 @@ Radish 项目的固定文档统一维护在 `Docs/` 目录。
 - [Flutter 移动端 handoff 与回流说明](./guide/flutter-mobile-handoff.md)
 - [公开内容 SEO 与分享基线](./frontend/public-seo-sharing.md)
 - [Radish 电子宠物系统说明](./guide/radish-pet-system.md)
+- [农场首个经营循环](./features/farm-first-loop.md)
 - [Console 样式与 Token 使用说明](./frontend/console-style-guide.md)
 - [视觉主题规范](./frontend/visual-theme-spec.md)
 - [视觉颜色参考](./frontend/visual-color-reference.md)
@@ -101,6 +101,7 @@ Radish 项目的固定文档统一维护在 `Docs/` 目录。
 - [论坛投票 MVP 设计方案](./features/forum-poll-mvp.md)
 - [论坛问答 MVP 设计方案](./features/forum-qa-mvp.md)
 - [论坛内容赞赏（胡萝卜 +1）设计方案](./features/forum-content-reward.md)
+- [社区贡献徽章](./features/community-badges.md)
 
 ## 记录与验收
 

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Radish.Common.HttpContextTool;
+using Radish.Common.LogTool;
 using Radish.Model.LogModels;
 using Radish.Model.ViewModels;
 using Radish.IService;
@@ -38,13 +39,14 @@ public class AuditLogMiddleware
 
         var stopwatch = Stopwatch.StartNew();
         var originalBodyStream = context.Response.Body;
-        var captureResponseBody = _options.LogResponseBody;
+        var auditPayload = context.GetEndpoint()?.Metadata.GetMetadata<SuppressAuditPayloadAttribute>() == null;
+        var captureResponseBody = auditPayload && _options.LogResponseBody;
         MemoryStream? responseBody = null;
 
         try
         {
             // 读取请求体
-            var requestBody = await ReadRequestBodyAsync(context.Request);
+            var requestBody = auditPayload ? await ReadRequestBodyAsync(context.Request) : null;
 
             if (captureResponseBody)
             {
@@ -303,7 +305,9 @@ public class AuditLogMiddleware
             ResponseBody = _options.LogResponseBody ? responseBody : null,
             Duration = duration,
             IsSuccess = exception == null && context.Response.StatusCode < 400,
-            ErrorMessage = exception?.Message
+            ErrorMessage = context.GetEndpoint()?.Metadata.GetMetadata<SuppressAuditPayloadAttribute>() == null
+                ? exception?.Message
+                : null
         };
 
         // 使用 Scoped 服务

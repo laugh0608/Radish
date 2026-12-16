@@ -252,26 +252,23 @@ abstract class _BaseForumRepository implements ForumRepository {
   }
 
   @override
-  Future<ForumQuestionDetail> answerQuestion({
-    required String postId,
+  Future<ForumAnswerMutation> answerQuestion({
+    required String postIdentifier,
     required String content,
     required String accessToken,
     required String clientSubmissionId,
   }) async {
-    return ForumQuestionDetail(
-      postId: postId,
-      isSolved: false,
+    return ForumAnswerMutation(
+      postPublicId: postIdentifier,
       answerCount: 1,
-      answers: [
-        ForumAnswerSummary(
-          id: 'answer-created',
-          postId: postId,
-          authorId: 'user-current',
-          authorName: 'current',
-          content: content,
-          createTime: '2026-04-20T08:14:00Z',
-        ),
-      ],
+      answer: ForumAnswerSummary(
+        id: 'answer-created',
+        postId: postIdentifier,
+        authorId: 'user-current',
+        authorName: 'current',
+        content: content,
+        createTime: '2026-04-20T08:14:00Z',
+      ),
     );
   }
 

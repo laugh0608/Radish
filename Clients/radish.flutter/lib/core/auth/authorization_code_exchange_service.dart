@@ -26,9 +26,11 @@ class HttpAuthorizationCodeExchangeService
     implements AuthorizationCodeExchangeService {
   const HttpAuthorizationCodeExchangeService({
     required this.environment,
+    this.instanceBound = false,
   });
 
   final AppEnvironment environment;
+  final bool instanceBound;
 
   @override
   Future<AuthSession> redeemAuthorizationCode({
@@ -37,7 +39,7 @@ class HttpAuthorizationCodeExchangeService
     required String codeVerifier,
   }) async {
     final client = HttpClient();
-    if (environment.allowLocalDevelopmentCertificates) {
+    if (!instanceBound && environment.allowLocalDevelopmentCertificates) {
       client.badCertificateCallback = (certificate, host, port) {
         return environment.allowsBadCertificate(host, port);
       };
@@ -46,6 +48,7 @@ class HttpAuthorizationCodeExchangeService
     try {
       final uri = Uri.parse('${environment.authBaseUrl}/connect/token');
       final request = await client.postUrl(uri);
+      if (instanceBound) request.followRedirects = false;
       request.headers.set(
         HttpHeaders.contentTypeHeader,
         'application/x-www-form-urlencoded',

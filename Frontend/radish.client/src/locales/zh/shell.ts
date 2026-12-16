@@ -189,6 +189,8 @@ export const zhShell = {
   'workbench.item.messages.description': '继续频道聊天和通知复访流程。',
   'workbench.item.pet.title': '电子宠物',
   'workbench.item.pet.description': '进入宠物资料、照顾动作和最近流水。',
+  'workbench.item.farm.title': '农场',
+  'workbench.item.farm.description': '种植萝卜，成熟后收获入仓。',
   'workbench.item.console.title': 'Console',
   'workbench.item.console.description': '具备治理权限的用户进入管理后台。',
   'workbench.item.desktop.title': '历史桌面',

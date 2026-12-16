@@ -18,6 +18,17 @@ test('rejects unapproved platforms, duplicate options and local execution before
   await assert.rejects(main(['--mode=native', '--rid=linux-x64'], {}), /explicitly dispatched/u);
 });
 
+test('local SQLite verification only accepts an explicitly bound Intel Mac candidate', async () => {
+  const args = ['--mode=local-native', '--rid=osx-x64'];
+  const expected = 'a'.repeat(40);
+  assert.deepEqual(parseOptions(args), { mode: 'local-native', rid: 'osx-x64' });
+  assert.throws(() => parseOptions(['--mode=local-native', '--rid=linux-x64']), /limited to osx-x64/u);
+  await assert.rejects(main(args, { GITHUB_ACTIONS: 'true', EXPECTED_HEAD_SHA: expected }), /real Intel Mac outside GitHub Actions/u);
+  assert.doesNotThrow(() => assertApprovedRevision({ EXPECTED_HEAD_SHA: expected }, expected, true));
+  assert.throws(() => assertApprovedRevision({ EXPECTED_HEAD_SHA: expected }, 'b'.repeat(40), true), /approved local commit/u);
+  assert.throws(() => assertApprovedRevision({ EXPECTED_HEAD_SHA: expected }, expected), /approved workflow commit/u);
+});
+
 test('cannot substitute ARM or translated execution for the native platform', () => {
   assertNativePlatform('osx-x64', 'darwin', 'x64', 'x86_64');
   assertNativePlatform('win-x64', 'win32', 'x64', 'AMD64');
@@ -78,13 +89,14 @@ test('artifact filter rejects executables, database files, credentials and certi
   });
 });
 
-test('workflow preserves the default path and isolates the seven manually selected jobs', () => {
+test('workflow preserves the default path and isolates the six manually selected hosted jobs', () => {
   const workflow = fs.readFileSync(new URL('../../.github/workflows/native-images.yml', import.meta.url), 'utf8');
   assert.match(workflow, /default: native-images/u);
   for (const name of ['native-sanitizer', 'native-platforms', 'native-docker']) assert.match(workflow, new RegExp(`  ${name}:\\n    if: .*validation_scope == 'native-images'`, 'u'));
   const limited = workflow.slice(workflow.indexOf('  sqlite-native-platforms:'));
   assert.equal((limited.match(/github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'sqlite-platforms'/gu) ?? []).length, 2);
-  assert.match(limited, /runner: macos-15-intel/u); assert.match(limited, /runner: windows-2025/u); assert.match(limited, /service: \[api, auth, gateway, dbmigrate\]/u);
+  assert.doesNotMatch(workflow, /macos-(?:latest|[0-9])/u);
+  assert.match(limited, /runner: ubuntu-24\.04/u); assert.match(limited, /runner: windows-2025/u); assert.match(limited, /service: \[api, auth, gateway, dbmigrate\]/u);
   assert.equal((limited.match(/persist-credentials: false/gu) ?? []).length, 2);
   assert.equal((limited.match(/retention-days: 14/gu) ?? []).length, 2);
   assert.equal((limited.match(/steps.finalize.outputs.publish_safe == 'true'/gu) ?? []).length, 2);

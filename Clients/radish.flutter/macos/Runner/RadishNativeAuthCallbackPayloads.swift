@@ -25,29 +25,39 @@ enum RadishNativeAuthCallbackPayloads {
     guard
       let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
       components.scheme?.lowercased() == "radish",
-      components.host?.lowercased() == "oidc"
+      components.percentEncodedHost?.lowercased() == "oidc",
+      components.user == nil, components.password == nil, components.port == nil,
+      components.fragment == nil
     else {
       return nil
     }
 
-    let values = Dictionary(
-      components.queryItems?.map { ($0.name, $0.value ?? "") } ?? [],
-      uniquingKeysWith: { first, _ in first }
-    )
-    let payload: [String: String]
-    switch components.path {
+    // URLComponents 已解码参数名。重复参数不能用字典的首值或末值消除歧义。
+    var values: [String: String] = [:]
+    for item in components.queryItems ?? [] {
+      guard values[item.name] == nil else { return nil }
+      values[item.name] = item.value ?? ""
+    }
+    guard let state = values["state"], isExactValue(state) else { return nil }
+
+    var payload = ["state": state]
+    switch components.percentEncodedPath {
     case "/callback":
-      payload = compactPayload(
-        type: "login",
-        values: [
-          "code": values["code"],
-          "state": values["state"],
-          "error": values["error"],
-          "errorDescription": values["error_description"],
-        ]
-      )
+      guard let issuer = values["iss"], isExactValue(issuer) else { return nil }
+      payload["type"] = "login"
+      payload["iss"] = issuer
+      switch (values["code"], values["error"]) {
+      case (let code?, nil) where isExactValue(code):
+        payload["code"] = code
+      case (nil, let error?) where isExactValue(error):
+        payload["error"] = error
+        payload["errorDescription"] = values["error_description"]
+      default:
+        return nil
+      }
     case "/logout-complete":
-      payload = ["type": "logout"]
+      guard values["code"] == nil, values["error"] == nil else { return nil }
+      payload["type"] = "logout"
     default:
       return nil
     }
@@ -61,22 +71,7 @@ enum RadishNativeAuthCallbackPayloads {
     return String(data: data, encoding: .utf8)
   }
 
-  private static func compactPayload(
-    type: String,
-    values: [String: String?]
-  ) -> [String: String] {
-    var payload = ["type": type]
-    for (key, value) in values {
-      guard
-        let normalized = value?.trimmingCharacters(
-          in: .whitespacesAndNewlines
-        ),
-        !normalized.isEmpty
-      else {
-        continue
-      }
-      payload[key] = normalized
-    }
-    return payload
+  private static func isExactValue(_ value: String) -> Bool {
+    !value.isEmpty && value == value.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 }

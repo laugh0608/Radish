@@ -26,22 +26,11 @@ class _ForumCommentEditTarget {
   final String authorId;
   final String initialContent;
   final int contentRevision;
-
-  _ForumCommentEditTarget copyWith({
-    String? initialContent,
-    int? contentRevision,
-  }) {
-    return _ForumCommentEditTarget(
-      commentId: commentId,
-      authorId: authorId,
-      initialContent: initialContent ?? this.initialContent,
-      contentRevision: contentRevision ?? this.contentRevision,
-    );
-  }
 }
 
 class _ForumCommentSection extends StatelessWidget {
   const _ForumCommentSection({
+    required this.drafts,
     required this.repository,
     required this.state,
     required this.isAuthenticated,
@@ -56,7 +45,6 @@ class _ForumCommentSection extends StatelessWidget {
     required this.onLoadMore,
     required this.onSubmitComment,
     required this.currentUserId,
-    required this.editTarget,
     required this.isSubmittingCommentEdit,
     required this.commentEditErrorMessage,
     required this.commentEditSuccessMessage,
@@ -85,13 +73,13 @@ class _ForumCommentSection extends StatelessWidget {
   final String? loginReturnNotice;
   final VoidCallback onRetry;
   final VoidCallback onLoadMore;
-  final Future<bool> Function(String content) onSubmitComment;
+  final Future<void> Function(String content) onSubmitComment;
   final String? currentUserId;
-  final _ForumCommentEditTarget? editTarget;
+  final _ForumDetailDrafts drafts;
   final bool isSubmittingCommentEdit;
   final String? commentEditErrorMessage;
   final String? commentEditSuccessMessage;
-  final Future<bool> Function(String content) onSubmitCommentEdit;
+  final Future<void> Function(String content) onSubmitCommentEdit;
   final VoidCallback? onRequestSignIn;
   final VoidCallback onCancelReply;
   final VoidCallback onCancelEdit;
@@ -121,6 +109,7 @@ class _ForumCommentSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _ForumCommentComposer(
+          controller: drafts.comment,
           isAuthenticated: isAuthenticated,
           isAuthBusy: isAuthBusy,
           hasAccessToken: hasAccessToken,
@@ -162,7 +151,8 @@ class _ForumCommentSection extends StatelessWidget {
               repository: repository,
               comment: comment,
               currentUserId: currentUserId,
-              editTarget: editTarget,
+              editTarget: drafts.editingComment,
+              editController: drafts.commentEdit,
               isSubmittingCommentEdit: isSubmittingCommentEdit,
               commentEditErrorMessage: commentEditErrorMessage,
               onSubmitCommentEdit: onSubmitCommentEdit,
@@ -211,8 +201,9 @@ class _ForumCommentSection extends StatelessWidget {
   }
 }
 
-class _ForumCommentComposer extends StatefulWidget {
+class _ForumCommentComposer extends StatelessWidget {
   const _ForumCommentComposer({
+    required this.controller,
     required this.isAuthenticated,
     required this.isAuthBusy,
     required this.hasAccessToken,
@@ -226,6 +217,7 @@ class _ForumCommentComposer extends StatefulWidget {
     required this.onCancelReply,
   });
 
+  final TextEditingController controller;
   final bool isAuthenticated;
   final bool isAuthBusy;
   final bool hasAccessToken;
@@ -234,57 +226,23 @@ class _ForumCommentComposer extends StatefulWidget {
   final String? submitErrorMessage;
   final String? submitSuccessMessage;
   final String? loginReturnNotice;
-  final Future<bool> Function(String content) onSubmit;
+  final Future<void> Function(String content) onSubmit;
   final VoidCallback? onRequestSignIn;
   final VoidCallback onCancelReply;
 
-  @override
-  State<_ForumCommentComposer> createState() => _ForumCommentComposerState();
-}
-
-class _ForumCommentComposerState extends State<_ForumCommentComposer> {
-  final TextEditingController _controller = TextEditingController();
-
-  bool get _canSubmit =>
-      _controller.text.trim().isNotEmpty && !widget.isSubmitting;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(_handleTextChanged);
-  }
-
-  @override
-  void dispose() {
-    _controller.removeListener(_handleTextChanged);
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _handleTextChanged() {
-    setState(() {});
-  }
-
   Future<void> _submit() async {
-    final content = _controller.text.trim();
-    if (content.isEmpty || widget.isSubmitting) {
+    final content = controller.text.trim();
+    if (content.isEmpty || isSubmitting) {
       return;
     }
-
-    final submitted = await widget.onSubmit(content);
-    if (!mounted || !submitted) {
-      return;
-    }
-
-    _controller.clear();
+    await onSubmit(content);
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final replyTarget = widget.replyTarget;
 
-    if (!widget.isAuthenticated || !widget.hasAccessToken) {
+    if (!isAuthenticated || !hasAccessToken) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -297,21 +255,21 @@ class _ForumCommentComposerState extends State<_ForumCommentComposer> {
               ),
               const SizedBox(height: 8),
               const Text('登录会保留当前帖子和评论位置，完成后可继续发布评论或回复。'),
-              if (widget.loginReturnNotice != null &&
-                  widget.loginReturnNotice!.isNotEmpty) ...[
+              if (loginReturnNotice != null &&
+                  loginReturnNotice!.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                _ForumInlineSuccessCard(message: widget.loginReturnNotice!),
+                _ForumInlineSuccessCard(message: loginReturnNotice!),
               ],
-              if (widget.onRequestSignIn != null) ...[
+              if (onRequestSignIn != null) ...[
                 const SizedBox(height: 12),
                 FilledButton.icon(
-                  onPressed: widget.isAuthBusy ? null : widget.onRequestSignIn,
+                  onPressed: isAuthBusy ? null : onRequestSignIn,
                   icon: Icon(
-                    widget.isAuthBusy
+                    isAuthBusy
                         ? Icons.hourglass_top_outlined
                         : Icons.login_outlined,
                   ),
-                  label: Text(widget.isAuthBusy ? '正在打开登录...' : '登录后评论'),
+                  label: Text(isAuthBusy ? '正在打开登录...' : '登录后评论'),
                 ),
               ],
             ],
@@ -327,7 +285,7 @@ class _ForumCommentComposerState extends State<_ForumCommentComposer> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              replyTarget == null ? '发表评论' : '回复 @${replyTarget.authorName}',
+              replyTarget == null ? '发表评论' : '回复 @${replyTarget!.authorName}',
               style: textTheme.titleSmall,
             ),
             if (replyTarget != null) ...[
@@ -340,42 +298,42 @@ class _ForumCommentComposerState extends State<_ForumCommentComposer> {
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Text(
-                    replyTarget.contentSnapshot,
+                    replyTarget!.contentSnapshot,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
             ],
-            if (widget.submitErrorMessage != null &&
-                widget.submitErrorMessage!.isNotEmpty) ...[
+            if (submitErrorMessage != null &&
+                submitErrorMessage!.isNotEmpty) ...[
               const SizedBox(height: 12),
               _ForumInlineErrorCard(
                 title: '评论发布失败',
-                message: widget.submitErrorMessage!,
+                message: submitErrorMessage!,
                 retryLabel: '重试发布',
                 onRetry: _submit,
               ),
             ],
-            if (widget.submitSuccessMessage != null &&
-                widget.submitSuccessMessage!.isNotEmpty) ...[
+            if (submitSuccessMessage != null &&
+                submitSuccessMessage!.isNotEmpty) ...[
               const SizedBox(height: 12),
-              _ForumInlineSuccessCard(message: widget.submitSuccessMessage!),
+              _ForumInlineSuccessCard(message: submitSuccessMessage!),
             ],
-            if (widget.loginReturnNotice != null &&
-                widget.loginReturnNotice!.isNotEmpty &&
-                (widget.submitSuccessMessage == null ||
-                    widget.submitSuccessMessage!.isEmpty)) ...[
+            if (loginReturnNotice != null &&
+                loginReturnNotice!.isNotEmpty &&
+                (submitSuccessMessage == null ||
+                    submitSuccessMessage!.isEmpty)) ...[
               const SizedBox(height: 12),
-              _ForumInlineSuccessCard(message: widget.loginReturnNotice!),
+              _ForumInlineSuccessCard(message: loginReturnNotice!),
             ],
             const SizedBox(height: 12),
             TextField(
-              controller: _controller,
+              controller: controller,
               minLines: 3,
               maxLines: 6,
               maxLength: 2000,
-              enabled: !widget.isSubmitting,
+              enabled: !isSubmitting,
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),
                 hintText: replyTarget == null ? '写下你的评论...' : '写下你的回复...',
@@ -386,25 +344,30 @@ class _ForumCommentComposerState extends State<_ForumCommentComposer> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton.icon(
-                  onPressed: _canSubmit ? _submit : null,
-                  icon: Icon(
-                    widget.isSubmitting
-                        ? Icons.hourglass_top_outlined
-                        : Icons.send_outlined,
-                  ),
-                  label: Text(
-                    widget.isSubmitting
-                        ? '正在发布'
-                        : replyTarget == null
-                            ? '发布评论'
-                            : '发布回复',
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) => FilledButton.icon(
+                    onPressed:
+                        !isSubmitting && controller.text.trim().isNotEmpty
+                            ? _submit
+                            : null,
+                    icon: Icon(
+                      isSubmitting
+                          ? Icons.hourglass_top_outlined
+                          : Icons.send_outlined,
+                    ),
+                    label: Text(
+                      isSubmitting
+                          ? '正在发布'
+                          : replyTarget == null
+                              ? '发布评论'
+                              : '发布回复',
+                    ),
                   ),
                 ),
                 if (replyTarget != null)
                   TextButton.icon(
-                    onPressed:
-                        widget.isSubmitting ? null : widget.onCancelReply,
+                    onPressed: isSubmitting ? null : onCancelReply,
                     icon: const Icon(Icons.close),
                     label: const Text('取消回复'),
                   ),
@@ -461,6 +424,7 @@ class _ForumCommentCard extends StatelessWidget {
     required this.comment,
     required this.currentUserId,
     required this.editTarget,
+    required this.editController,
     required this.isSubmittingCommentEdit,
     required this.commentEditErrorMessage,
     required this.onSubmitCommentEdit,
@@ -478,9 +442,10 @@ class _ForumCommentCard extends StatelessWidget {
   final ForumCommentSummary comment;
   final String? currentUserId;
   final _ForumCommentEditTarget? editTarget;
+  final TextEditingController editController;
   final bool isSubmittingCommentEdit;
   final String? commentEditErrorMessage;
-  final Future<bool> Function(String content) onSubmitCommentEdit;
+  final Future<void> Function(String content) onSubmitCommentEdit;
   final VoidCallback onCancelEdit;
   final String? targetCommentId;
   final String? expandedRootCommentId;
@@ -581,7 +546,7 @@ class _ForumCommentCard extends StatelessWidget {
             if (isEditing) ...[
               const SizedBox(height: 12),
               ForumCommentEditComposer(
-                initialContent: editTarget?.initialContent ?? comment.content,
+                controller: editController,
                 isSubmitting: isSubmittingCommentEdit,
                 submitErrorMessage: commentEditErrorMessage,
                 onSubmit: onSubmitCommentEdit,

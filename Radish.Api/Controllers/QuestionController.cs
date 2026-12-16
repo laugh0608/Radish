@@ -48,7 +48,7 @@ public class QuestionController : ControllerBase
     /// 为问答帖提交回答
     /// </summary>
     /// <param name="request">回答请求</param>
-    /// <returns>最新问答详情</returns>
+    /// <returns>回答写入回执，包含帖子公开标识、本次回答和回答总数</returns>
     [HttpPost]
     [ProducesResponseType(typeof(MessageModel), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(MessageModel), StatusCodes.Status400BadRequest)]

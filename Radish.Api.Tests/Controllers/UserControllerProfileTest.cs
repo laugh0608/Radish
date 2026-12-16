@@ -78,7 +78,8 @@ public class UserControllerProfileTest
             Options.Create(new TimeOptions()),
             adornmentService.Object,
             petService.Object,
-            experienceService.Object);
+            experienceService.Object,
+            CreateBadgeService());
 
         var result = await controller.GetPublicProfile(userPublicId);
 
@@ -145,7 +146,8 @@ public class UserControllerProfileTest
             Options.Create(new TimeOptions()),
             adornmentService.Object,
             petService.Object,
-            experienceService.Object);
+            experienceService.Object,
+            CreateBadgeService());
 
         var result = await controller.GetPublicProfile(userPublicId);
 
@@ -195,7 +197,8 @@ public class UserControllerProfileTest
             Options.Create(new TimeOptions()),
             Mock.Of<IUserAdornmentService>(),
             Mock.Of<IPetService>(),
-            Mock.Of<IExperienceService>());
+            Mock.Of<IExperienceService>(),
+            CreateBadgeService());
 
         var result = await controller.UpdateMyProfile(new UpdateMyProfileDto
         {
@@ -243,7 +246,8 @@ public class UserControllerProfileTest
             Options.Create(new TimeOptions()),
             Mock.Of<IUserAdornmentService>(),
             Mock.Of<IPetService>(),
-            Mock.Of<IExperienceService>());
+            Mock.Of<IExperienceService>(),
+            CreateBadgeService());
 
         var result = await controller.UpdateMyProfile(new UpdateMyProfileDto { UserName = "NewName" });
 
@@ -283,7 +287,8 @@ public class UserControllerProfileTest
             Options.Create(new TimeOptions()),
             Mock.Of<IUserAdornmentService>(),
             Mock.Of<IPetService>(),
-            Mock.Of<IExperienceService>());
+            Mock.Of<IExperienceService>(),
+            CreateBadgeService());
 
         var result = await controller.ChangeMyLoginPassword(new ChangeMyLoginPasswordDto
         {
@@ -314,7 +319,8 @@ public class UserControllerProfileTest
             Options.Create(new TimeOptions()),
             Mock.Of<IUserAdornmentService>(),
             Mock.Of<IPetService>(),
-            Mock.Of<IExperienceService>());
+            Mock.Of<IExperienceService>(),
+            CreateBadgeService());
 
         var result = await controller.UpdateMyTimePreference(new UpdateMyTimePreferenceDto
         {
@@ -360,7 +366,8 @@ public class UserControllerProfileTest
             Options.Create(new TimeOptions()),
             Mock.Of<IUserAdornmentService>(),
             Mock.Of<IPetService>(),
-            Mock.Of<IExperienceService>());
+            Mock.Of<IExperienceService>(),
+            CreateBadgeService());
 
         var result = await controller.SetMyAvatar(new SetMyAvatarDto { AttachmentId = attachmentId });
 
@@ -368,4 +375,12 @@ public class UserControllerProfileTest
         Assert.Equal(expectedMessage, result.MessageInfo);
         attachmentService.VerifyAll();
     }
+    private static ICommunityBadgeService CreateBadgeService()
+    {
+        var service = new Mock<ICommunityBadgeService>();
+        service.Setup(item => item.GetPublicAsync(It.IsAny<long>(), It.IsAny<long>()))
+            .ReturnsAsync(Array.Empty<PublicCommunityBadgeVo>());
+        return service.Object;
+    }
+
 }

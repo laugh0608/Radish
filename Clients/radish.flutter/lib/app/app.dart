@@ -10,6 +10,7 @@ import '../core/theme/radish_theme.dart';
 import '../core/theme/radish_theme_controller.dart';
 import '../core/theme/radish_theme_preference_store.dart';
 import '../core/theme/radish_motion.dart';
+import '../features/connection/server_selector.dart';
 import '../features/discover/data/discover_repository.dart';
 import '../features/docs/data/docs_follow_up_store.dart';
 import '../features/docs/data/docs_repository.dart';
@@ -23,6 +24,7 @@ import '../features/profile/data/profile_repository.dart';
 import '../features/shell/presentation/radish_flutter_shell.dart';
 import '../features/shop/data/shop_repository.dart';
 import '../features/wallet/data/wallet_repository.dart';
+import 'instance_follow_ups.dart';
 
 class RadishApp extends StatefulWidget {
   const RadishApp({
@@ -42,6 +44,8 @@ class RadishApp extends StatefulWidget {
     this.notificationRepository = const EmptyNotificationRepository(),
     this.appLifecycleGateway = const EmptyAppLifecycleGateway(),
     this.themeController,
+    this.serverSelector,
+    this.instanceFollowUps,
     this.initialForumHandoffTarget,
     super.key,
   });
@@ -62,6 +66,8 @@ class RadishApp extends StatefulWidget {
   final NotificationRepository notificationRepository;
   final AppLifecycleGateway appLifecycleGateway;
   final RadishThemeController? themeController;
+  final ServerSelector? serverSelector;
+  final InstanceFollowUps? instanceFollowUps;
   final ForumDetailHandoffTarget? initialForumHandoffTarget;
 
   @override
@@ -76,8 +82,9 @@ class _RadishAppState extends State<RadishApp> {
   void initState() {
     super.initState();
     _attachThemeController();
-    widget.sessionController.addListener(_syncThemeSession);
+    widget.sessionController.addListener(_syncSession);
     unawaited(_themeController.restore());
+    if (!widget.sessionController.state.isRestoring) _syncSession();
     unawaited(widget.sessionController.restore());
   }
 
@@ -86,25 +93,30 @@ class _RadishAppState extends State<RadishApp> {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.sessionController != widget.sessionController) {
-      oldWidget.sessionController.removeListener(_syncThemeSession);
-      widget.sessionController.addListener(_syncThemeSession);
+      oldWidget.sessionController.removeListener(_syncSession);
+      widget.sessionController.addListener(_syncSession);
       unawaited(widget.sessionController.restore());
-      _syncThemeSession();
+      _syncSession();
     }
 
+    if (oldWidget.instanceFollowUps != widget.instanceFollowUps) {
+      oldWidget.instanceFollowUps?.bind(null);
+      _syncSession();
+    }
     if (oldWidget.themeController != widget.themeController) {
       if (_ownsThemeController) {
         _themeController.dispose();
       }
       _attachThemeController();
       unawaited(_themeController.restore());
-      _syncThemeSession();
+      _syncSession();
     }
   }
 
   @override
   void dispose() {
-    widget.sessionController.removeListener(_syncThemeSession);
+    widget.sessionController.removeListener(_syncSession);
+    widget.instanceFollowUps?.bind(null);
     if (_ownsThemeController) {
       _themeController.dispose();
     }
@@ -120,10 +132,17 @@ class _RadishAppState extends State<RadishApp> {
         );
   }
 
-  void _syncThemeSession() {
+  void _syncSession() {
+    if (widget.sessionController.state.isAnonymous) {
+      unawaited(widget.serverSelector?.controller.restore());
+    }
     final session = widget.sessionController.state.session;
+    if (widget.instanceFollowUps?.bind(session) == true) {
+      widget.serverSelector?.resetNavigation();
+    }
     unawaited(
       _themeController.syncSession(
+        instance: session?.instance,
         userId: session?.userId,
         accessToken: session?.accessToken,
       ),
@@ -147,6 +166,7 @@ class _RadishAppState extends State<RadishApp> {
             .disableAnimations;
 
         return MaterialApp(
+          navigatorKey: widget.serverSelector?.navigatorKey,
           title: 'Radish Flutter',
           debugShowCheckedModeBanner: false,
           theme: theme,
@@ -157,9 +177,10 @@ class _RadishAppState extends State<RadishApp> {
           themeAnimationDuration:
               disableAnimations ? Duration.zero : RadishMotion.standard,
           home: sessionState.isRestoring || themeState.isRestoring
-              ? const _RadishLaunchGate()
+              ? _RadishLaunchGate(controller: widget.sessionController)
               : RadishFlutterShell(
                   environment: widget.environment,
+                  onOpenServers: widget.serverSelector?.openSettings,
                   sessionController: widget.sessionController,
                   authController: widget.authController,
                   discoverRepository: widget.discoverRepository,
@@ -170,8 +191,10 @@ class _RadishAppState extends State<RadishApp> {
                   shopRepository: widget.shopRepository,
                   walletRepository: widget.walletRepository,
                   experienceRepository: widget.experienceRepository,
-                  followUpStore: widget.followUpStore,
-                  docsFollowUpStore: widget.docsFollowUpStore,
+                  followUpStore:
+                      widget.instanceFollowUps?.forum ?? widget.followUpStore,
+                  docsFollowUpStore: widget.instanceFollowUps?.docs ??
+                      widget.docsFollowUpStore,
                   notificationRepository: widget.notificationRepository,
                   appLifecycleGateway: widget.appLifecycleGateway,
                   themeController: _themeController,
@@ -184,10 +207,16 @@ class _RadishAppState extends State<RadishApp> {
 }
 
 class _RadishLaunchGate extends StatelessWidget {
-  const _RadishLaunchGate();
+  const _RadishLaunchGate({required this.controller});
+
+  final SessionController controller;
 
   @override
   Widget build(BuildContext context) {
+    final state = controller.state;
+    if (state.isRestoring && state.waitingForKeychain) {
+      return _buildKeychainPrompt(context);
+    }
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -209,6 +238,52 @@ class _RadishLaunchGate extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildKeychainPrompt(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '正在等待钥匙串',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '请检查 macOS 的钥匙串提示。以游客身份进入会跳过本次恢复，保留原有登录记录。读取结束前暂时无法登录或切换服务器。',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton(
+                        onPressed: controller.skipKeychainRestore,
+                        child: const Text('以游客身份进入'),
+                      ),
+                      FilledButton(
+                        onPressed: controller.keepWaitingForKeychain,
+                        child: const Text('继续等待'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

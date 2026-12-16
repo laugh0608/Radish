@@ -79,6 +79,7 @@ test('isPublicContentPathname 应识别公开内容路由', () => {
   assert.equal(isPublicContentPathname('/messages'), false);
   assert.equal(isPublicContentPathname('/notifications'), false);
   assert.equal(isPublicContentPathname('/pet'), false);
+  assert.equal(isPublicContentPathname('/farm'), false);
   assert.equal(isPublicContentPathname('/workbench'), false);
   assert.equal(isPublicContentPathname('/desktop'), false);
   assert.equal(isPublicContentPathname(OIDC_CALLBACK_PATH), false);
@@ -89,6 +90,7 @@ test('resolveBrowserEntryKind 应为运行时 Web 壳层选择入口', () => {
   assert.equal(resolveBrowserEntryKind('/messages'), 'messages');
   assert.equal(resolveBrowserEntryKind('/notifications'), 'notifications');
   assert.equal(resolveBrowserEntryKind('/pet'), 'pet');
+  assert.equal(resolveBrowserEntryKind('/farm/'), 'farm');
   assert.equal(resolveBrowserEntryKind('/me/assets'), 'me');
   assert.equal(resolveBrowserEntryKind('/circle'), 'circle');
   assert.equal(resolveBrowserEntryKind('/shop/orders'), 'shop');
@@ -110,6 +112,7 @@ test('resolveBrowserEntryProfile 应区分内容 Brand 与登录态 Workbench', 
   assert.equal(resolveBrowserEntryProfile('workbench'), 'workbench');
   assert.equal(resolveBrowserEntryProfile('docs-author'), 'workbench');
   assert.equal(resolveBrowserEntryProfile('messages'), 'workbench');
+  assert.equal(resolveBrowserEntryProfile('farm'), 'workbench');
   assert.equal(resolveBrowserEntryProfile('oidc'), 'workbench');
 });
 

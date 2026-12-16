@@ -279,9 +279,9 @@ public sealed class NotificationServiceTest
             LastOccurredAtUtc = NowUtc
         };
         harness.Repository
-            .SetupSequence(repository => repository.GetSummaryAsync(9, 1001))
-            .ReturnsAsync(Summary(1, 1, 2))
-            .ReturnsAsync(Summary(2, 2, 3));
+            .SetupSequence(repository => repository.GetRevisionAsync(9, 1001))
+            .ReturnsAsync(1)
+            .ReturnsAsync(2);
         harness.Repository
             .Setup(repository => repository.QueryAsync(9, 1001, null, false, null, null, 0, 20))
             .ReturnsAsync(new NotificationInboxQueryResult(
