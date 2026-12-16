@@ -19,7 +19,9 @@
 | unicode-bidi | `=0.3.18` | 新增，双向文本分段 |
 | unicode-segmentation | `=1.13.3` | 缓存中已有，按 grapheme 分段 |
 | ico | `=0.6.0` | 新增，多 entry ICO 容器 |
-| serde / serde_json | `=1.0.229` / `=1.0.151` | 缓存中已有；serde derive，受限 ABI 控制消息 |
+| serde / serde_json | `=1.0.229` / `=1.0.157` | serde derive，受限 ABI 控制消息 |
+
+2026-12-16 将 `serde_json` 从 `1.0.151` 更新到 `1.0.157`，覆盖 [RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html)、[RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650.html) 和 [RUSTSEC-2026-0659](https://rustsec.org/advisories/RUSTSEC-2026-0659.html) 的修复。更新锁文件后用 `node Scripts/check-native-image-security.mjs` 复核依赖图。
 
 现有 sha2 / rayon / anyhow 仅按当前锁文件解析结果保留，不做无关升级。提交 Cargo.lock，锁定本清单依赖及解析出的传递依赖；锁文件不是只冻结直接版本。
 
