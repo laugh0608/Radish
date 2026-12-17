@@ -45,6 +45,10 @@ class _ServerTraffic {
   void mockBrowser(WidgetTester tester) {
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_authChannel, (call) async {
+      if (call.method == 'readAuthorizationAttempt' ||
+          call.method == 'clearAuthorizationAttempt') {
+        return null;
+      }
       if (call.method == 'takePendingCallback') {
         callbackReads++;
         final pending = callback;
@@ -329,7 +333,8 @@ void registerRuntimeServerCases(Map<String, dynamic> document) {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       traffic.mockBrowser(tester);
-      await tester.pumpWidget(MacosServerHost(
+      await tester.pumpWidget(NativeServerHost(
+        platform: RadishPlatformKind.macos,
         key: UniqueKey(),
         buildEnvironment: _development.environment,
         preferences: preferences,
@@ -544,7 +549,13 @@ void registerRuntimeServerCases(Map<String, dynamic> document) {
                 expect(find.text('正在恢复会话'), findsOneWidget);
                 expect(find.text('以游客身份进入'), findsNothing);
                 await tester.pump(const Duration(milliseconds: 1));
-                expect(find.text('正在等待钥匙串'), findsOneWidget);
+                final macos =
+                    Theme.of(tester.element(find.text('继续等待'))).platform ==
+                        TargetPlatform.macOS;
+                expect(
+                    find.text(macos ? '正在等待钥匙串' : '正在等待安全存储'), findsOneWidget);
+                expect(find.textContaining('macOS'),
+                    macos ? findsOneWidget : findsNothing);
                 expect(sessions.state.session, isNull);
                 expect(traffic.requests, isEmpty);
                 await tester.tap(find.text('继续等待'));
@@ -558,7 +569,7 @@ void registerRuntimeServerCases(Map<String, dynamic> document) {
                   expect(sessions.state.waitingForKeychain, isFalse);
                   expect(locked.sessionReads, 1);
                   await tester.pump(const Duration(seconds: 12));
-                  expect(find.text('正在等待钥匙串'), findsNothing);
+                  expect(find.text('继续等待'), findsNothing);
                   return;
                 }
                 await tester.pump(const Duration(seconds: 10));
@@ -601,7 +612,9 @@ void registerRuntimeServerCases(Map<String, dynamic> document) {
                 if (outcome == 'skip') {
                   expect(await locked.read(sessionKey), record);
                 }
-              }));
+              }),
+          variant: const TargetPlatformVariant(
+              {TargetPlatform.macOS, TargetPlatform.android}));
     }
 
     testWidgets(
@@ -613,7 +626,7 @@ void registerRuntimeServerCases(Map<String, dynamic> document) {
               await launch(tester);
               await chooseSaved(tester);
               await tap(tester, find.text('确认切换'));
-              expect(find.textContaining('检查钥匙串'), findsOneWidget);
+              expect(find.textContaining('检查安全存储'), findsOneWidget);
               expect(app(tester).environment.gatewayBaseUrl, _serverA.origin);
               expect(await preferences.read(key), isNull);
               expect(await secure.read(attemptKey), isNotNull);

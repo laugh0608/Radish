@@ -11,6 +11,7 @@
 - 当前为 Android、iOS 与 macOS 已建立平台基座的原生客户端；macOS 应用最低版本为 13.0，本机双实例主流程已通过，Windows / Linux 在共享 UI 和平台门禁通过后分别产品化
 - `discover / forum / docs / profile` 四个高价值入口的首批真实只读页面
 - 最小登录、退出、会话恢复与 Android / iOS / macOS 系统浏览器 OIDC 回调；session token 与 OIDC authorization attempt 通过 Android Keystore / Apple Keychain 支撑的安全存储持久化，macOS 游客最近访问仅存内存，已登录按实例和账户分区，登录回跳随本次授权尝试保存；Android 首次升级按“新 owner 缺失 -> 读取旧值 -> 写入并回读确认 -> 清除旧值”幂等迁移。请求前统一处理临近过期 token，同一 token 并发 refresh 合并，首次 `401` 只强制 refresh 后重试一次，只有 `invalid_grant` 清除会话
+- [Android 服务器选择](../../Docs/frontend/client-server-connection-plan.md#android-server-selection)允许游客验证和保存候选。重启只读取本机记录，登录与业务仍使用构建地址。切站目前仅在 macOS 开放。
 - macOS [会话恢复](../../Docs/features/flutter-native-product-ui-design.md#macos-session-recovery)会等待必要的刷新和保存。钥匙串读取超过 10 秒可选择游客模式，系统读取结束前无法登录或切站。窗口已在前台也能收到回调通知。
 - Native OIDC authorization attempt 自打开系统浏览器起有效 `15` 分钟，以覆盖系统浏览器交互、开发证书确认与 Activity / Flutter owner 重建；state、PKCE、redirect 绑定、超时与重放校验继续 fail closed，并保持一次性消费
 - forum feed、forum detail、问答回答、评论分页、子评论分页、评论发布 / 回复、作者编辑帖子正文 / 根评论、作者跳转与 detail 原地登录续接；回答失败重试复用 `forum-answer:` 提交意图 key，评论 / 回复失败重试复用 `forum-comment:` 提交意图 key，帖子 / 评论编辑失败重试复用 `forum-post-edit:` / `forum-comment-edit:` 提交意图 key

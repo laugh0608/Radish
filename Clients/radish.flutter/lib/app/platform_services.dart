@@ -10,11 +10,18 @@ import '../features/docs/data/docs_follow_up_store.dart';
 import '../features/forum/data/forum_follow_up_store.dart';
 import 'instance_follow_ups.dart';
 
+enum ServerSelectionMode { disabled, saveOnly, switching }
+
 enum RadishPlatformKind {
-  android,
-  ios,
-  macos,
-  unsupported;
+  android(ServerSelectionMode.saveOnly),
+  ios(ServerSelectionMode.disabled),
+  macos(ServerSelectionMode.switching),
+  unsupported(ServerSelectionMode.disabled);
+
+  const RadishPlatformKind(this.serverSelection);
+
+  final ServerSelectionMode serverSelection;
+  bool get bindsInstance => serverSelection == ServerSelectionMode.switching;
 
   static RadishPlatformKind current() {
     if (Platform.isAndroid) {
@@ -32,6 +39,7 @@ enum RadishPlatformKind {
 
 class RadishPlatformServices {
   RadishPlatformServices._({
+    required this.platform,
     this.instanceFollowUps,
     required this.sessionStore,
     required this.authGateway,
@@ -51,6 +59,7 @@ class RadishPlatformServices {
   }) {
     if (platform == RadishPlatformKind.unsupported) {
       return RadishPlatformServices._(
+        platform: platform,
         sessionStore: InMemorySessionStore(),
         authGateway: InMemoryNativeAuthGateway(),
         followUpStore: InMemoryForumFollowUpStore(),
@@ -65,15 +74,14 @@ class RadishPlatformServices {
         preferences ?? SharedPreferencesStringPreferenceStore();
     final sessionStore = SecureSessionStore(
       secureValues: secureValueStore,
-      instanceBound: platform == RadishPlatformKind.macos,
+      instanceBound: platform.bindsInstance,
     );
     final authorizationAttemptStore = SecureAuthorizationAttemptStore(
       secureValues: secureValueStore,
-      instanceBound: platform == RadishPlatformKind.macos,
+      instanceBound: platform.bindsInstance,
     );
-    final instanceFollowUps = platform == RadishPlatformKind.macos
-        ? InstanceFollowUps(preferenceStore)
-        : null;
+    final instanceFollowUps =
+        platform.bindsInstance ? InstanceFollowUps(preferenceStore) : null;
     final followUpStore = PersistentForumFollowUpStore(
       preferences: preferenceStore,
     );
@@ -82,7 +90,8 @@ class RadishPlatformServices {
     );
 
     final Future<void> Function() initialize;
-    if (platform == RadishPlatformKind.android) {
+    // 旧数据没有可验证的实例归属，不能把旧迁移器接到 v2 存储。
+    if (platform == RadishPlatformKind.android && !platform.bindsInstance) {
       final migrator = AndroidLegacyPersistenceMigrator(
         sessionStore: sessionStore,
         authorizationAttemptStore: authorizationAttemptStore,
@@ -98,6 +107,7 @@ class RadishPlatformServices {
     }
 
     return RadishPlatformServices._(
+      platform: platform,
       sessionStore: sessionStore,
       instanceFollowUps: instanceFollowUps,
       authGateway: PlatformNativeAuthGateway(
@@ -112,6 +122,7 @@ class RadishPlatformServices {
     );
   }
 
+  final RadishPlatformKind platform;
   final SessionStore sessionStore;
   final InstanceFollowUps? instanceFollowUps;
   final NativeAuthGateway authGateway;

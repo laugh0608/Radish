@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:radish_flutter/app/app.dart';
 import 'package:radish_flutter/app/bootstrap.dart';
+import 'package:radish_flutter/app/platform_services.dart';
 import 'package:radish_flutter/core/auth/native_auth_gateway.dart';
 import 'package:radish_flutter/core/auth/authorization_code_exchange_service.dart';
 import 'package:radish_flutter/core/auth/session_controller.dart';
@@ -25,6 +26,7 @@ import 'package:radish_flutter/features/connection/server_selector.dart';
 import 'package:radish_flutter/features/notifications/data/notification_repository.dart';
 import 'package:radish_flutter/shared/widgets/public_link_copy_panel.dart';
 
+part 'android_server_selection_cases.dart';
 part 'instance_session_refresh_cases.dart';
 part 'runtime_server_cases.dart';
 part 'server_selection_cases.dart';
@@ -45,6 +47,7 @@ void main() {
   registerServerSelectionCases(document);
   registerInstanceRefreshCases(document);
   registerRuntimeServerCases(document);
+  registerAndroidServerSelectionCases(document);
 
   test(
       'bound code exchange and refresh reject redirects and local TLS exceptions',

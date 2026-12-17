@@ -233,9 +233,11 @@ class _ServerPanelState extends State<_ServerPanel> {
               Text('自部署服务器', style: theme.textTheme.titleMedium),
               const SizedBox(height: RadishSpacing.xSmall),
               Text(
-                widget.forLogin
-                    ? '保存地址后，可在游客菜单中切换服务器。'
-                    : '地址仅保存在本机。确认切换后才会从新服务器加载内容。',
+                controller.onActivate == null
+                    ? '目前仅支持验证并保存地址。登录和浏览内容仍使用当前服务器。'
+                    : widget.forLogin
+                        ? '保存地址后，可在游客菜单中切换服务器。'
+                        : '地址仅保存在本机。确认切换后才会从新服务器加载内容。',
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: tokens.textMuted),
               ),

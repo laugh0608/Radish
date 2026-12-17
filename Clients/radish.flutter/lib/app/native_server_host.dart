@@ -1,25 +1,27 @@
 part of 'bootstrap.dart';
 
-/// 先确认启动目标，然后才创建会话和业务页面。整个 Navigator 随服务器一起更换。
-class MacosServerHost extends StatefulWidget {
-  const MacosServerHost({
+/// 仅保存候选的平台始终使用构建地址。支持切站时，整个 Navigator 随服务器更换。
+class NativeServerHost extends StatefulWidget {
+  NativeServerHost({
+    required this.platform,
     required this.buildEnvironment,
     required this.preferences,
     required this.secureValues,
     required this.themePreferences,
     super.key,
-  });
+  }) : assert(platform.serverSelection != ServerSelectionMode.disabled);
 
+  final RadishPlatformKind platform;
   final AppEnvironment buildEnvironment;
   final StringPreferenceStore preferences;
   final SecureValueStore secureValues;
   final RadishThemePreferenceStore themePreferences;
 
   @override
-  State<MacosServerHost> createState() => _MacosServerHostState();
+  State<NativeServerHost> createState() => _NativeServerHostState();
 }
 
-class _MacosServerHostState extends State<MacosServerHost> {
+class _NativeServerHostState extends State<NativeServerHost> {
   late final _store =
       ActiveServerStore(widget.buildEnvironment, widget.preferences);
   RadishApp? _app;
@@ -27,6 +29,8 @@ class _MacosServerHostState extends State<MacosServerHost> {
   ServerSelector? _recovery;
   String? _issue;
   bool _busy = false;
+  bool get _canSwitch =>
+      widget.platform.serverSelection == ServerSelectionMode.switching;
 
   @override
   void initState() {
@@ -39,21 +43,43 @@ class _MacosServerHostState extends State<MacosServerHost> {
       ServerSelector(ServerSelectionController(
         discovery: discovery,
         preferences: widget.preferences,
-        buildServer: widget.buildEnvironment.gatewayBaseUrl,
+        verifySavedOnRestore: _canSwitch,
+        buildServer: _canSwitch ? widget.buildEnvironment.gatewayBaseUrl : null,
         recovering: recovering,
-        onActivate: (target) => _activate(discovery, target),
+        onActivate:
+            _canSwitch ? (target) => _activate(discovery, target) : null,
       ));
 
   Future<void> _restore() async {
     if (_busy) return;
     _busy = true;
-    if (_recovery != null) {
-      _recovery!.controller.dispose();
-      setState(() => _recovery = null);
+    if (_issue != null) {
+      _recovery?.controller.dispose();
+      setState(() {
+        _issue = null;
+        _recovery = null;
+      });
     }
     try {
+      if (!_canSwitch) {
+        // 单实例启动只初始化原有本地存储，不读取启用记录或访问候选站。
+        final services = _services();
+        try {
+          await services.initialize();
+        } on Exception {
+          _showStorageFailure();
+          return;
+        } on StateError {
+          _showStorageFailure();
+          return;
+        }
+        if (mounted) {
+          _install(NativeInstanceDiscovery(widget.buildEnvironment), services);
+        }
+        return;
+      }
       final discovery = await _store.restore();
-      if (mounted) _install(discovery);
+      if (mounted) _install(discovery, _services());
     } on InstanceDiscoveryFailure catch (error) {
       _showRecovery(discoveryFailureText(error));
     } on ServerSwitchFailure catch (error) {
@@ -61,6 +87,11 @@ class _MacosServerHostState extends State<MacosServerHost> {
     } finally {
       _busy = false;
     }
+  }
+
+  void _showStorageFailure() {
+    // 旧记录写入或回读未完成时保留原数据，不能绕过初始化直接进入应用。
+    if (mounted) setState(() => _issue = '无法读取或迁移本机记录，请重试。');
   }
 
   void _showRecovery(String issue) {
@@ -77,7 +108,7 @@ class _MacosServerHostState extends State<MacosServerHost> {
   }
 
   RadishPlatformServices _services() => RadishPlatformServices.forPlatform(
-        RadishPlatformKind.macos,
+        widget.platform,
         secureValues: widget.secureValues,
         preferences: widget.preferences,
       );
@@ -114,7 +145,7 @@ class _MacosServerHostState extends State<MacosServerHost> {
     try {
       final discovery =
           await _store.activate(target, clearPendingAuth: _clearPendingAuth);
-      if (mounted) _install(discovery);
+      if (mounted) _install(discovery, _services());
     } finally {
       if (identical(_app, old)) {
         requests?.cancelSwitch();
@@ -124,21 +155,24 @@ class _MacosServerHostState extends State<MacosServerHost> {
     }
   }
 
-  void _install(NativeInstanceDiscovery discovery) {
+  void _install(
+      NativeInstanceDiscovery discovery, RadishPlatformServices services) {
     final old = _app;
     final recovery = _recovery;
-    final next = InstanceRequestScope();
+    final next = widget.platform.bindsInstance ? InstanceRequestScope() : null;
     final app = RadishBootstrap._createApp(
       discovery.environment,
-      _services(),
+      services,
       themePreferences: widget.themePreferences,
       serverSelector: _selector(discovery),
       requestScope: next,
     );
     // 通道属于单窗口宿主。切站直接替换接收者，旧页面销毁时不注销新实例。
-    PlatformNativeAuthGateway.setMacosCallbackHandler(
-      app.authController.onCallbackAvailable,
-    );
+    if (widget.platform == RadishPlatformKind.macos) {
+      PlatformNativeAuthGateway.setMacosCallbackHandler(
+        app.authController.onCallbackAvailable,
+      );
+    }
     _requests?.retire();
     if (old != null) {
       // 同域重建的实例可能复用旧头像 URL。Flutter 默认按 URL 缓存网络图片。
@@ -163,7 +197,9 @@ class _MacosServerHostState extends State<MacosServerHost> {
 
   @override
   void dispose() {
-    PlatformNativeAuthGateway.setMacosCallbackHandler(null);
+    if (widget.platform == RadishPlatformKind.macos) {
+      PlatformNativeAuthGateway.setMacosCallbackHandler(null);
+    }
     _requests?.retire();
     _recovery?.controller.dispose();
     _app?.serverSelector?.controller.dispose();
@@ -190,10 +226,15 @@ class _MacosServerHostState extends State<MacosServerHost> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (recovery == null) ...[
+                    if (recovery == null && _issue != null) ...[
+                      Text(_issue!, textAlign: TextAlign.center),
+                      const SizedBox(height: RadishSpacing.medium),
+                      FilledButton(
+                          onPressed: _restore, child: const Text('重试读取')),
+                    ] else if (recovery == null) ...[
                       const CircularProgressIndicator(),
                       const SizedBox(height: RadishSpacing.large),
-                      const Text('正在核对服务器…'),
+                      Text(_canSwitch ? '正在核对服务器…' : '正在读取本机记录…'),
                     ] else ...[
                       const Icon(RadishIcons.server, size: 40),
                       const SizedBox(height: RadishSpacing.large),

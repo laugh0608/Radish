@@ -147,7 +147,7 @@ String serverSwitchFailureText(ServerSwitchFailure failure) =>
       ServerSwitchFailure.identityChanged => '服务器身份已改变，请重新验证并核对实例 ID。',
       ServerSwitchFailure.stale => '当前服务器已变更，请重新打开服务器选择。',
       ServerSwitchFailure.busy => '登录、退出或写入尚未结束，请完成后再切换。',
-      ServerSwitchFailure.credentials => '无法清理本机登录记录，请检查钥匙串后重试。',
+      ServerSwitchFailure.credentials => '无法清理本机登录记录，请检查安全存储后重试。',
       ServerSwitchFailure.saveFailed => '未能保存切换结果，请重试。',
       ServerSwitchFailure.uncertain => '无法确认本机保存结果，请检查存储后重新选择服务器。',
     };

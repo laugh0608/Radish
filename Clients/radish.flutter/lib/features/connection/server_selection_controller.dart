@@ -23,6 +23,7 @@ final class ServerSelectionController extends ChangeNotifier {
     required NativeInstanceDiscovery discovery,
     required StringPreferenceStore preferences,
     this.buildServer,
+    this.verifySavedOnRestore = true,
     this.recovering = false,
     this.onActivate,
   })  : _discovery = discovery,
@@ -32,6 +33,7 @@ final class ServerSelectionController extends ChangeNotifier {
   final NativeInstanceDiscovery _discovery;
   final StringPreferenceStore _preferences;
   final String? buildServer;
+  final bool verifySavedOnRestore;
   final bool recovering;
   final Future<void> Function(ServerIdentity)? onActivate;
   ServerIdentity? get active => _discovery.expected;
@@ -84,7 +86,7 @@ final class ServerSelectionController extends ChangeNotifier {
       _saved = _discovery.decodeStoredIdentity(value);
       _damaged = _saved == null;
     }
-    if (_saved == null) {
+    if (_saved == null || !verifySavedOnRestore) {
       _setStatus(ServerSelectionStatus.idle);
       return;
     }

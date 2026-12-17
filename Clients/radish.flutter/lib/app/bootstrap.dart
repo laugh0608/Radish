@@ -34,7 +34,7 @@ import '../shared/icons/radish_icons.dart';
 import 'app.dart';
 import 'platform_services.dart';
 
-part 'macos_server_host.dart';
+part 'native_server_host.dart';
 
 class RadishBootstrap {
   const RadishBootstrap();
@@ -44,8 +44,9 @@ class RadishBootstrap {
 
     final environment = AppEnvironment.developmentForCurrentPlatform();
     final platform = RadishPlatformKind.current();
-    if (platform == RadishPlatformKind.macos) {
-      runApp(MacosServerHost(
+    if (platform.serverSelection != ServerSelectionMode.disabled) {
+      runApp(NativeServerHost(
+        platform: platform,
         buildEnvironment: environment,
         preferences: SharedPreferencesStringPreferenceStore(),
         secureValues: FlutterSecureValueStore(),
@@ -66,7 +67,11 @@ class RadishBootstrap {
     ServerSelector? serverSelector,
     InstanceRequestScope? requestScope,
   }) {
-    final discovery = serverSelector?.controller.discovery;
+    // 候选管理可以独立存在。只有支持切站的宿主才接管认证和请求。
+    final boundSelector =
+        platformServices.platform.bindsInstance ? serverSelector! : null;
+    assert((requestScope != null) == (boundSelector != null));
+    final discovery = boundSelector?.controller.discovery;
     final sessionController = SessionController(
       sessionStore: platformServices.sessionStore,
       verifyInstance: discovery?.verifyCurrent,
@@ -76,7 +81,7 @@ class RadishBootstrap {
       environment: environment,
       sessionController: sessionController,
       gateway: platformServices.authGateway,
-      confirmLogin: serverSelector?.confirmLogin,
+      confirmLogin: boundSelector?.confirmLogin,
       exchangeService: HttpAuthorizationCodeExchangeService(
         environment: environment,
         instanceBound: discovery != null,

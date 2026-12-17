@@ -246,6 +246,7 @@ class _RadishLaunchGate extends StatelessWidget {
   }
 
   Widget _buildKeychainPrompt(BuildContext context) {
+    final macos = Theme.of(context).platform == TargetPlatform.macOS;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -257,12 +258,13 @@ class _RadishLaunchGate extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '正在等待钥匙串',
+                    macos ? '正在等待钥匙串' : '正在等待安全存储',
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '请检查 macOS 的钥匙串提示。以游客身份进入会跳过本次恢复，保留原有登录记录。读取结束前暂时无法登录或切换服务器。',
+                    '${macos ? '请检查 macOS 的钥匙串提示。' : '请检查设备的安全存储提示。'}'
+                    '以游客身份进入会跳过本次恢复，保留原有登录记录。读取结束前暂时无法登录或切换服务器。',
                     style: Theme.of(context).textTheme.bodyMedium,
                     textAlign: TextAlign.center,
                   ),

@@ -1287,7 +1287,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
       return const _ShellNoticeBanner(
         severity: _ShellNoticeSeverity.info,
         title: '正在以游客身份浏览',
-        message: '钥匙串仍在读取。请检查系统提示，读取结束后即可登录或切换服务器。',
+        message: '正在读取本机登录记录。请检查系统提示，读取结束后即可登录或切换服务器。',
       );
     }
     if (authState.status == NativeAuthStatus.verifyingInstance) {

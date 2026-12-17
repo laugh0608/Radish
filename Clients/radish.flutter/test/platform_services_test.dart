@@ -9,6 +9,17 @@ import 'package:radish_flutter/features/docs/data/docs_follow_up_store.dart';
 import 'package:radish_flutter/features/forum/data/forum_follow_up_store.dart';
 
 void main() {
+  test('server selection is opt-in and only macOS can activate a site', () {
+    expect(RadishPlatformKind.android.serverSelection,
+        ServerSelectionMode.saveOnly);
+    expect(RadishPlatformKind.macos.serverSelection,
+        ServerSelectionMode.switching);
+    expect(
+        RadishPlatformKind.ios.serverSelection, ServerSelectionMode.disabled);
+    expect(RadishPlatformKind.unsupported.serverSelection,
+        ServerSelectionMode.disabled);
+  });
+
   test('Android selects secure persistence and Android lifecycle bridge', () {
     final services = RadishPlatformServices.forPlatform(
       RadishPlatformKind.android,
@@ -16,7 +27,9 @@ void main() {
       preferences: InMemoryStringPreferenceStore(),
     );
 
-    expect(services.sessionStore, isA<SecureSessionStore>());
+    expect(
+        (services.sessionStore as SecureSessionStore).instanceBound, isFalse);
+    expect(services.instanceFollowUps, isNull);
     expect(services.authGateway, isA<PlatformNativeAuthGateway>());
     expect(services.followUpStore, isA<PersistentForumFollowUpStore>());
     expect(services.docsFollowUpStore, isA<PersistentDocsFollowUpStore>());
