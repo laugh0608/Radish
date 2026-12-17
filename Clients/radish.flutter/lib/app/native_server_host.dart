@@ -35,7 +35,12 @@ class _NativeServerHostState extends State<NativeServerHost> {
   @override
   void initState() {
     super.initState();
-    unawaited(_restore());
+    if (_canSwitch) {
+      unawaited(_restore());
+    } else {
+      // 仅绑定构建站点。忽略任何旧的启用记录，游客启动无需联网发现。
+      _install(NativeInstanceDiscovery(widget.buildEnvironment));
+    }
   }
 
   ServerSelector _selector(NativeInstanceDiscovery discovery,
@@ -61,25 +66,8 @@ class _NativeServerHostState extends State<NativeServerHost> {
       });
     }
     try {
-      if (!_canSwitch) {
-        // 单实例启动只初始化原有本地存储，不读取启用记录或访问候选站。
-        final services = _services();
-        try {
-          await services.initialize();
-        } on Exception {
-          _showStorageFailure();
-          return;
-        } on StateError {
-          _showStorageFailure();
-          return;
-        }
-        if (mounted) {
-          _install(NativeInstanceDiscovery(widget.buildEnvironment), services);
-        }
-        return;
-      }
       final discovery = await _store.restore();
-      if (mounted) _install(discovery, _services());
+      if (mounted) _install(discovery);
     } on InstanceDiscoveryFailure catch (error) {
       _showRecovery(discoveryFailureText(error));
     } on ServerSwitchFailure catch (error) {
@@ -87,11 +75,6 @@ class _NativeServerHostState extends State<NativeServerHost> {
     } finally {
       _busy = false;
     }
-  }
-
-  void _showStorageFailure() {
-    // 旧记录写入或回读未完成时保留原数据，不能绕过初始化直接进入应用。
-    if (mounted) setState(() => _issue = '无法读取或迁移本机记录，请重试。');
   }
 
   void _showRecovery(String issue) {
@@ -145,7 +128,7 @@ class _NativeServerHostState extends State<NativeServerHost> {
     try {
       final discovery =
           await _store.activate(target, clearPendingAuth: _clearPendingAuth);
-      if (mounted) _install(discovery, _services());
+      if (mounted) _install(discovery);
     } finally {
       if (identical(_app, old)) {
         requests?.cancelSwitch();
@@ -155,24 +138,21 @@ class _NativeServerHostState extends State<NativeServerHost> {
     }
   }
 
-  void _install(
-      NativeInstanceDiscovery discovery, RadishPlatformServices services) {
+  void _install(NativeInstanceDiscovery discovery) {
     final old = _app;
     final recovery = _recovery;
     final next = widget.platform.bindsInstance ? InstanceRequestScope() : null;
     final app = RadishBootstrap._createApp(
       discovery.environment,
-      services,
+      _services(),
       themePreferences: widget.themePreferences,
       serverSelector: _selector(discovery),
       requestScope: next,
     );
     // 通道属于单窗口宿主。切站直接替换接收者，旧页面销毁时不注销新实例。
-    if (widget.platform == RadishPlatformKind.macos) {
-      PlatformNativeAuthGateway.setMacosCallbackHandler(
-        app.authController.onCallbackAvailable,
-      );
-    }
+    PlatformNativeAuthGateway.setCallbackHandler(
+      app.authController.onCallbackAvailable,
+    );
     _requests?.retire();
     if (old != null) {
       // 同域重建的实例可能复用旧头像 URL。Flutter 默认按 URL 缓存网络图片。
@@ -197,8 +177,11 @@ class _NativeServerHostState extends State<NativeServerHost> {
 
   @override
   void dispose() {
-    if (widget.platform == RadishPlatformKind.macos) {
-      PlatformNativeAuthGateway.setMacosCallbackHandler(null);
+    final app = _app;
+    if (app != null) {
+      PlatformNativeAuthGateway.removeCallbackHandler(
+        app.authController.onCallbackAvailable,
+      );
     }
     _requests?.retire();
     _recovery?.controller.dispose();
@@ -226,15 +209,10 @@ class _NativeServerHostState extends State<NativeServerHost> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (recovery == null && _issue != null) ...[
-                      Text(_issue!, textAlign: TextAlign.center),
-                      const SizedBox(height: RadishSpacing.medium),
-                      FilledButton(
-                          onPressed: _restore, child: const Text('重试读取')),
-                    ] else if (recovery == null) ...[
+                    if (recovery == null) ...[
                       const CircularProgressIndicator(),
                       const SizedBox(height: RadishSpacing.large),
-                      Text(_canSwitch ? '正在核对服务器…' : '正在读取本机记录…'),
+                      const Text('正在核对服务器…'),
                     ] else ...[
                       const Icon(RadishIcons.server, size: 40),
                       const SizedBox(height: RadishSpacing.large),

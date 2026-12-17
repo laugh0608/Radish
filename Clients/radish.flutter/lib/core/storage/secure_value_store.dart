@@ -1,5 +1,12 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+// 独立的 Android Keystore 别名和偏好文件，不打开旧 radish_auth_v1。
+const radishAndroidSecureStorageOptions = AndroidOptions(
+  resetOnError: false,
+  migrateWithBackup: true,
+  storageNamespace: 'radish_auth_v2',
+);
+
 const MacOsOptions radishMacOsSecureStorageOptions = MacOsOptions(
   accountName: 'flutter_secure_storage_service',
   accessibility: KeychainAccessibility.first_unlock_this_device,
@@ -23,11 +30,7 @@ class FlutterSecureValueStore implements SecureValueStore {
     FlutterSecureStorage? storage,
   }) : _storage = storage ??
             const FlutterSecureStorage(
-              aOptions: AndroidOptions(
-                resetOnError: false,
-                migrateWithBackup: true,
-                storageNamespace: 'radish_auth_v1',
-              ),
+              aOptions: radishAndroidSecureStorageOptions,
               iOptions: IOSOptions(
                 accessibility: KeychainAccessibility.first_unlock_this_device,
                 synchronizable: false,

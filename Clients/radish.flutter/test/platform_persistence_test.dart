@@ -10,6 +10,13 @@ import 'package:radish_flutter/features/forum/data/forum_follow_up_store.dart';
 import 'package:radish_flutter/features/forum/data/forum_models.dart';
 
 void main() {
+  test('Android instance credentials use an independent storage namespace', () {
+    final options = radishAndroidSecureStorageOptions.toMap();
+    expect(options['storageNamespace'], 'radish_auth_v2');
+    expect(options['resetOnError'], 'false');
+    expect(options['migrateWithBackup'], 'true');
+  });
+
   test('macOS secure storage stays isolated in the local login Keychain', () {
     expect(radishMacOsSecureStorageOptions.toMap(), {
       'accountName': 'flutter_secure_storage_service',

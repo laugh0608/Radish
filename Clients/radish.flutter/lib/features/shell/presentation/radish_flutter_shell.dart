@@ -877,7 +877,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   }
 
   Future<void> _loadPendingHandoff() async {
-    // macOS 尚无附带实例归属的原生深链，不能消费未绑定的旧入口。
+    // 旧 Android Intent 和其他未绑定的外部入口无法证明实例归属。
     if (_instanceBound) return;
     final pendingTarget = _normalizeForumHandoffTarget(
       await widget.followUpStore.takePendingHandoff(),

@@ -195,6 +195,11 @@ class _ServerPanelState extends State<_ServerPanel> {
                           Text('实例 ID  ${active.instanceId}',
                               style: theme.textTheme.bodySmall),
                         if (widget.forLogin) ...[
+                          if (controller.onActivate == null) ...[
+                            const SizedBox(height: RadishSpacing.small),
+                            Text('登录前会验证当前服务器。旧版登录记录无法确认归属，升级后请重新登录。',
+                                style: theme.textTheme.bodySmall),
+                          ],
                           const SizedBox(height: RadishSpacing.medium),
                           FilledButton(
                             onPressed: saving

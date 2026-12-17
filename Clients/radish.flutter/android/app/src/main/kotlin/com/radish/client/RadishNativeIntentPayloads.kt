@@ -1,6 +1,7 @@
 package com.radish.client
 
 import java.net.URI
+import java.net.URISyntaxException
 import java.net.URLDecoder
 
 internal object RadishNativeIntentPayloads {
@@ -21,68 +22,57 @@ internal object RadishNativeIntentPayloads {
     }
 
     fun authCallbackPayload(rawUri: String?): String? {
-        val uri = rawUri.normalizedOrNull()?.let(::parseUriOrNull) ?: return null
-        if (uri.scheme != "radish" || uri.host != "oidc") {
+        if (rawUri == null) return null
+        val uri = try {
+            URI(rawUri)
+        } catch (_: URISyntaxException) {
+            return null
+        }
+        // 使用原始 authority 和 path，拒绝用户信息、端口和编码后的路径别名。
+        if (uri.scheme != "radish" || uri.rawAuthority != "oidc" || uri.rawFragment != null) {
             return null
         }
 
-        val query = parseQuery(uri.rawQuery)
-        return when (uri.path?.trim()) {
-            "/callback" -> jsonObject(
-                "type" to "login",
-                "code" to query["code"].normalizedOrNull(),
-                "state" to query["state"].normalizedOrNull(),
-                "error" to query["error"].normalizedOrNull(),
-                "errorDescription" to query["error_description"].normalizedOrNull(),
-            )
-            "/logout-complete" -> jsonObject("type" to "logout")
+        val query = parseQuery(uri.rawQuery ?: return null) ?: return null
+        val state = query["state"]?.takeIf(::isExactValue) ?: return null
+        val code = query["code"]
+        val error = query["error"]
+        return when (uri.rawPath) {
+            "/callback" -> {
+                val issuer = query["iss"]?.takeIf(::isExactValue) ?: return null
+                val outcome = code ?: error ?: return null
+                if (code != null && error != null || !isExactValue(outcome)) return null
+                jsonObject(
+                    "type" to "login",
+                    "state" to state,
+                    "iss" to issuer,
+                    "code" to code,
+                    "error" to error,
+                    "errorDescription" to query["error_description"]?.takeIf { error != null },
+                )
+            }
+            "/logout-complete" -> {
+                if (code != null || error != null) return null
+                jsonObject("type" to "logout", "state" to state)
+            }
             else -> null
         }
     }
 
-    private fun parseUriOrNull(rawUri: String): URI? {
-        return try {
-            URI(rawUri)
-        } catch (_: IllegalArgumentException) {
-            null
+    private fun isExactValue(value: String): Boolean =
+        value.isNotEmpty() && value == value.trim() && value.none { it.isISOControl() }
+
+    private fun parseQuery(rawQuery: String): Map<String, String>? {
+        val fields = mutableMapOf<String, String>()
+        for (pair in rawQuery.split('&')) {
+            val key = URLDecoder.decode(pair.substringBefore('='), Charsets.UTF_8.name())
+            // 解码后再比对，state 与 %73tate 等价，不能以末值覆盖。
+            if (!isExactValue(key) || key in fields) return null
+            val value = URLDecoder.decode(pair.substringAfter('=', ""), Charsets.UTF_8.name())
+            if ('\uFFFD' in key || '\uFFFD' in value) return null
+            fields[key] = value
         }
-    }
-
-    private fun parseQuery(rawQuery: String?): Map<String, String> {
-        if (rawQuery.isNullOrBlank()) {
-            return emptyMap()
-        }
-
-        return rawQuery
-            .split("&")
-            .mapNotNull { pair ->
-                if (pair.isBlank()) {
-                    return@mapNotNull null
-                }
-
-                val separatorIndex = pair.indexOf("=")
-                val rawKey = if (separatorIndex >= 0) {
-                    pair.substring(0, separatorIndex)
-                } else {
-                    pair
-                }
-                val rawValue = if (separatorIndex >= 0) {
-                    pair.substring(separatorIndex + 1)
-                } else {
-                    ""
-                }
-                val key = decodeQueryPart(rawKey).normalizedOrNull()
-                if (key == null) {
-                    null
-                } else {
-                    key to decodeQueryPart(rawValue)
-                }
-            }
-            .toMap()
-    }
-
-    private fun decodeQueryPart(value: String): String {
-        return URLDecoder.decode(value, Charsets.UTF_8.name())
+        return fields
     }
 
     private fun jsonObject(vararg fields: Pair<String, String?>): String {
@@ -121,4 +111,21 @@ internal object RadishNativeIntentPayloads {
         val normalized = this?.trim()
         return if (normalized.isNullOrEmpty()) null else normalized
     }
+}
+
+// 冷启动与 onNewIntent 共用一个有界内存队列，非认证 Intent 不得清空待取回调。
+internal class PendingAuthCallbacks {
+    private val pending = ArrayDeque<String>()
+
+    val hasPending: Boolean get() = pending.isNotEmpty()
+
+    fun receive(rawUri: String?): Boolean {
+        val payload = RadishNativeIntentPayloads.authCallbackPayload(rawUri) ?: return false
+        if (payload in pending) return false
+        if (pending.size >= 4) pending.removeFirst()
+        pending.addLast(payload)
+        return true
+    }
+
+    fun take(): String? = pending.removeFirstOrNull()
 }

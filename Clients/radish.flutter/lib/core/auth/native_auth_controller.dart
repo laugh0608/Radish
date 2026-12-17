@@ -314,7 +314,7 @@ class NativeAuthController extends ChangeNotifier {
     _resumeSignaledCallback();
   }
 
-  // macOS 已在前台时不一定再有 resumed。启动尚未恢复时由壳层首次读取。
+  // 前台收到原生回调时不一定再有 resumed。启动尚未恢复时由壳层首次读取。
   void onCallbackAvailable() {
     if (!_instanceBound || _sessionController.state.isRestoring) return;
     _callbackSignaled = true;

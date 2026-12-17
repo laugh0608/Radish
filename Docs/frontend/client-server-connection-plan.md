@@ -1,6 +1,6 @@
 # 官方客户端、官方端点与自部署实例连接规划
 
-2026-12-17，[Android 候选服务器](#android-server-selection)已通过离线测试。游客可验证和保存一个自部署地址，登录和浏览仍使用构建时的服务器。
+2026-12-17，Android 的[候选管理](#android-server-selection)与[构建站点实例认证](#android-auth-binding)已通过离线验证。升级后须重新登录。候选站点不能登录或启用，真实设备运行另验。
 
 2026-12-12，macOS 已通过[匿名实例发现](#discovery)、[游客选择](#selection)、[认证隔离](#auth-binding)、[本地私域隔离](#local-privacy)和[运行时切换](#runtime-switch)的离线验证。已保存的候选地址须由游客明确启用。[第五批](#dual-instance)已用同一份 Release 跑通两个本地自部署实例的 A → B → A。官方服务暂未开放。
 
@@ -74,7 +74,7 @@
 
 ## 第二批 · macOS 游客选择服务器
 
-**入口与权限。** 游客账户菜单的「服务器选择」可管理本机记录或[确认切换](#runtime-switch)。游客从任意入口发起登录时，先显示同一面板，只有明确点击「在当前服务器登录」才可以记录登录回跳目标、生成授权尝试和打开浏览器。关闭面板、验证、保存均不触发登录。已登录用户可查看当前服务器，须先退出再切换。[Android](#android-server-selection)仅在游客菜单提供候选管理。iOS 与其他平台维持原流程。
+**入口与权限。** 游客账户菜单的「服务器选择」可管理本机记录或[确认切换](#runtime-switch)。游客从任意入口发起登录时，先显示同一面板，只有明确点击「在当前服务器登录」才可以记录登录回跳目标、生成授权尝试和打开浏览器。关闭面板、验证、保存均不触发登录。已登录用户可查看当前服务器，须先退出再切换。[Android](#android-auth-binding)也在登录前确认当前站点，暂不支持切换。iOS 与其他平台维持原流程。
 
 **面板结构。** 继承主题选择器的窗口分级、语义色和焦点规则。compact 用可滚动底部面板，medium / expanded 用限宽对话框。标题和关闭按钮下先显示当前实际使用的地址，登录确认按钮只属于该区域。官方服务显示「暂未开放」，不提供跳转。自部署区域依次显示本机保存状态、HTTPS 地址、验证结果与确认按钮。长域名和实例标识可换行，缩小窗口或键盘出现后仍能滚动。四主题复用同一结构。
 
@@ -99,7 +99,7 @@
 
 ## 第三批 · macOS 实例认证隔离
 
-[平台装配](../../Clients/radish.flutter/lib/app/bootstrap.dart)只给 macOS 启用实例复验。认证目标取自当前装配的服务器，Gateway、Auth、API 必须同源。已启用实例在每次复验时都须符合用户确认的 origin、UUID 和 issuer。Android 和 iOS 沿用原有登录与密钥存储流程。
+[平台装配](../../Clients/radish.flutter/lib/app/bootstrap.dart)对 macOS 和 [Android](#android-auth-binding) 启用实例复验。认证目标取自当前装配的服务器，Gateway、Auth、API 必须同源。已启用实例在每次复验时都须符合用户确认的 origin、UUID 和 issuer。iOS 沿用原有登录与密钥存储流程。
 
 **部署与升级影响。** Auth 默认不开放发现。为当前服务器[配置稳定实例 UUID](../guide/configuration.md#native-discovery)并使用受信任的 HTTPS 证书后，macOS 用户才能登录。旧版用户升级后需重新登录。首次使用构建配置而发现未开启时仅可作为游客访问。已有启用记录的冷启动复验失败时，先进入[恢复页](#runtime-switch)。复验不放宽本地开发证书校验。
 
@@ -120,7 +120,7 @@
 
 ## 第四批 · macOS 本地私域隔离
 
-[应用装配](../../Clients/radish.flutter/lib/app/app.dart)根据已验证的会话选择[最近访问存储](../../Clients/radish.flutter/lib/app/instance_follow_ups.dart)。游客保存的候选服务器和未验证的旧数据都不能决定分区。Android、iOS 和其他平台沿用原路径。
+[应用装配](../../Clients/radish.flutter/lib/app/app.dart)根据已验证的会话选择[最近访问存储](../../Clients/radish.flutter/lib/app/instance_follow_ups.dart)。游客保存的候选服务器和未验证的旧数据都不能决定分区。[Android](#android-auth-binding)复用这套分区，iOS 和其他平台沿用原路径。
 
 | 数据 | 存储与生效范围 |
 | --- | --- |
@@ -175,15 +175,35 @@ macOS 按[当前启用的实例](#runtime-switch)重新装配认证、存储和�
 | 场景 | Android 当前行为 |
 | --- | --- |
 | 查看 | 游客从账户菜单打开「服务器选择」。手机用底部面板，平板用限宽对话框。展示实际使用的 Gateway、官方服务未开放状态和已保存的候选。已登录时菜单只显示当前站点，无管理操作 |
-| 验证 | 只在主动提交地址时匿名请求 `GET /connect/radish-instance`。即使 Android 本地开发构建允许特定证书例外，发现仍要求受信任的 HTTPS、兼容协议与能力、合法实例 UUID 和同源 issuer。禁止携带凭据、跟随跳转或使用返回值改写认证地址 |
+| 验证 | 仅对用户主动提交的候选地址匿名请求 `GET /connect/radish-instance`。即使 Android 本地开发构建允许特定证书例外，发现仍要求受信任的 HTTPS、兼容协议与能力、合法实例 UUID 和同源 issuer。禁止携带凭据、跟随跳转或使用返回值改写认证地址 |
 | 保存与返回 | 展示核验结果，确认保存或替换后才写入 `radish.native.saved_server.v1`，只含 origin、实例 UUID 和 issuer。改址或同域换号均须重新确认。验证失败、编辑或确认前返回都保留原记录。系统返回先关闭面板 |
-| 重启 | 游客仅读取并解析本机候选，未主动验证前不访问候选站，也不将历史结果标为已复验。忽略 `radish.native.active_server.v1`。原单实例存储初始化失败时停止进入应用，可重试读取 |
-| 登录与业务 | 沿用构建地址、原生浏览器回调、`v1` 会话和授权尝试、现有 Android 旧数据迁移和最近访问。保存候选不打开浏览器，不引入登录确认页，不切换业务请求，不读写活动身份的 `v2` 键 |
+| 重启 | 游客仅读取并解析本机候选，未主动验证前不访问候选站，也不将历史结果标为已复验。忽略 `radish.native.active_server.v1`。当前站点的会话恢复单独按[实例认证](#android-auth-binding)处理 |
+| 登录与业务 | 始终使用构建地址。保存候选不发起登录。登录前确认当前地址并独立复验，候选验证结果不能替代本次复验 |
 
-[Android 离线测试](../../Clients/radish.flutter/test/android_server_selection_cases.dart)使用内存 HTTP、平台通道和存储替身，覆盖手机键盘与返回、平板替换、冷启动、旧会话和初始化重试。既有 P6 双 AVD 结论只覆盖原 UI。以下工作需要独立验证。
+第二批 `699c5fed` 引入共享宿主与候选管理。[Android 组件测试](../../Clients/radish.flutter/test/android_server_selection_cases.dart)使用内存 HTTP、平台通道和存储替身，覆盖手机键盘与返回、平板替换和候选恢复。
 
-1. **第三批先绑定认证。** 核对 Android `singleTop` 的冷启动、前台、后台和迟到回调，验证登录的 state、PKCE、issuer 与授权响应 `iss`，处理退出 state、换码、刷新及失败恢复。启用实例绑定时改用 `v2`，无可验证归属的旧凭据和旧记录原地保留，要求重新登录，禁止旧迁移器把数据写入新分区。
-2. **第四批再开放切换。** 先完成私域记录、待处理跳转、通知和请求的实例及账户隔离，再接入明确启用、未保存输入保护、旧请求失效和启动恢复。认证或隔离未完成时保持切换关闭。
+<a id="android-auth-binding"></a>
+
+## Android 第三批 · 绑定构建站点的认证
+
+[平台装配](../../Clients/radish.flutter/lib/app/platform_services.dart)在保持 `saveOnly` 的同时启用实例认证。Android 不读取已启用的切站记录，不接受候选地址作为当前服务器。游客可以在账户菜单查看实际地址，也可在登录前关闭确认面板。
+
+| 环节 | 规则 |
+| --- | --- |
+| 升级与存储 | [Android 安全存储](../../Clients/radish.flutter/lib/core/storage/secure_value_store.dart)使用独立的 `radish_auth_v2` 命名空间和 `radish.auth.session.v2`、`radish.auth.oidc_attempt.v2` 两个键。原 `radish_auth_v1`、旧原生偏好和全局最近访问保留在原处，不读、不迁移、不删除。升级后须重新登录 |
+| 确认登录 | 点击「在当前服务器登录」后复验构建 Gateway。发现未开启、证书不受信或身份不符时不写新授权尝试，不打开浏览器，不连接候选。开发证书例外仅适用于允许的本地匿名业务请求 |
+| 回调入口 | [MainActivity](../../Clients/radish.flutter/android/app/src/main/kotlin/com/radish/client/MainActivity.kt)接收冷启动和 `singleTop` 的 `onNewIntent`。关闭 Flutter 默认深链分发。有效回调仅保存在有界内存队列中，前台用无参数的 `callbackAvailable` 通知。启动、恢复前台和通知均经 `takePendingCallback` 串行读取。未取出的回调不会写入磁盘 |
+| 回调校验 | [原生解析](../../Clients/radish.flutter/android/app/src/main/kotlin/com/radish/client/RadishNativeIntentPayloads.kt)限定 `radish://oidc/callback` 与 `radish://oidc/logout-complete`，拒绝用户信息、端口、片段、编码路径别名和解码后重复参数。登录成功与错误均要有 state、`iss` 及唯一的 code 或 error。退出要求 state，禁止携带 code 或 error |
+| 授权与退出 | 复用[认证控制器](../../Clients/radish.flutter/lib/core/auth/native_auth_controller.dart)。登录尝试有效期 15 分钟。比对 state、回调地址和完整 issuer，重新发现并核对 origin、实例 UUID 与 issuer 后才消费本次尝试，成功回调凭 PKCE 换码。错误站点的回调不能消费正确尝试。退出先清本地会话，再复验原站并打开浏览器，仅接受当前退出 state |
+| 恢复与刷新 | 恢复或刷新前复验原实例，身份不符时暂停会话，保留原记录，不发令牌。换码、刷新和带凭据请求严格校验证书并禁止重定向。请求按会话代次隔离，旧响应不能恢复已退出的账户 |
+| 本地记录与跳转 | 沿用[实例与账户分区](#local-privacy)。游客最近访问仅在内存中，登录回跳随本次授权尝试保存。没有实例归属的 Android `forum_post_id` 外部跳转暂停，站内通知仍走当前会话 |
+
+[Android JVM 测试](../../Clients/radish.flutter/android/app/src/test/kotlin/com/radish/client/RadishNativeIntentPayloadsTest.kt)检查 URI 与队列，[Flutter 测试](../../Clients/radish.flutter/test/android_server_selection_cases.dart)覆盖登录确认、前台与冷启动回调、错误签发方、重复回调、恢复、刷新、退出和旧数据保留。Debug APK 离线构建与签名校验通过。既有 P6 双 AVD 证据仅覆盖原 UI，浏览器返回、进程重建、设备证书和 Keystore 尚未实测。
+
+### 后续顺序
+
+1. **第四批先核对私域与入口。** 逐项检查账户切换后的待处理操作、通知、深链、图片和本地缓存。明确外部跳转的实例归属与失效条件，未验证的旧入口继续关闭。
+2. **确认后再开放切换。** 接入明确启用、未保存输入保护、旧请求失效、活动站点持久化与冷启动恢复。隔离完成前保持切换关闭。
 3. **第五批单独验收。** 使用同一 Android 候选、受信任的 HTTPS 和两套隔离实例，复核手机与平板 AVD 上的 A → B → A、浏览器回调、同编号内容、重启与单站故障。运行环境、测试数据和清理范围另行确认。
 
 ## 实施顺序
@@ -192,7 +212,7 @@ macOS 按[当前启用的实例](#runtime-switch)重新装配认证、存储和�
 | --- | --- |
 | 1. 发现（定向测试通过） | Auth 只读契约与 Flutter 独立校验，详见[首批验收](#discovery) |
 | 2. 选择（离线测试通过） | [macOS 游客选择服务器](#selection)、确认保存、启动复验和失败恢复。[Android](#android-server-selection)只保存候选，启动时不联网复验 |
-| 3. 认证（离线测试通过） | [macOS 实例认证隔离](#auth-binding)，覆盖登录、冷回调、换码、刷新、退出和旧版本升级。真实 A → B → A 见第五批 |
+| 3. 认证（离线测试通过） | [macOS 实例认证隔离](#auth-binding)与 [Android 构建站点认证](#android-auth-binding)，覆盖登录、冷回调、换码、刷新、退出和旧版本升级。macOS 真实 A → B → A 见第五批 |
 | 4. 私域与切换（离线测试通过） | [本地私域隔离](#local-privacy)与[运行时切换](#runtime-switch)，覆盖未保存编辑、请求、通知、公开链接和冷启动恢复 |
 | 5. 双实例验收（本机主流程通过） | [同一份 Release](#dual-instance) 完成两站登录、阅读、评论、退出与恢复。官方服务与正式分发独立核对 |
 

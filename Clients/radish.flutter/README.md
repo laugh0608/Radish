@@ -10,8 +10,8 @@
 
 - 当前为 Android、iOS 与 macOS 已建立平台基座的原生客户端；macOS 应用最低版本为 13.0，本机双实例主流程已通过，Windows / Linux 在共享 UI 和平台门禁通过后分别产品化
 - `discover / forum / docs / profile` 四个高价值入口的首批真实只读页面
-- 最小登录、退出、会话恢复与 Android / iOS / macOS 系统浏览器 OIDC 回调；session token 与 OIDC authorization attempt 通过 Android Keystore / Apple Keychain 支撑的安全存储持久化，macOS 游客最近访问仅存内存，已登录按实例和账户分区，登录回跳随本次授权尝试保存；Android 首次升级按“新 owner 缺失 -> 读取旧值 -> 写入并回读确认 -> 清除旧值”幂等迁移。请求前统一处理临近过期 token，同一 token 并发 refresh 合并，首次 `401` 只强制 refresh 后重试一次，只有 `invalid_grant` 清除会话
-- [Android 服务器选择](../../Docs/frontend/client-server-connection-plan.md#android-server-selection)允许游客验证和保存候选。重启只读取本机记录，登录与业务仍使用构建地址。切站目前仅在 macOS 开放。
+- Android / iOS / macOS 通过系统浏览器登录和退出，会话与授权尝试使用 Android Keystore / Apple Keychain 支撑的安全存储。Android 和 macOS 游客最近访问只存内存，登录后按实例和账户分区，登录回跳随本次授权尝试保存。请求前统一处理临近过期 token，同一 token 并发 refresh 合并，首次 `401` 只强制 refresh 后重试一次
+- [Android 实例认证](../../Docs/frontend/client-server-connection-plan.md#android-auth-binding)只绑定构建站点。升级后须重登，使用独立的 `radish_auth_v2`，保留旧数据并停用迁移。候选可验证、保存和替换，重启不自动访问候选。暂停无实例归属的外部论坛跳转。切站目前仅在 macOS 开放。
 - macOS [会话恢复](../../Docs/features/flutter-native-product-ui-design.md#macos-session-recovery)会等待必要的刷新和保存。钥匙串读取超过 10 秒可选择游客模式，系统读取结束前无法登录或切站。窗口已在前台也能收到回调通知。
 - Native OIDC authorization attempt 自打开系统浏览器起有效 `15` 分钟，以覆盖系统浏览器交互、开发证书确认与 Activity / Flutter owner 重建；state、PKCE、redirect 绑定、超时与重放校验继续 fail closed，并保持一次性消费
 - forum feed、forum detail、问答回答、评论分页、子评论分页、评论发布 / 回复、作者编辑帖子正文 / 根评论、作者跳转与 detail 原地登录续接；回答失败重试复用 `forum-answer:` 提交意图 key，评论 / 回复失败重试复用 `forum-comment:` 提交意图 key，帖子 / 评论编辑失败重试复用 `forum-post-edit:` / `forum-comment-edit:` 提交意图 key
@@ -129,7 +129,7 @@ https://localhost:5000
 
 - `RADISH_ENVIRONMENT`：环境名称，默认 `development`，常用值为 `development` / `testing` / `production`
 - `RADISH_GATEWAY_BASE_URL`：Gateway 基址；development 可使用 HTTP(S)，testing / production 只能使用无 path / query / fragment 的 HTTPS origin
-- `RADISH_ALLOW_LOCAL_DEVELOPMENT_CERTIFICATES`：是否允许本机开发证书，默认仅 Android + `localhost` Gateway 自动开启；iOS / macOS 必须显式传入 `true`，仅对 loopback Gateway 的开发请求生效。macOS 实例发现、实例绑定登录及切换后的服务器不使用此例外
+- `RADISH_ALLOW_LOCAL_DEVELOPMENT_CERTIFICATES`：是否允许本机开发证书，默认仅 Android + `localhost` Gateway 自动开启；iOS / macOS 必须显式传入 `true`，仅对 loopback Gateway 的开发请求生效。Android 和 macOS 的实例发现、实例认证、换码、刷新及带令牌请求均不使用此例外
 
 本机 Android 开发态示例：
 
@@ -284,7 +284,7 @@ $env:JAVA_HOME='D:\Program Files\JetBrains\Android Studio\jbr'
 
 - 后端宿主、Gateway 与 Auth 已由人工按项目启动命令启动；不要由 AI 直接执行 `dotnet run` 或 `npm run dev`
 - Android 设备能访问 `https://localhost:5000` 对应的本地 Gateway；模拟器联调前已执行 `adb reverse tcp:5000 tcp:5000`
-- 测试账号可完成浏览器 OIDC 登录，并能从 `radish://oidc/callback` 回到应用
+- 构建站点已开启[原生实例发现](../../Docs/guide/configuration.md#native-discovery)，设备信任其 HTTPS 证书。确认当前服务器后，测试账号可完成浏览器 OIDC 登录，并能从 `radish://oidc/callback` 回到应用
 - 当前环境中至少存在可公开读取的 forum 帖子；评论链路验证需要选择一条已有根评论或子评论的帖子；轻回应验证需要选择一条可发布轻回应的帖子
 - 若验证通知回流，需要使用另一个账号在 Web / 桌面端评论或回复目标用户的帖子 / 评论，确保接收账号产生一条 forum 相关通知；系统等不可跳通知只需确认保持只读展示
 

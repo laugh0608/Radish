@@ -45,16 +45,13 @@ class _ServerTraffic {
   void mockBrowser(WidgetTester tester) {
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_authChannel, (call) async {
-      if (call.method == 'readAuthorizationAttempt' ||
-          call.method == 'clearAuthorizationAttempt') {
-        return null;
-      }
       if (call.method == 'takePendingCallback') {
         callbackReads++;
         final pending = callback;
         callback = null;
         return pending;
       }
+      expect(call.method, anyOf('openAuthorizeUrl', 'openLogoutUrl'));
       browser.add(Uri.parse(call.arguments as String));
       return null;
     });

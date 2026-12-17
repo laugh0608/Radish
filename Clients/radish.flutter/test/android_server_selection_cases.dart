@@ -10,14 +10,16 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
     late InMemoryStringPreferenceStore preferences;
     late InMemorySecureValueStore secure;
     late List<String> lifecycle;
-    late bool failRead;
+    const sessionKey = SecureSessionStore.boundStorageKey;
+    const attemptKey = SecureAuthorizationAttemptStore.boundStorageKey;
+    late List<String> legacyCalls;
 
     setUp(() {
       traffic = _ServerTraffic(document);
       preferences = InMemoryStringPreferenceStore();
       secure = InMemorySecureValueStore();
       lifecycle = [];
-      failRead = false;
+      legacyCalls = [];
     });
 
     void prepare(WidgetTester tester, Size size) {
@@ -26,6 +28,7 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       traffic.mockBrowser(tester);
+      addTearDown(() => expect(legacyCalls, isEmpty));
       final messenger = tester.binding.defaultBinaryMessenger;
       for (final name in [
         'session_store',
@@ -35,9 +38,10 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
       ]) {
         final channel = MethodChannel('radish.flutter/$name');
         messenger.setMockMethodCallHandler(channel, (call) async {
-          if (name == 'app_lifecycle') lifecycle.add(call.method);
-          if (name == 'session_store' && call.method == 'read' && failRead) {
-            throw PlatformException(code: 'read_failed');
+          if (name == 'app_lifecycle') {
+            lifecycle.add(call.method);
+          } else {
+            legacyCalls.add('$name/${call.method}');
           }
           return null;
         });
@@ -82,6 +86,41 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
       expect(lifecycle, isEmpty);
     }
 
+    Future<void> lifecycleEvent(WidgetTester tester, AppLifecycleState state) =>
+        tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          SystemChannels.lifecycle.name,
+          const StringCodec().encodeMessage(state.toString()),
+          null,
+        );
+
+    Future<Uri> login(WidgetTester tester) async {
+      await tap(tester, account);
+      await tap(tester, find.text('登录').last);
+      expect(find.textContaining('登录前会验证当前服务器'), findsOneWidget);
+      expect(find.text('切换到已保存的服务器'), findsNothing);
+      await tap(tester, find.text('在当前服务器登录'));
+      return traffic.browser.last;
+    }
+
+    String accessToken() {
+      final claims = base64Url.encode(utf8.encode(jsonEncode({
+        'sub': '42',
+        'exp': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600,
+      })));
+      return 'test.$claims.signature';
+    }
+
+    String callback(String state, {String? issuer, String? error}) =>
+        jsonEncode({
+          'type': 'login',
+          'state': state,
+          'iss': issuer ?? _serverA.issuer,
+          if (error == null) 'code': 'test-code' else 'error': error,
+        });
+
+    Iterable<(Uri, _Request)> exchanges() =>
+        traffic.requests.where((r) => r.$1.path == '/connect/token');
+
     test(
         'the local Android development TLS exception never applies to discovery',
         () async {
@@ -113,13 +152,12 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               final unrelatedActive = jsonEncode(_serverB.toJson());
               await preferences.write(activeKey, unrelatedActive);
               await secure.write(
-                  SecureSessionStore.boundStorageKey, 'other session');
+                  SecureSessionStore.storageKey, 'other session');
               await secure.write(
-                  SecureAuthorizationAttemptStore.boundStorageKey,
-                  'other attempt');
+                  SecureAuthorizationAttemptStore.storageKey, 'other attempt');
               await launch(tester);
-              expect(app(tester).sessionController.verifyInstance, isNull);
-              expect(app(tester).instanceFollowUps, isNull);
+              expect(app(tester).sessionController.verifyInstance, isNotNull);
+              expect(app(tester).instanceFollowUps, isNotNull);
               expect(app(tester).serverSelector!.controller.onActivate, isNull);
               await open(tester);
               expect(find.byType(BottomSheet), findsOneWidget);
@@ -157,19 +195,36 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               await close(tester);
               await tap(tester, account);
               await tap(tester, find.text('登录').last);
+              expect(traffic.browser, isEmpty);
+              expect(await secure.read(attemptKey), isNull);
+              expect(
+                  traffic.requests
+                      .where((r) => r.$1.path.startsWith('/connect/')),
+                  isEmpty);
+              await tap(tester, find.text('在当前服务器登录'));
               expect(traffic.browser.single.origin, _serverA.origin);
               expect(traffic.browser.single.path, '/connect/authorize');
               expect(
                   traffic.requests.every((r) => r.$1.origin == _serverA.origin),
                   isTrue);
+              expect(app(tester).authController.state.isOpeningLogin, isTrue);
+              final record =
+                  jsonDecode((await secure.read(attemptKey))!) as Map;
+              expect(record['instance'], _serverA.toJson());
+              expect(record['state'],
+                  traffic.browser.single.queryParameters['state']);
               expect(
-                  await secure.read(SecureAuthorizationAttemptStore.storageKey),
-                  isNotNull);
-              expect(await secure.read(SecureSessionStore.boundStorageKey),
+                  traffic
+                      .browser.single.queryParameters['code_challenge_method'],
+                  'S256');
+              expect(
+                  traffic.browser.single.queryParameters
+                      .containsKey('code_verifier'),
+                  isFalse);
+              expect(await secure.read(SecureSessionStore.storageKey),
                   'other session');
               expect(
-                  await secure
-                      .read(SecureAuthorizationAttemptStore.boundStorageKey),
+                  await secure.read(SecureAuthorizationAttemptStore.storageKey),
                   'other attempt');
               expect(await preferences.read(activeKey), unrelatedActive);
             }));
@@ -206,50 +261,226 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
             }));
 
     testWidgets(
-        'restored v1 sessions see the current address without candidate actions',
+        'unbound v1 credentials and legacy follow-ups stay untouched',
         (tester) => traffic.run(() async {
               prepare(tester, const Size(390, 844));
-              await preferences.write(savedKey, jsonEncode(_serverB.toJson()));
-              await SecureSessionStore(secureValues: secure).write(AuthSession(
-                accessToken: 'token-a',
-                refreshToken: 'refresh-a',
+              final previous = jsonEncode(AuthSession(
+                accessToken: 'v1-access',
+                refreshToken: 'v1-refresh',
                 userId: '42',
                 expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
-              ));
+              ).toJson());
+              await secure.write(SecureSessionStore.storageKey, previous);
+              await secure.write(
+                  SecureAuthorizationAttemptStore.storageKey, 'v1-attempt');
+              const recent = 'radish.profile.recent_user_id.v1';
+              await preferences.write(recent, 'old-profile');
               await launch(tester);
+              final current = app(tester);
+              expect(current.sessionController.state.isAnonymous, isTrue);
               expect(
-                  app(tester).sessionController.state.isAuthenticated, isTrue);
+                  await current.instanceFollowUps!.forum
+                      .readRecentProfileUserId(),
+                  isNull);
+              expect(
+                  traffic.requests.any(
+                      (r) => r.$2.headers.values.containsKey('authorization')),
+                  isFalse);
+              await lifecycleEvent(tester, AppLifecycleState.paused);
+              await lifecycleEvent(tester, AppLifecycleState.resumed);
+              await tester.pumpAndSettle();
+              final authorize = await login(tester);
+              final state = authorize.queryParameters['state']!;
+              traffic.accessToken = accessToken();
+              traffic.callback = callback(state);
+              await traffic.signalCallback(tester);
+              await tester.pumpAndSettle();
+              expect(
+                  current.sessionController.state.session?.instance, _serverA);
+              expect(
+                  await current.instanceFollowUps!.forum
+                      .readRecentProfileUserId(),
+                  isNull);
+              await current.instanceFollowUps!.forum
+                  .writeRecentProfileUserId('new-profile');
               await tap(tester, account);
               expect(find.text(_serverA.origin), findsOneWidget);
               expect(find.text('服务器选择'), findsNothing);
+              await tap(tester, find.text('退出登录'));
+              expect(current.sessionController.state.isAnonymous, isTrue);
               expect(
-                  traffic.requests.every((r) => r.$1.origin == _serverA.origin),
-                  isTrue);
-              expect(
-                  traffic.requests.any((r) =>
-                      r.$2.headers.values['authorization']?.single ==
-                      'Bearer token-a'),
-                  isTrue);
-              expect(await secure.read(SecureSessionStore.boundStorageKey),
+                  await current.instanceFollowUps!.forum
+                      .readRecentProfileUserId(),
                   isNull);
+              expect(await preferences.read(recent), 'old-profile');
+              expect(
+                  await secure.read(SecureSessionStore.storageKey), previous);
+              expect(
+                  await secure.read(SecureAuthorizationAttemptStore.storageKey),
+                  'v1-attempt');
+              expect(await secure.read(sessionKey), isNull);
+              expect(await secure.read(attemptKey), isNull);
+              final logout = traffic.browser.last;
+              expect(logout.path, '/connect/endsession');
+              expect(logout.queryParameters['state'], isNotEmpty);
+              for (final value in ['old', logout.queryParameters['state']!]) {
+                traffic.callback =
+                    jsonEncode({'type': 'logout', 'state': value});
+                await traffic.signalCallback(tester);
+                await tester.pumpAndSettle();
+                expect(await secure.read(sessionKey), isNull);
+              }
             }));
 
     testWidgets(
-        'failed legacy initialization blocks startup and can retry without activating a candidate',
+        'no discovery means no browser, attempt or silent candidate fallback',
         (tester) => traffic.run(() async {
               prepare(tester, const Size(390, 844));
-              failRead = true;
+              traffic.identities.remove(_serverA.origin);
               await preferences.write(savedKey, jsonEncode(_serverB.toJson()));
               await launch(tester);
-              expect(find.byType(RadishApp), findsNothing);
-              expect(find.text('重新选择服务器'), findsNothing);
-              expect(traffic.requests, isEmpty);
-              failRead = false;
-              await tap(tester, find.text('重试读取'));
-              expect(app(tester).serverSelector!.controller.saved, _serverB);
+              await tap(tester, account);
+              await tap(tester, find.text('登录').last);
+              await close(tester);
+              expect(
+                  traffic.requests
+                      .where((r) => r.$1.path.startsWith('/connect/')),
+                  isEmpty);
+              await tap(tester, account);
+              await tap(tester, find.text('登录').last);
+              await tap(tester, find.text('在当前服务器登录'));
+              expect(app(tester).authController.state.lastErrorMessage,
+                  contains('无法验证当前服务器'));
+              expect(traffic.browser, isEmpty);
+              expect(await secure.read(attemptKey), isNull);
               expect(
                   traffic.requests.every((r) => r.$1.origin == _serverA.origin),
                   isTrue);
+            }));
+
+    testWidgets(
+        'cold login checks state and issuer before exchanging once, then restores only the same site',
+        (tester) => traffic.run(() async {
+              prepare(tester, const Size(800, 920));
+              await preferences.write(savedKey, jsonEncode(_serverB.toJson()));
+              await launch(tester);
+              final authorize = await login(tester);
+              final state = authorize.queryParameters['state']!;
+              final stored = await secure.read(attemptKey);
+              traffic.accessToken = accessToken();
+              traffic.callback = callback(state, issuer: _serverB.issuer);
+              await launch(tester);
+              expect(exchanges(), isEmpty);
+              expect(await secure.read(attemptKey), stored);
+              traffic.callback = callback('wrong');
+              await traffic.signalCallback(tester);
+              await tester.pumpAndSettle();
+              expect(exchanges(), isEmpty);
+              expect(await secure.read(attemptKey), stored);
+              traffic.callback = callback(state);
+              await launch(tester);
+              expect(exchanges().single.$1.origin, _serverA.origin);
+              expect(exchanges().single.$2.followRedirects, isFalse);
+              expect(await secure.read(attemptKey), isNull);
+              expect(app(tester).sessionController.state.session?.instance,
+                  _serverA);
+              final session = await secure.read(sessionKey);
+              expect(session, isNotNull);
+              traffic.callback = callback(state);
+              await traffic.signalCallback(tester);
+              await tester.pumpAndSettle();
+              expect(traffic.callback, isNull);
+              expect(exchanges().length, 1);
+              await launch(tester);
+              expect(app(tester).sessionController.state.session?.userId, '42');
+              expect(
+                  traffic.requests.any((r) =>
+                      r.$2.headers.values['authorization']?.single ==
+                      'Bearer ${traffic.accessToken}'),
+                  isTrue);
+              expect(
+                  traffic.requests.every((r) => r.$1.origin == _serverA.origin),
+                  isTrue);
+              traffic.requests.clear();
+              traffic.identities[_serverA.origin] = (
+                origin: _serverA.origin,
+                instanceId: _serverB.instanceId,
+                issuer: _serverA.issuer
+              );
+              await launch(tester);
+              expect(app(tester).sessionController.state.isAnonymous, isTrue);
+              expect(await secure.read(sessionKey), session);
+              expect(
+                  traffic.requests.any(
+                      (r) => r.$2.headers.values.containsKey('authorization')),
+                  isFalse);
+              expect(exchanges(), isEmpty);
+            }));
+
+    testWidgets(
+        'expired credentials refresh only after the build site is verified',
+        (tester) => traffic.run(() async {
+              prepare(tester, const Size(390, 844));
+              final expired = AuthSession(
+                accessToken: 'expired',
+                refreshToken: 'private-refresh',
+                userId: '42',
+                expiresAt:
+                    DateTime.now().toUtc().subtract(const Duration(hours: 1)),
+                instance: _serverA,
+              );
+              final store =
+                  SecureSessionStore(secureValues: secure, instanceBound: true);
+              await store.write(expired);
+              await preferences.write(activeKey, jsonEncode(_serverB.toJson()));
+              traffic.accessToken = accessToken();
+              await launch(tester);
+              final authRequests = traffic.requests
+                  .where((r) => r.$1.path.startsWith('/connect/'));
+              expect(authRequests.map((r) => r.$1.path),
+                  ['/connect/radish-instance', '/connect/token']);
+              expect(
+                  authRequests.every((r) =>
+                      r.$1.origin == _serverA.origin && !r.$2.followRedirects),
+                  isTrue);
+              expect((await store.read())?.accessToken, traffic.accessToken);
+              expect((await store.read())?.instance, _serverA);
+              expect(
+                  app(tester).sessionController.state.isAuthenticated, isTrue);
+              expect(traffic.browser, isEmpty);
+              await store.write(expired.copyWith(instance: _serverB));
+              traffic.requests.clear();
+              await launch(tester);
+              expect(app(tester).sessionController.state.isAnonymous, isTrue);
+              expect((await store.read())?.instance, _serverB);
+              expect(exchanges(), isEmpty);
+              expect(
+                  traffic.requests.every((r) =>
+                      r.$1.origin == _serverA.origin &&
+                      !r.$2.headers.values.containsKey('authorization')),
+                  isTrue);
+            }));
+
+    testWidgets(
+        'foreground signal and resume consume cancellation only for the matching attempt',
+        (tester) => traffic.run(() async {
+              prepare(tester, const Size(390, 844));
+              await launch(tester);
+              final state = (await login(tester)).queryParameters['state']!;
+              traffic.callback = callback(state,
+                  issuer: _serverB.issuer, error: 'access_denied');
+              await traffic.signalCallback(tester);
+              await tester.pumpAndSettle();
+              expect(await secure.read(attemptKey), isNotNull);
+              await lifecycleEvent(tester, AppLifecycleState.paused);
+              traffic.callback = callback(state, error: 'access_denied');
+              await lifecycleEvent(tester, AppLifecycleState.resumed);
+              await traffic.signalCallback(tester);
+              await tester.pumpAndSettle();
+              expect(app(tester).authController.state.lastErrorMessage,
+                  contains('取消登录'));
+              expect(await secure.read(attemptKey), isNull);
+              expect(exchanges(), isEmpty);
             }));
   });
 }

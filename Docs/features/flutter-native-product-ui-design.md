@@ -1,6 +1,6 @@
 # Flutter Native 产品化与 UI 重构
 
-> 状态：`P6 Android UI AVD RC Go`、`P7-C iOS Simulator Go`、`P7-D1 Internal TestFlight minimal readiness Go` 与 `P8-B2 macOS local runtime acceptance Go` 已关闭；`P7-D2 / D3` 暂缓。[Android 候选服务器](../frontend/client-server-connection-plan.md#android-server-selection)已通过离线测试。macOS 已完成[本机双实例切换](../frontend/client-server-connection-plan.md#dual-instance)、[详情页返回](#forum-detail-leave)与[会话恢复](#macos-session-recovery)复验。P8-C / D / E 排在发布准备期。
+> 状态：`P6 Android UI AVD RC Go`、`P7-C iOS Simulator Go`、`P7-D1 Internal TestFlight minimal readiness Go` 与 `P8-B2 macOS local runtime acceptance Go` 已关闭；`P7-D2 / D3` 暂缓。[Android 候选管理与实例认证](../frontend/client-server-connection-plan.md#android-auth-binding)已通过离线测试。macOS 已完成[本机双实例切换](../frontend/client-server-connection-plan.md#dual-instance)、[详情页返回](#forum-detail-leave)与[会话恢复](#macos-session-recovery)复验。P8-C / D / E 排在发布准备期。
 >
 > 最后更新：2026-12-17（Asia/Shanghai，平台运行证据仍按原日期）
 >
@@ -453,7 +453,9 @@ P6-B 已完成真实服务、compact / medium API 35 AVD、系统浏览器 OIDC�
 
 2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)：同一官方 Flutter 安装包提供运行时服务器选择，支持官方端点及用户自部署的兼容 Radish 实例，无需重新编译。连接前验证兼容性，认证、私域缓存、通知 / 深链与持久状态按实例和账户隔离；切换不是账户或内容迁移。
 
-2026-12-17，[Android 第二批](../frontend/client-server-connection-plan.md#android-server-selection)复用原生选择面板。游客从账户菜单进入，compact 用可滚动底部面板，medium / expanded 用限宽对话框。当前站点与候选分开展示。验证后须确认保存或替换，直接返回保留旧记录。重启只读本机记录，登录仍直接前往构建站点。手机与平板组件测试通过，尚未在 AVD 验收这一流程。
+2026-12-17，[Android 第二批](../frontend/client-server-connection-plan.md#android-server-selection)复用原生选择面板。游客从账户菜单进入，compact 用可滚动底部面板，medium / expanded 用限宽对话框。当前站点与候选分开展示。验证后须确认保存或替换，直接返回保留旧记录。重启仅从本机读取候选，不自动复验。
+
+[Android 第三批](../frontend/client-server-connection-plan.md#android-auth-binding)在登录前显示当前构建地址和升级重登提示。关闭面板不会发起登录，确认后严格校验该站点。未开启发现或证书不可信时保留游客访问。游客最近访问仅保留在内存中，已登录账户按实例分区。手机与平板组件测试及 Debug 构建通过，系统浏览器、Keystore 与 AVD 运行另验。
 
 2026-12-12 恢复 macOS 连接专题。[首批发现](../frontend/client-server-connection-plan.md#discovery)已完成独立校验。[第二批服务器选择](../frontend/client-server-connection-plan.md#selection)已通过离线测试，游客可在账户菜单或登录前验证、保存自部署地址，启动时重新校验。[第三批认证](../frontend/client-server-connection-plan.md#auth-binding)绑定当前实例，未开启发现的初始构建服务器只允许游客访问。旧版 macOS 会话保留但须重新登录。[第四批本地私域隔离](../frontend/client-server-connection-plan.md#local-privacy)将游客最近访问限定在内存内，登录后按实例和账户恢复记录。内置主题在本机共用，权益由当前账户重新获取。[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已完成本机双实例主流程联验。已登录须先退出，游客菜单区分保存和启用。确认时提示未发布的论坛发帖草稿，启动复验失败可重试或重选。P6–P8 的既有结论不覆盖运行时选择、旧数据归属或双实例切换。当前顺位见[当前进行中](../planning/current.md)。
 

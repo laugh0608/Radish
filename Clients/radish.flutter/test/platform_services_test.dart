@@ -20,19 +20,18 @@ void main() {
         ServerSelectionMode.disabled);
   });
 
-  test('Android selects secure persistence and Android lifecycle bridge', () {
+  test('Android binds the build site and keeps its lifecycle bridge', () {
     final services = RadishPlatformServices.forPlatform(
       RadishPlatformKind.android,
       secureValues: InMemorySecureValueStore(),
       preferences: InMemoryStringPreferenceStore(),
     );
 
-    expect(
-        (services.sessionStore as SecureSessionStore).instanceBound, isFalse);
-    expect(services.instanceFollowUps, isNull);
+    expect((services.sessionStore as SecureSessionStore).instanceBound, isTrue);
+    expect(services.instanceFollowUps, isNotNull);
     expect(services.authGateway, isA<PlatformNativeAuthGateway>());
-    expect(services.followUpStore, isA<PersistentForumFollowUpStore>());
-    expect(services.docsFollowUpStore, isA<PersistentDocsFollowUpStore>());
+    expect(services.followUpStore, isA<InMemoryForumFollowUpStore>());
+    expect(services.docsFollowUpStore, isA<InMemoryDocsFollowUpStore>());
     expect(services.appLifecycleGateway, isA<PlatformAppLifecycleGateway>());
   });
 

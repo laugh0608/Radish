@@ -3,7 +3,6 @@ import 'dart:io';
 import '../core/auth/native_auth_gateway.dart';
 import '../core/auth/session_store.dart';
 import '../core/platform/app_lifecycle_gateway.dart';
-import '../core/storage/android_legacy_persistence_migrator.dart';
 import '../core/storage/secure_value_store.dart';
 import '../core/storage/string_preference_store.dart';
 import '../features/docs/data/docs_follow_up_store.dart';
@@ -21,7 +20,8 @@ enum RadishPlatformKind {
   const RadishPlatformKind(this.serverSelection);
 
   final ServerSelectionMode serverSelection;
-  bool get bindsInstance => serverSelection == ServerSelectionMode.switching;
+  // Android 已绑定构建站点的身份，候选站仍不能成为活动站点。
+  bool get bindsInstance => this == android || this == macos;
 
   static RadishPlatformKind current() {
     if (Platform.isAndroid) {
@@ -46,16 +46,13 @@ class RadishPlatformServices {
     required ForumFollowUpStore followUpStore,
     required DocsFollowUpStore docsFollowUpStore,
     required this.appLifecycleGateway,
-    required Future<void> Function() initialize,
   })  : _followUpStore = followUpStore,
-        _docsFollowUpStore = docsFollowUpStore,
-        _initialize = initialize;
+        _docsFollowUpStore = docsFollowUpStore;
 
   factory RadishPlatformServices.forPlatform(
     RadishPlatformKind platform, {
     SecureValueStore? secureValues,
     StringPreferenceStore? preferences,
-    LegacyAndroidPersistenceGateway? legacyAndroidGateway,
   }) {
     if (platform == RadishPlatformKind.unsupported) {
       return RadishPlatformServices._(
@@ -65,7 +62,6 @@ class RadishPlatformServices {
         followUpStore: InMemoryForumFollowUpStore(),
         docsFollowUpStore: InMemoryDocsFollowUpStore(),
         appLifecycleGateway: const EmptyAppLifecycleGateway(),
-        initialize: _noInitialization,
       );
     }
 
@@ -89,23 +85,7 @@ class RadishPlatformServices {
       preferences: preferenceStore,
     );
 
-    final Future<void> Function() initialize;
-    // 旧数据没有可验证的实例归属，不能把旧迁移器接到 v2 存储。
-    if (platform == RadishPlatformKind.android && !platform.bindsInstance) {
-      final migrator = AndroidLegacyPersistenceMigrator(
-        sessionStore: sessionStore,
-        authorizationAttemptStore: authorizationAttemptStore,
-        forumStore: followUpStore,
-        docsStore: docsFollowUpStore,
-        preferences: preferenceStore,
-        legacyGateway: legacyAndroidGateway ??
-            MethodChannelLegacyAndroidPersistenceGateway(),
-      );
-      initialize = migrator.migrate;
-    } else {
-      initialize = _noInitialization;
-    }
-
+    // 旧 Android 凭据与全局最近访问没有可验证的归属，启动时不再读取或迁移。
     return RadishPlatformServices._(
       platform: platform,
       sessionStore: sessionStore,
@@ -118,7 +98,6 @@ class RadishPlatformServices {
       appLifecycleGateway: platform == RadishPlatformKind.android
           ? PlatformAppLifecycleGateway()
           : const EmptyAppLifecycleGateway(),
-      initialize: initialize,
     );
   }
 
@@ -133,11 +112,4 @@ class RadishPlatformServices {
   DocsFollowUpStore get docsFollowUpStore =>
       instanceFollowUps?.docs ?? _docsFollowUpStore;
   final AppLifecycleGateway appLifecycleGateway;
-  final Future<void> Function() _initialize;
-
-  Future<void> initialize() {
-    return _initialize();
-  }
-
-  static Future<void> _noInitialization() async {}
 }

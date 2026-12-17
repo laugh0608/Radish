@@ -278,15 +278,21 @@ class PlatformNativeAuthGateway implements NativeAuthGateway {
 
   static const _platformChannel = MethodChannel('radish.flutter/native_auth');
 
-  static void setMacosCallbackHandler(void Function()? onAvailable) {
-    if (onAvailable == null) {
-      _platformChannel.setMethodCallHandler(null);
-      return;
-    }
+  static void Function()? _callbackHandler;
+
+  static void setCallbackHandler(void Function() onAvailable) {
+    _callbackHandler = onAvailable;
     _platformChannel.setMethodCallHandler((call) async {
       if (call.method != 'callbackAvailable') throw MissingPluginException();
       onAvailable();
     });
+  }
+
+  static void removeCallbackHandler(void Function() onAvailable) {
+    // 同一帧内可以先装配新的宿主，再销毁旧宿主。
+    if (_callbackHandler != onAvailable) return;
+    _callbackHandler = null;
+    _platformChannel.setMethodCallHandler(null);
   }
 
   final MethodChannel _channel;

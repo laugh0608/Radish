@@ -55,7 +55,6 @@ class RadishBootstrap {
       return;
     }
     final platformServices = RadishPlatformServices.forPlatform(platform);
-    await platformServices.initialize();
     runApp(_createApp(environment, platformServices,
         themePreferences: SharedPreferencesRadishThemePreferenceStore()));
   }
@@ -67,7 +66,7 @@ class RadishBootstrap {
     ServerSelector? serverSelector,
     InstanceRequestScope? requestScope,
   }) {
-    // 候选管理可以独立存在。只有支持切站的宿主才接管认证和请求。
+    // 实例认证和请求隔离不要求平台开放切站。
     final boundSelector =
         platformServices.platform.bindsInstance ? serverSelector! : null;
     assert((requestScope != null) == (boundSelector != null));

@@ -113,7 +113,7 @@ class SessionController extends ChangeNotifier {
     return context;
   }
 
-  // 先撤销旧请求的归属，再串行修改同一个钥匙串记录。迟到的写入不能越过退出。
+  // 先撤销旧请求的归属，再串行修改同一条安全存储记录。迟到的写入不能越过退出。
   int _invalidateRequests() {
     _keychainNotice?.cancel();
     _loginReturn = null;
@@ -281,7 +281,7 @@ class SessionController extends ChangeNotifier {
       return;
     }
 
-    // macOS 恢复过程中，即使主题加载等操作引起重建，也不暴露尚未刷新的账户。
+    // 恢复绑定会话时，即使主题加载等操作引起重建，也不暴露尚未刷新的账户。
     if (verify == null) _state = SessionState.authenticated(session);
     try {
       await _refreshSession(session, restoringBoundSession: verify != null);

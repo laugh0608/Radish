@@ -45,9 +45,9 @@ Flutter 通过 `HttpRadishApiClient` 复用 Radish API 的 `MessageModel` 响应
 
 - Flutter 使用系统浏览器承接 Gateway / Auth 的 OIDC Authorization Code + PKCE 登录，不在 App 内复制账号密码表单、Cookie 或授权页面。
 - App 只保存当前 pending login attempt 所需的 state / verifier 与最终 token session；两者必须进入 Android Keystore / iOS Keychain 支撑的安全存储，不得写入普通 `shared_preferences`。浏览器取消、回调 state 不匹配或尝试过期必须显示可恢复错误，不接受未知 callback。
-- Native authorization attempt 自打开系统浏览器起有效 `15` 分钟，用于覆盖系统浏览器交互、开发证书确认与 Activity / Flutter owner 重建；超时、redirect 不一致、state 不匹配和重放仍 fail closed，成功或校验失败后一次性消费。
-- Forum / Docs recent、recent profile 与 pending post-login target 属于非敏感设备偏好，Android / iOS 共用 Dart `shared_preferences` owner；Android 旧 MethodChannel / `SharedPreferences` 状态只在新 owner 缺失时迁移，写入并回读确认后才清除旧值。
-- 本地 Android 使用 `https://localhost:5000` 时，App API client 可按开发环境规则接受本地证书；iOS 只有显式传入 `RADISH_ALLOW_LOCAL_DEVELOPMENT_CERTIFICATES=true` 且 Gateway 为 loopback 时才允许。系统浏览器仍可能单独显示开发证书警告，该环境行为不改变 production 证书或统一登录边界。
+- 登录授权尝试有效期为 15 分钟。Android [实例认证](../frontend/client-server-connection-plan.md#android-auth-binding)要求登录成功与错误回调同时匹配 state 和 `iss`。错误来源、过期尝试或重复回调不得换码。先核对本次授权和原站，再一次性消费匹配的尝试。退出回调只匹配本次退出 state。iOS 保持原流程。
+- Android 升级后重新登录。新凭据进入 `radish_auth_v2`，旧凭据与全局最近访问原地保留，旧迁移通道停用。游客的论坛、文档和个人主页最近访问只保存在内存，登录后按实例及账户分区。登录回跳随本次授权尝试保存在安全存储。未标明实例的外部 `forum_post_id` 不再自动跳转，站内通知仍可打开详情。iOS 保留单实例偏好。
+- Android 开发构建访问 `https://localhost:5000` 时，仅允许匿名业务请求按开发规则接受本地证书。登录前须配置[原生实例发现](configuration.md#native-discovery)并使用设备信任的 HTTPS。浏览器允许继续不能替代客户端的证书校验。iOS 仍须显式开启开发例外且 Gateway 为 loopback。
 
 ## 榜单到公开主页
 
