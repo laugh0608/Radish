@@ -175,7 +175,7 @@ Gateway 使用 YARP 进行路由转发，配置在 `appsettings.json` 的 `Rever
 - [公开地址配置](./configuration.md#oidc-public-origin)无效时返回 503。还原后的协议、主机、端口或根路径与配置不符时返回 400。
 - 通过校验后，YARP 按公开地址重建转发头，不复制传入的 Cookie、Authorization 或转发头链。外层代理仍须覆盖客户端传入的主机和协议转发头。
 
-[本机双实例联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)时旧配置将发现文档转给已隔离的前端，两站均返回 502。当前[内存回归](../../Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)覆盖 YARP 和 OpenIddict。实际入口按[发现与公钥验收步骤](./authentication.md#oidc-gateway-check)另行验证。
+[内存回归](../../Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)覆盖 YARP 和 OpenIddict。[本机 HTTPS 双实例验收](../records/gateway-oidc-https-2026-12-17.md)已核对本站签发方、签名公钥和单站故障隔离。部署时按[发现与公钥验收步骤](./authentication.md#oidc-gateway-check)核对实际公开入口。
 
 #### 附件路由
 
