@@ -9,9 +9,13 @@ import 'package:radish_flutter/features/docs/data/docs_follow_up_store.dart';
 import 'package:radish_flutter/features/forum/data/forum_follow_up_store.dart';
 
 void main() {
-  test('server selection is opt-in and only macOS can activate a site', () {
+  test(
+      'Android and macOS switch sites but only macOS probes inactive candidates on launch',
+      () {
     expect(RadishPlatformKind.android.serverSelection,
-        ServerSelectionMode.saveOnly);
+        ServerSelectionMode.switching);
+    expect(RadishPlatformKind.android.verifyCandidateOnRestore, isFalse);
+    expect(RadishPlatformKind.macos.verifyCandidateOnRestore, isTrue);
     expect(RadishPlatformKind.macos.serverSelection,
         ServerSelectionMode.switching);
     expect(
@@ -20,7 +24,7 @@ void main() {
         ServerSelectionMode.disabled);
   });
 
-  test('Android binds the build site and keeps its lifecycle bridge', () {
+  test('Android binds the active site and keeps its lifecycle bridge', () {
     final services = RadishPlatformServices.forPlatform(
       RadishPlatformKind.android,
       secureValues: InMemorySecureValueStore(),

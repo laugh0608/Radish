@@ -48,7 +48,7 @@ class _NativeServerHostState extends State<NativeServerHost> {
       ServerSelector(ServerSelectionController(
         discovery: discovery,
         preferences: widget.preferences,
-        verifySavedOnRestore: _canSwitch,
+        verifySavedOnRestore: widget.platform.verifyCandidateOnRestore,
         buildServer: _canSwitch ? widget.buildEnvironment.gatewayBaseUrl : null,
         recovering: recovering,
         onActivate:
@@ -117,7 +117,11 @@ class _NativeServerHostState extends State<NativeServerHost> {
       throw ServerSwitchFailure.stale;
     }
     final requests = _requests;
-    if (_busy || requests?.beginSwitch() == false) {
+    // 本机偏好不经过 API 请求作用域。写完之前不能撤销旧控制器或重读偏好。
+    if (_busy ||
+        selector?.controller.status == ServerSelectionStatus.saving ||
+        old?.themeController?.hasPendingPreferenceWrite == true ||
+        requests?.beginSwitch() == false) {
       throw ServerSwitchFailure.busy;
     }
     if (old?.authController.beginServerSwitch() == false) {

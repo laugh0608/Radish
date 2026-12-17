@@ -22,6 +22,8 @@ class _ServerTraffic {
   String? callback;
   int callbackReads = 0;
   String? accessToken;
+  bool showNotifications = false;
+  Completer<void>? markRead;
   Iterable<Uri> get business => requests
       .map((entry) => entry.$1)
       .where((uri) => uri.path.startsWith('/api/'));
@@ -73,6 +75,26 @@ class _RuntimeClient extends _Client {
           'voInstanceId': identity.instanceId,
           'voIssuer': identity.issuer,
         })),
+      '/api/v1/Notification/GetNotificationList'
+          when traffic.showNotifications && identity != null =>
+        _Request(_Response.json({
+          'isSuccess': true,
+          'data': {
+            'data': [
+              {
+                'voId': '10',
+                'voNotificationId': '17',
+                'voIsRead': false,
+                'voNotification': {
+                  'voTitle': identity == _serverA ? '站点 A 的留言' : '站点 B 的留言',
+                  'voType': 'Forum',
+                  'voBusinessType': 'Post',
+                  'voExtData': {'app': 'forum', 'postId': '900000000000000001'},
+                },
+              }
+            ],
+          },
+        })),
       '/api/v1/Post/GetList' when identity != null => _Request(_Response.json({
           'isSuccess': true,
           'data': {
@@ -89,6 +111,15 @@ class _RuntimeClient extends _Client {
       _ => request,
     };
     traffic.requests.add((url, result));
+    return result;
+  }
+
+  @override
+  Future<HttpClientRequest> putUrl(Uri url) async {
+    if (url.path != '/api/v1/Notification/MarkAsRead') return request;
+    final result = _Request(_Response.json({'isSuccess': true, 'data': 1}));
+    traffic.requests.add((url, result));
+    await traffic.markRead?.future;
     return result;
   }
 

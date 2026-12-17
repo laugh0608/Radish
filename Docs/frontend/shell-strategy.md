@@ -40,7 +40,7 @@ Web 承担浏览器默认入口、公开访问、登录后使用、SEO、分享�
    - 不再作为新增功能默认承载层
    - 既有聊天、通知、个人中心、创作、继续使用等能力按价值逐步迁移到纯 Web 或 Flutter
 3. **Flutter Native 原生安装包**
-   - Flutter Android MVP 已完成第一轮 RC 验收。[Android 实例认证](client-server-connection-plan.md#android-auth-binding)与 macOS 共用选择面板和会话隔离。Android 只绑定构建站点，候选地址可验证和保存，暂不开放切换
+   - Flutter Android MVP 已完成第一轮 RC 验收。Android 与 macOS 共用选择面板、实例认证和账户分区。[Android 运行时切换](client-server-connection-plan.md#android-runtime-switch)已通过离线测试，游客可确认启用已验证的站点。双实例 AVD 运行验收待开展
    - 当前已补齐榜单、轻量 forum 通知列表、公开主页来源返回、forum 评论发布 / 回复、纯文本发帖、公开商城列表与详情、登录态单商品购买、订单 / 背包 / 钱包回流、公开详情链接复制和 docs 原生阅读内链等高价值移动主路径
    - 作为次级产品线继续承接高价值原生路径，但新能力先在 Web 固定产品边界，不默认追平 Web；iOS 在共享 UI 稳定后单独完成平台验收
    - 系统推送、后台任务、商店分发、原生生命周期或原生交互等能力仍需证明明确价值后单独进入批次

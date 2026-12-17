@@ -12,7 +12,7 @@ import 'instance_follow_ups.dart';
 enum ServerSelectionMode { disabled, saveOnly, switching }
 
 enum RadishPlatformKind {
-  android(ServerSelectionMode.saveOnly),
+  android(ServerSelectionMode.switching),
   ios(ServerSelectionMode.disabled),
   macos(ServerSelectionMode.switching),
   unsupported(ServerSelectionMode.disabled);
@@ -20,8 +20,10 @@ enum RadishPlatformKind {
   const RadishPlatformKind(this.serverSelection);
 
   final ServerSelectionMode serverSelection;
-  // Android 已绑定构建站点的身份，候选站仍不能成为活动站点。
   bool get bindsInstance => this == android || this == macos;
+
+  // 这里只决定是否主动联系未启用的候选。已启用的站点始终由 ActiveServerStore 复验。
+  bool get verifyCandidateOnRestore => this == macos;
 
   static RadishPlatformKind current() {
     if (Platform.isAndroid) {

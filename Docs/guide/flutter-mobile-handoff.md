@@ -46,7 +46,8 @@ Flutter 通过 `HttpRadishApiClient` 复用 Radish API 的 `MessageModel` 响应
 - Flutter 使用系统浏览器承接 Gateway / Auth 的 OIDC Authorization Code + PKCE 登录，不在 App 内复制账号密码表单、Cookie 或授权页面。
 - App 只保存当前 pending login attempt 所需的 state / verifier 与最终 token session；两者必须进入 Android Keystore / iOS Keychain 支撑的安全存储，不得写入普通 `shared_preferences`。浏览器取消、回调 state 不匹配或尝试过期必须显示可恢复错误，不接受未知 callback。
 - 登录授权尝试有效期为 15 分钟。Android [实例认证](../frontend/client-server-connection-plan.md#android-auth-binding)要求登录成功与错误回调同时匹配 state 和 `iss`。错误来源、过期尝试或重复回调不得换码。先核对本次授权和原站，再一次性消费匹配的尝试。退出回调只匹配本次退出 state。iOS 保持原流程。
-- Android 升级后重新登录。新凭据进入 `radish_auth_v2`，旧凭据与全局最近访问原地保留，旧迁移通道停用。游客的论坛、文档和个人主页最近访问只保存在内存，登录后按实例及账户分区。登录回跳随本次授权尝试保存在安全存储。未标明实例的外部 `forum_post_id` 不再自动跳转，站内通知仍可打开详情。iOS 保留单实例偏好。
+- Android 升级后重新登录。新凭据进入 `radish_auth_v2`，旧凭据与全局最近访问原地保留，旧迁移通道停用。游客的论坛、文档和个人主页最近访问只保存在内存，登录后按实例及账户分区。登录回跳随本次授权尝试保存在安全存储。未标明实例的外部 `forum_post_id` 不再自动跳转，站内通知在加载、标为已读及打开详情时校验会话，退出后丢弃迟到响应。iOS 保留单实例偏好。
+- [Android 服务器选择](../frontend/client-server-connection-plan.md#android-runtime-switch)区分候选和已启用站点。游客从账户菜单或启动恢复页验证并确认切换。确认前返回保留发帖草稿，切换过程中返回不能中断操作。启动仅自动复验已启用站点，失败可重试或重选。登录前的面板不能切站。
 - Android 开发构建访问 `https://localhost:5000` 时，仅允许匿名业务请求按开发规则接受本地证书。登录前须配置[原生实例发现](configuration.md#native-discovery)并使用设备信任的 HTTPS。浏览器允许继续不能替代客户端的证书校验。iOS 仍须显式开启开发例外且 Gateway 为 loopback。
 
 ## 榜单到公开主页
@@ -232,7 +233,7 @@ Flutter 当前承接公开商城的移动浏览入口。
 
 Flutter 原生 forum detail、docs detail 与 shop detail 使用与 Web 公开路由一致的复制口径。
 
-- 复制内容由当前 `RADISH_GATEWAY_BASE_URL` 派生的 Gateway Base URL 加 Web 公开路径组成。
+- 复制内容由当前实例的 Gateway 地址加 Web 公开路径组成。未启用其他站点时使用构建配置 `RADISH_GATEWAY_BASE_URL`。
 - forum detail 只有在 `Post.PublicId` 可用时展示可复制的 `/forum/post/:publicId`；旧 long `postId` 仍可作为打开兼容 fallback，但不作为复制口径。
 - docs detail 使用 `/docs/:slug`；16 位以上纯数字旧 long slug 不生成公开复制链接。
 - shop detail 使用 `/shop/product/:productId`。

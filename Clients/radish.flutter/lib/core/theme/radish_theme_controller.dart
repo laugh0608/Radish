@@ -182,10 +182,12 @@ class RadishThemeController extends ChangeNotifier {
 
   RadishThemeState _state = RadishThemeState.initial();
   int _syncGeneration = 0;
+  int _preferenceWrites = 0;
   ServerIdentity? _instance;
 
   RadishThemeState get state => _state;
   ServerIdentity? get instance => _instance;
+  bool get hasPendingPreferenceWrite => _preferenceWrites > 0;
 
   void previewTheme(RadishThemeId themeId) {
     if (_state.isSyncing || _state.previewTheme == themeId) {
@@ -342,6 +344,7 @@ class RadishThemeController extends ChangeNotifier {
     final activeEntitlement = _state.activeEntitlement;
     final normalizedAccessToken = _normalized(accessToken);
     final actionGeneration = _syncGeneration;
+    ++_preferenceWrites;
     try {
       await _preferenceStore.writeBuiltInTheme(themeId);
     } catch (_) {
@@ -353,6 +356,8 @@ class RadishThemeController extends ChangeNotifier {
         ),
       );
       return;
+    } finally {
+      --_preferenceWrites;
     }
 
     if (actionGeneration != _syncGeneration) {

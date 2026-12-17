@@ -19,7 +19,7 @@
 
 ## 客户端交付目标
 
-2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 的游客选择、认证隔离、本地私域隔离和[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已通过[本地双实例主流程联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。[Android 第三批](../frontend/client-server-connection-plan.md#android-auth-binding)已完成构建站点认证的离线验证和 Debug 构建。升级后须重登，游客可保存候选，暂不开放切换。官方服务暂未开放。
+2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 的游客选择、认证隔离、本地私域隔离和[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已通过[本地双实例主流程联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。[Android 第四批](../frontend/client-server-connection-plan.md#android-runtime-switch)已通过私域隔离和切换的离线测试，Debug APK 已构建并验签。升级后须重登，游客可明确切站。未启用的候选不自动联网。官方服务暂未开放。
 
 ## 功能优先与依赖维护边界
 
@@ -31,7 +31,7 @@
 
 ## 接下来的事项
 
-1. **评估 [Android 第四批私域隔离与切换](../frontend/client-server-connection-plan.md#android-auth-binding)。** 先核对待处理操作、通知与深链归属、图片缓存及会话切换。未绑定的外部论坛跳转继续暂停。确认隔离和恢复方案后再启用切站，双 AVD 运行验收另行确认。
+1. **准备 [Android 第五批双实例验收](../frontend/client-server-connection-plan.md#android-runtime-switch)。** 固定同一 APK，核对手机和平板 AVD 的空间、受信任 HTTPS 和两套隔离实例。端口、测试数据和清理范围单独确认后再启动。验证 A → B → A、浏览器回调、同编号内容、进程重建和单站故障。无实例归属的外部论坛跳转继续暂停。
 2. **官方服务开放后按[客户端连接标准](../frontend/client-server-connection-plan.md#验收标准)单独验收。** Gateway 标准 OIDC 发现和 JWKS 已通过[本机 HTTPS 双实例验收](../records/gateway-oidc-https-2026-12-17.md)，签发方、协议地址、签名公钥与单站故障隔离均符合预期。原生实例发现和固定登录路径保持不变。
 3. **功能收口后集中验收桌面平台。** 日志候选与计划内产品功能完成、准备正式发布并转入长期维护时，再启动 P8-C Windows、P8-D Linux 和 P8-E 成组验收。届时按平台核对工具链、安全存储、窗口输入、重启和分发条件。日常功能迭代在本机 macOS 验证，产品需要的数据库和浏览器按功能使用。
 
@@ -53,7 +53,7 @@
 | --- | --- | --- |
 | Web（PC / mobile） | 正式 Web 已发布；F4-B 至 F4-Q、F4-S 与 F4-R Web 页面族 / 主题门禁已关闭 | 后续维护、每批候选回归和独立发布 / 部署复核 |
 | Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛详情页返回保护与回答回执已通过定向测试 | 新改动仍按影响面复核；共享测试不替代平台验收 |
-| Android | P6 双 AVD 验收，`Android UI AVD RC Go`。候选管理和实例认证通过离线测试，Debug APK 已构建并验签 | 私域与外部入口复核、切换、浏览器回调与双实例运行验收，P6-C 真机、正式签名与外部分发 |
+| Android | P6 双 AVD 验收，`Android UI AVD RC Go`。候选管理、实例认证、私域隔离与运行时切换通过离线测试，Debug APK 已构建并验签 | 双 AVD 新包双实例运行验收、系统浏览器与 Keystore、P6-C 真机、正式签名与外部分发 |
 | iOS | P7-C `Simulator Go`、P7-D1 minimal readiness 已关闭 | 无付费会员与测试真机，P7-D2 / D3 暂缓；External TestFlight / App Store 后置 |
 | macOS | P8-B1 工程与 P8-B2 单实例本地运行态 `Go`。应用下限 13.0，双架构 Release 已在 Apple Silicon 复验本地双实例、论坛详情、会话恢复与登录回调 | 最低系统实机兼容性、正式签名与跨版本登录延续、公证、安装包与分发 |
 | Windows / Linux | 共享 expanded UI 可继承；runtime 仍为显式 `unsupported` 内存 shell | Windows P8-C、Linux P8-D 平台建设及 P8-E 成组门禁 |

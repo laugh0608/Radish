@@ -195,7 +195,7 @@ class _ServerPanelState extends State<_ServerPanel> {
                           Text('实例 ID  ${active.instanceId}',
                               style: theme.textTheme.bodySmall),
                         if (widget.forLogin) ...[
-                          if (controller.onActivate == null) ...[
+                          if (theme.platform == TargetPlatform.android) ...[
                             const SizedBox(height: RadishSpacing.small),
                             Text('登录前会验证当前服务器。旧版登录记录无法确认归属，升级后请重新登录。',
                                 style: theme.textTheme.bodySmall),
@@ -238,11 +238,13 @@ class _ServerPanelState extends State<_ServerPanel> {
               Text('自部署服务器', style: theme.textTheme.titleMedium),
               const SizedBox(height: RadishSpacing.xSmall),
               Text(
-                controller.onActivate == null
-                    ? '目前仅支持验证并保存地址。登录和浏览内容仍使用当前服务器。'
-                    : widget.forLogin
-                        ? '保存地址后，可在游客菜单中切换服务器。'
-                        : '地址仅保存在本机。确认切换后才会从新服务器加载内容。',
+                switch ((controller.onActivate != null, widget.forLogin)) {
+                  (false, _) => '目前仅支持验证并保存地址。登录和浏览内容仍使用当前服务器。',
+                  (true, true) => '保存地址后，可在游客菜单中切换服务器。',
+                  (true, false) when !controller.verifySavedOnRestore =>
+                    '地址仅保存在本机。切换前请先验证地址，再确认切换。',
+                  _ => '地址仅保存在本机。确认切换后才会从新服务器加载内容。',
+                },
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: tokens.textMuted),
               ),

@@ -86,13 +86,17 @@ final class ServerSelectionController extends ChangeNotifier {
       _saved = _discovery.decodeStoredIdentity(value);
       _damaged = _saved == null;
     }
-    if (_saved == null || !verifySavedOnRestore) {
+    if (_saved == null) {
       _setStatus(ServerSelectionStatus.idle);
       return;
     }
     if (_saved == active && !recovering) {
       // 启动或切换时已经复验过当前实例。
       _setStatus(ServerSelectionStatus.verified);
+      return;
+    }
+    if (!verifySavedOnRestore) {
+      _setStatus(ServerSelectionStatus.idle);
       return;
     }
     await _checkAddress(_saved!.origin);

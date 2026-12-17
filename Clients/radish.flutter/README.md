@@ -11,7 +11,7 @@
 - 当前为 Android、iOS 与 macOS 已建立平台基座的原生客户端；macOS 应用最低版本为 13.0，本机双实例主流程已通过，Windows / Linux 在共享 UI 和平台门禁通过后分别产品化
 - `discover / forum / docs / profile` 四个高价值入口的首批真实只读页面
 - Android / iOS / macOS 通过系统浏览器登录和退出，会话与授权尝试使用 Android Keystore / Apple Keychain 支撑的安全存储。Android 和 macOS 游客最近访问只存内存，登录后按实例和账户分区，登录回跳随本次授权尝试保存。请求前统一处理临近过期 token，同一 token 并发 refresh 合并，首次 `401` 只强制 refresh 后重试一次
-- [Android 实例认证](../../Docs/frontend/client-server-connection-plan.md#android-auth-binding)只绑定构建站点。升级后须重登，使用独立的 `radish_auth_v2`，保留旧数据并停用迁移。候选可验证、保存和替换，重启不自动访问候选。暂停无实例归属的外部论坛跳转。切站目前仅在 macOS 开放。
+- [Android 实例认证与切换](../../Docs/frontend/client-server-connection-plan.md#android-runtime-switch)已通过离线验证，双实例 AVD 运行另验。升级后须重登，使用独立的 `radish_auth_v2`，旧数据原地保留。游客可验证、保存并明确启用站点，已登录须先退出。重启仅自动复验已启用站点，失败可重试或重选。无实例归属的外部论坛跳转继续停用。
 - macOS [会话恢复](../../Docs/features/flutter-native-product-ui-design.md#macos-session-recovery)会等待必要的刷新和保存。钥匙串读取超过 10 秒可选择游客模式，系统读取结束前无法登录或切站。窗口已在前台也能收到回调通知。
 - Native OIDC authorization attempt 自打开系统浏览器起有效 `15` 分钟，以覆盖系统浏览器交互、开发证书确认与 Activity / Flutter owner 重建；state、PKCE、redirect 绑定、超时与重放校验继续 fail closed，并保持一次性消费
 - forum feed、forum detail、问答回答、评论分页、子评论分页、评论发布 / 回复、作者编辑帖子正文 / 根评论、作者跳转与 detail 原地登录续接；回答失败重试复用 `forum-answer:` 提交意图 key，评论 / 回复失败重试复用 `forum-comment:` 提交意图 key，帖子 / 评论编辑失败重试复用 `forum-post-edit:` / `forum-comment-edit:` 提交意图 key
@@ -51,7 +51,7 @@
 
 ## 公开路由与链接口径
 
-Flutter 原生详情不定义 Flutter 专属公开 URL。forum detail、docs detail 与 shop detail 展示和复制的公开链接统一由当前 `RADISH_GATEWAY_BASE_URL` 加 Web 公开路由组成：
+Flutter 原生详情不定义 Flutter 专属公开 URL。forum detail、docs detail 与 shop detail 展示和复制的公开链接统一由当前实例的 Gateway 地址 加 Web 公开路由组成：
 
 - forum detail：仅当帖子返回 `Post.PublicId` 时生成 `/forum/post/:publicId` 公开复制链接；旧 `postId` 仍可作为打开兼容 fallback，但不作为分享地址展示
 - docs detail：使用 `/docs/:slug`；16 位以上纯数字旧 long slug 只承担兼容打开能力，不生成公开复制链接
@@ -123,7 +123,7 @@ macOS 从游客菜单验证、保存并确认启用服务器。保存候选不�
 https://localhost:5000
 ```
 
-构建或运行时可通过 `--dart-define` 指定目标环境。当前保持 API / Auth / Gateway 同源，统一由 `RADISH_GATEWAY_BASE_URL` 派生，不额外引入 Flutter 专属 BFF。development 缺省保留本机入口；testing / production 必须显式提供合法 HTTPS origin，对缺失、非法、loopback / IP、保留示例域名或本地证书 opt-in fail closed。
+构建或运行时可通过 `--dart-define` 指定目标环境。当前保持 API / Auth / Gateway 同源，默认从 `RADISH_GATEWAY_BASE_URL` 派生。Android 和 macOS 启用其他站点后使用该站点经复验的 HTTPS origin。development 缺省保留本机入口；testing / production 必须显式提供合法 HTTPS origin，对缺失、非法、loopback / IP、保留示例域名或本地证书 opt-in fail closed。
 
 可用参数：
 

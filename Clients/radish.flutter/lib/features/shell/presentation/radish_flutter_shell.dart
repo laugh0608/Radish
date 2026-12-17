@@ -521,25 +521,37 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
     _openForumDetailTarget(target);
   }
 
+  // 已读写入和详情跳转可能跨过退出，不能把原通知交给同编号的新账户。
+  bool _isNotificationSession(int epoch) =>
+      !_instanceBound ||
+      (widget.sessionController.sessionEpoch == epoch &&
+          widget.sessionController.state.isAuthenticated);
+
   Future<void> _openNotificationList() async {
     final notifications = _notificationItems;
-    if (notifications.isEmpty) {
+    final epoch = widget.sessionController.sessionEpoch;
+    if (notifications.isEmpty || !_isNotificationSession(epoch)) {
       return;
     }
 
     final selectedNotification = await showRadishNotificationList(
       context: context,
       notifications: notifications,
-      onMarkAsRead: _markNotificationAsRead,
+      onMarkAsRead: (notification) =>
+          _markNotificationAsRead(notification, epoch),
     );
-    if (!mounted || selectedNotification == null) {
+    if (!mounted ||
+        !_isNotificationSession(epoch) ||
+        selectedNotification == null) {
       return;
     }
 
-    final markReadIssueMessage = await _markSelectedNotificationAsRead(
-      selectedNotification.notification,
-    );
-    if (!mounted) {
+    final notification = selectedNotification.notification;
+    final markReadIssueMessage =
+        notification.notificationId?.trim().isNotEmpty == true
+            ? await _markNotificationAsRead(notification, epoch)
+            : null;
+    if (!mounted || !_isNotificationSession(epoch)) {
       return;
     }
 
@@ -554,23 +566,11 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
     _openForumDetailTarget(selectedNotification.target);
   }
 
-  Future<String?> _markSelectedNotificationAsRead(
-    NotificationListItem notification,
-  ) {
-    final notificationId = notification.notificationId?.trim();
-    if (notification.isRead ||
-        notificationId == null ||
-        notificationId.isEmpty) {
-      return Future<String?>.value();
-    }
-
-    return _markNotificationAsRead(notification);
-  }
-
   Future<String?> _markNotificationAsRead(
     NotificationListItem notification,
+    int epoch,
   ) async {
-    if (notification.isRead) {
+    if (!mounted || !_isNotificationSession(epoch) || notification.isRead) {
       return null;
     }
 
@@ -590,7 +590,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
         accessToken: accessToken,
         notificationId: notificationId,
       );
-      if (!mounted) {
+      if (!mounted || !_isNotificationSession(epoch)) {
         return null;
       }
 
@@ -765,6 +765,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
 
   Future<void> _loadNotificationItems() async {
     final requestId = ++_notificationLookupRequestId;
+    final epoch = widget.sessionController.sessionEpoch;
     final accessToken =
         widget.sessionController.state.session?.accessToken.trim();
     if (accessToken == null || accessToken.isEmpty) {
@@ -786,7 +787,9 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
         accessToken: accessToken,
         pageSize: 20,
       );
-      if (!mounted || requestId != _notificationLookupRequestId) {
+      if (!mounted ||
+          requestId != _notificationLookupRequestId ||
+          !_isNotificationSession(epoch)) {
         return;
       }
 
@@ -798,7 +801,9 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
             : RadishNotificationLookupState.available;
       });
     } catch (_) {
-      if (!mounted || requestId != _notificationLookupRequestId) {
+      if (!mounted ||
+          requestId != _notificationLookupRequestId ||
+          !_isNotificationSession(epoch)) {
         return;
       }
 

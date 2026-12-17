@@ -1,5 +1,27 @@
 part of 'native_instance_discovery_test.dart';
 
+class _PendingThemeWrite extends InMemoryRadishThemePreferenceStore {
+  final release = Completer<void>();
+
+  @override
+  Future<void> writeBuiltInTheme(RadishThemeId themeId) async {
+    await release.future;
+    await super.writeBuiltInTheme(themeId);
+  }
+}
+
+class _PendingAttemptDelete extends InMemorySecureValueStore {
+  final release = Completer<void>();
+
+  @override
+  Future<void> delete(String key) async {
+    if (key == SecureAuthorizationAttemptStore.boundStorageKey) {
+      await release.future;
+    }
+    await super.delete(key);
+  }
+}
+
 void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
   group('Android server selection', () {
     const savedKey = ServerSelectionController.storageKey;
@@ -7,7 +29,7 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
     final address = find.byKey(const Key('server-address'));
     final account = find.byKey(const Key('radish-account-action'));
     late _ServerTraffic traffic;
-    late InMemoryStringPreferenceStore preferences;
+    late _FailingPreferences preferences;
     late InMemorySecureValueStore secure;
     late List<String> lifecycle;
     const sessionKey = SecureSessionStore.boundStorageKey;
@@ -16,7 +38,7 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
 
     setUp(() {
       traffic = _ServerTraffic(document);
-      preferences = InMemoryStringPreferenceStore();
+      preferences = _FailingPreferences();
       secure = InMemorySecureValueStore();
       lifecycle = [];
       legacyCalls = [];
@@ -49,14 +71,16 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
       }
     }
 
-    Future<void> launch(WidgetTester tester, {RadishThemeId? theme}) async {
+    Future<void> launch(WidgetTester tester,
+        {RadishThemeId? theme,
+        RadishThemePreferenceStore? themePreferences}) async {
       await tester.pumpWidget(NativeServerHost(
         key: UniqueKey(),
         platform: RadishPlatformKind.android,
         buildEnvironment: _development.environment,
         preferences: preferences,
         secureValues: secure,
-        themePreferences:
+        themePreferences: themePreferences ??
             InMemoryRadishThemePreferenceStore(initialTheme: theme),
       ));
       await tester.pumpAndSettle();
@@ -74,9 +98,7 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
     Future<void> open(WidgetTester tester) async {
       await tap(tester, account);
       await tap(tester, find.text('服务器选择'));
-      expect(find.textContaining('目前仅支持验证并保存地址'), findsOneWidget);
-      expect(find.text('切换到已保存的服务器'), findsNothing);
-      expect(find.text('切回构建服务器'), findsNothing);
+      expect(find.textContaining('切换前请先验证地址'), findsOneWidget);
     }
 
     Future<void> close(WidgetTester tester) async {
@@ -121,6 +143,347 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
     Iterable<(Uri, _Request)> exchanges() =>
         traffic.requests.where((r) => r.$1.path == '/connect/token');
 
+    Future<void> chooseSaved(WidgetTester tester) async {
+      await open(tester);
+      if (find.text('切换到已保存的服务器').evaluate().isEmpty) {
+        await tap(tester, find.text('验证地址'));
+      }
+      await tap(tester, find.text('切换到已保存的服务器'));
+    }
+
+    Future<void> signIn(WidgetTester tester, ServerIdentity site) async {
+      final authorize = await login(tester);
+      expect(authorize.origin, site.origin);
+      traffic.accessToken =
+          accessToken().replaceFirst('signature', site.instanceId);
+      traffic.callback =
+          callback(authorize.queryParameters['state']!, issuer: site.issuer);
+      await traffic.signalCallback(tester);
+      await tester.pumpAndSettle();
+      expect(app(tester).sessionController.state.session?.instance, site);
+      expect(exchanges().last.$1.origin, site.origin);
+    }
+
+    Future<void> notifications(WidgetTester tester) async {
+      await tap(tester, find.byKey(const Key('radish-notification-action')));
+      await tap(tester, find.text('查看通知'));
+    }
+
+    testWidgets(
+        'activation waits for outstanding built-in theme writes before rebuilding',
+        (tester) => traffic.run(() async {
+              prepare(tester, const Size(800, 960));
+              final pending = _PendingThemeWrite();
+              await launch(tester, themePreferences: pending);
+              final current = app(tester);
+              final selection = current.serverSelector!.controller;
+              final write = current.themeController!.selectTheme(
+                  themeId: RadishThemeId.defaultTheme, accessToken: null);
+              await expectLater(selection.onActivate!(_serverB),
+                  throwsA(ServerSwitchFailure.busy));
+              expect(await preferences.read(activeKey), isNull);
+              pending.release.complete();
+              await write;
+              await selection.onActivate!(_serverB);
+              await tester.pumpAndSettle();
+              expect(app(tester).themeController!.state.currentTheme,
+                  RadishThemeId.defaultTheme);
+            }));
+
+    testWidgets(
+        'Back and a late browser return cannot interrupt an Android switch',
+        (tester) => traffic.run(() async {
+              prepare(tester, const Size(390, 844));
+              final pending = _PendingAttemptDelete();
+              secure = pending;
+              await preferences.write(savedKey, jsonEncode(_serverB.toJson()));
+              await launch(tester);
+              final original = app(tester);
+              final state = (await login(tester)).queryParameters['state']!;
+              final activate = original.serverSelector!.controller.onActivate!;
+              await expectLater(
+                  activate(_serverB), throwsA(ServerSwitchFailure.busy));
+              await lifecycleEvent(tester, AppLifecycleState.paused);
+              await lifecycleEvent(tester, AppLifecycleState.resumed);
+              await tester.pumpAndSettle();
+              expect(await secure.read(attemptKey), isNotNull);
+              await chooseSaved(tester);
+              final confirm = find.text('确认切换');
+              await tester.ensureVisible(confirm);
+              await tester.pumpAndSettle();
+              await tester.tap(confirm);
+              await tester.pump();
+              await tester.binding.handlePopRoute();
+              await tester.pump();
+              expect(find.text('正在复验并切换…'), findsOneWidget);
+              expect(lifecycle, isEmpty);
+              expect(await preferences.read(activeKey), isNull);
+              traffic.callback = callback(state);
+              await traffic.signalCallback(tester);
+              await tester.pump();
+              expect(traffic.callback, isNotNull);
+              pending.release.complete();
+              await tester.pumpAndSettle();
+              expect(app(tester).serverSelector!.controller.active, _serverB);
+              expect(app(tester).sessionController.state.isAnonymous, isTrue);
+              expect(traffic.callback, isNull);
+              expect(exchanges(), isEmpty);
+              expect(await secure.read(attemptKey), isNull);
+              await tester.binding.handlePopRoute();
+              await tester.pumpAndSettle();
+              expect(lifecycle, ['moveTaskToBack']);
+            }));
+
+    testWidgets(
+        'phone switches A to B to A with isolated notifications, recent visits and credentials',
+        (tester) => traffic.run(() async {
+              prepare(tester, const Size(390, 844));
+              traffic.showNotifications = true;
+              await preferences.write(savedKey, jsonEncode(_serverB.toJson()));
+              await launch(tester);
+              await signIn(tester, _serverA);
+              final original = app(tester);
+              final accountA = original.instanceFollowUps!.forum;
+              await accountA.writeRecentProfileUserId('A-only');
+              await notifications(tester);
+              expect(find.text('站点 A 的留言'), findsOneWidget);
+              await tester.binding.handlePopRoute();
+              await tester.pumpAndSettle();
+              await expectLater(
+                  original.serverSelector!.controller.onActivate!(_serverB),
+                  throwsA(ServerSwitchFailure.busy));
+              await tap(tester, account);
+              expect(find.text('服务器选择'), findsNothing);
+              await tap(tester, find.text('退出登录'));
+              final oldLogout = traffic.browser.last;
+              await tap(tester, find.text('论坛'));
+              expect(find.text('站点 A 的置顶帖'), findsOneWidget);
+              final cache = PaintingBinding.instance.imageCache;
+              final avatar = NetworkImage('${_serverA.origin}/avatar/42');
+              cache.putIfAbsent(
+                  avatar,
+                  () => OneFrameImageStreamCompleter(
+                      Completer<ImageInfo>().future));
+              expect(cache.containsKey(avatar), isTrue);
+              await chooseSaved(tester);
+              expect(find.byType(AlertDialog), findsOneWidget);
+              await tap(tester, find.text('确认切换'));
+              expect(cache.containsKey(avatar), isFalse);
+              final second = app(tester);
+              expect(second.environment.gatewayBaseUrl, _serverB.origin);
+              expect(second.sessionController.state.isAnonymous, isTrue);
+              expect(second.serverSelector!.controller.active, _serverB);
+              expect(jsonDecode((await preferences.read(activeKey))!),
+                  _serverB.toJson());
+              expect(
+                  await second.instanceFollowUps!.forum
+                      .readRecentProfileUserId(),
+                  isNull);
+              await expectLater(
+                  original.serverSelector!.controller.onActivate!(_serverA),
+                  throwsA(ServerSwitchFailure.stale));
+              await tap(tester, find.text('论坛'));
+              expect(find.text('站点 B 的置顶帖'), findsOneWidget);
+              expect(find.text('站点 A 的置顶帖'), findsNothing);
+              traffic.requests.clear();
+              await signIn(tester, _serverB);
+              traffic.callback = jsonEncode({
+                'type': 'logout',
+                'state': oldLogout.queryParameters['state']
+              });
+              await traffic.signalCallback(tester);
+              await tester.pumpAndSettle();
+              expect(second.sessionController.state.session?.userId, '42');
+              expect(
+                  await second.instanceFollowUps!.forum
+                      .readRecentProfileUserId(),
+                  isNull);
+              await second.instanceFollowUps!.forum
+                  .writeRecentProfileUserId('B-only');
+              await notifications(tester);
+              expect(find.text('站点 B 的留言'), findsOneWidget);
+              expect(find.text('站点 A 的留言'), findsNothing);
+              await tester.binding.handlePopRoute();
+              await tester.pumpAndSettle();
+              await launch(tester);
+              expect(app(tester).sessionController.state.session?.instance,
+                  _serverB);
+              expect(
+                  await app(tester)
+                      .instanceFollowUps!
+                      .forum
+                      .readRecentProfileUserId(),
+                  'B-only');
+              expect(
+                  traffic.requests.every((r) => r.$1.origin == _serverB.origin),
+                  isTrue);
+              final tokens = traffic.requests
+                  .map((r) => r.$2.headers.values['authorization']?.single)
+                  .whereType<String>();
+              expect(tokens, isNotEmpty);
+              expect(tokens, everyElement('Bearer ${traffic.accessToken}'));
+              await tap(tester, account);
+              await tap(tester, find.text('退出登录'));
+              await open(tester);
+              await tap(tester, find.text('切回构建服务器'));
+              await tap(tester, find.text('确认切换'));
+              expect(app(tester).serverSelector!.controller.active, _serverA);
+              expect(app(tester).sessionController.state.isAnonymous, isTrue);
+              expect(jsonDecode((await preferences.read(savedKey))!),
+                  _serverB.toJson());
+              traffic.requests.clear();
+              await launch(tester);
+              expect(
+                  traffic.requests.first.$1.path, '/connect/radish-instance');
+              await signIn(tester, _serverA);
+              expect(
+                  traffic.requests.every((r) => r.$1.origin == _serverA.origin),
+                  isTrue);
+              expect(
+                  await app(tester)
+                      .instanceFollowUps!
+                      .forum
+                      .readRecentProfileUserId(),
+                  'A-only');
+              expect(lifecycle, isEmpty);
+            }));
+
+    testWidgets(
+        'late notification writes block activation and cannot open a detail after logout',
+        (tester) => traffic.run(() async {
+              prepare(tester, const Size(800, 960));
+              traffic.showNotifications = true;
+              traffic.markRead = Completer<void>();
+              await launch(tester);
+              await signIn(tester, _serverA);
+              await notifications(tester);
+              await tap(tester, find.text('站点 A 的留言'));
+              final current = app(tester);
+              final mark = traffic.requests
+                  .where((r) => r.$1.path.endsWith('/MarkAsRead'))
+                  .single;
+              expect(mark.$1.origin, _serverA.origin);
+              await current.sessionController.clearSession();
+              await tester.pumpAndSettle();
+              final activate = current.serverSelector!.controller.onActivate!;
+              await expectLater(
+                  activate(_serverB), throwsA(ServerSwitchFailure.busy));
+              expect(await preferences.read(activeKey), isNull);
+              traffic.markRead!.complete();
+              await tester.pumpAndSettle();
+              expect(find.text('帖子详情'), findsNothing);
+              expect(find.textContaining('标记已读失败'), findsNothing);
+              await activate(_serverB);
+              await tester.pumpAndSettle();
+              expect(app(tester).serverSelector!.controller.active, _serverB);
+              expect(
+                  traffic.requests
+                      .where((r) => r.$1.path.endsWith('/MarkAsRead')),
+                  hasLength(1));
+            }));
+
+    testWidgets(
+        'back and storage failure preserve a phone draft until explicit discard',
+        (tester) => traffic.run(() async {
+              prepare(tester, const Size(390, 844));
+              await preferences.write(savedKey, jsonEncode(_serverB.toJson()));
+              await launch(tester);
+              final original = app(tester);
+              await tap(tester, find.text('论坛'));
+              final compose = find.byKey(const Key('forum-open-composer'));
+              final hide = find.byKey(const Key('forum-composer-close'));
+              await tap(tester, compose);
+              await tester.enterText(find.byType(TextField).first, 'A 站未发布的草稿');
+              await tap(tester, hide);
+              await secure.write(attemptKey, 'pending attempt');
+              await secure.write(sessionKey, 'suspended session');
+              await chooseSaved(tester);
+              expect(find.text('放弃草稿并切换'), findsOneWidget);
+              await tester.binding.handlePopRoute();
+              await tester.pumpAndSettle();
+              expect(find.byType(AlertDialog), findsNothing);
+              expect(address, findsOneWidget);
+              await close(tester);
+              expect(await secure.read(attemptKey), 'pending attempt');
+              expect(await secure.read(sessionKey), 'suspended session');
+              await chooseSaved(tester);
+              preferences.failWrite = true;
+              await tap(tester, find.text('放弃草稿并切换'));
+              expect(find.textContaining('未能保存切换结果'), findsOneWidget);
+              expect(app(tester), same(original));
+              expect(await preferences.read(activeKey), isNull);
+              expect(await secure.read(attemptKey), isNull);
+              expect(await secure.read(sessionKey), isNull);
+              await tap(tester, find.text('取消'));
+              await close(tester);
+              await tap(tester, compose);
+              expect(find.text('A 站未发布的草稿'), findsOneWidget);
+              await tap(tester, hide);
+              preferences.failWrite = false;
+              await chooseSaved(tester);
+              await tap(tester, find.text('放弃草稿并切换'));
+              expect(app(tester).environment.gatewayBaseUrl, _serverB.origin);
+              await tap(tester, find.text('论坛'));
+              await tap(tester, compose);
+              expect(find.text('A 站未发布的草稿'), findsNothing);
+            }));
+
+    testWidgets(
+        'a failed active site never falls back and recovery checks a changed UUID twice',
+        (tester) => traffic.run(() async {
+              prepare(tester, const Size(390, 740));
+              final old = jsonEncode(_serverB.toJson());
+              await preferences.write(activeKey, old);
+              await preferences.write(savedKey, old);
+              await secure.write(attemptKey, 'old attempt');
+              await secure.write(sessionKey, 'suspended session');
+              await secure.write(SecureSessionStore.storageKey, 'untouched');
+              traffic.identities.remove(_serverB.origin);
+              await launch(tester);
+              expect(find.text('未能恢复服务器'), findsOneWidget);
+              expect(find.byType(RadishApp), findsNothing);
+              expect(traffic.requests.single.$1.origin, _serverB.origin);
+              final replacement = (
+                origin: _serverB.origin,
+                instanceId: _serverA.instanceId,
+                issuer: _serverB.issuer
+              );
+              traffic.identities[_serverB.origin] = replacement;
+              await tap(tester, find.text('重试连接'));
+              expect(find.textContaining('服务器身份已改变'), findsOneWidget);
+              await tap(tester, find.text('重新选择服务器'));
+              expect(traffic.requests, hasLength(2));
+              await tap(tester, find.text('验证地址'));
+              expect(find.textContaining('实例 ID 已改变'), findsOneWidget);
+              await tap(tester, find.text('确认替换'));
+              expect(await preferences.read(activeKey), old);
+              await tap(tester, find.text('切换到已保存的服务器'));
+              expect(find.textContaining('请核对后再继续'), findsOneWidget);
+              traffic.identities[_serverB.origin] = _serverB;
+              await tap(tester, find.text('确认切换'));
+              expect(
+                  find.descendant(
+                      of: find.byType(AlertDialog),
+                      matching: find.textContaining('服务器身份已改变')),
+                  findsOneWidget);
+              expect(await secure.read(sessionKey), 'suspended session');
+              expect(await secure.read(attemptKey), 'old attempt');
+              expect(await preferences.read(activeKey), old);
+              await tap(tester, find.text('取消'));
+              traffic.identities[_serverB.origin] = replacement;
+              await tap(tester, find.text('切换到已保存的服务器'));
+              await tap(tester, find.text('确认切换'));
+              expect(
+                  app(tester).serverSelector!.controller.active, replacement);
+              expect(await secure.read(sessionKey), isNull);
+              expect(await secure.read(attemptKey), isNull);
+              expect(await secure.read(SecureSessionStore.storageKey),
+                  'untouched');
+              expect(
+                  traffic.requests.every((r) => r.$1.origin == _serverB.origin),
+                  isTrue);
+            }));
+
     test(
         'the local Android development TLS exception never applies to discovery',
         () async {
@@ -149,8 +512,6 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
         'phone saves anonymously, restarts locally and still logs in at the build site',
         (tester) => traffic.run(() async {
               prepare(tester, const Size(390, 844));
-              final unrelatedActive = jsonEncode(_serverB.toJson());
-              await preferences.write(activeKey, unrelatedActive);
               await secure.write(
                   SecureSessionStore.storageKey, 'other session');
               await secure.write(
@@ -158,7 +519,8 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               await launch(tester);
               expect(app(tester).sessionController.verifyInstance, isNotNull);
               expect(app(tester).instanceFollowUps, isNotNull);
-              expect(app(tester).serverSelector!.controller.onActivate, isNull);
+              expect(
+                  app(tester).serverSelector!.controller.onActivate, isNotNull);
               await open(tester);
               expect(find.byType(BottomSheet), findsOneWidget);
               tester.view.viewInsets = const FakeViewPadding(bottom: 285);
@@ -170,7 +532,8 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               await tap(tester, find.text('确认保存'));
               expect(jsonDecode((await preferences.read(savedKey))!),
                   _serverB.toJson());
-              expect(find.text('切换到已保存的服务器'), findsNothing);
+              expect(find.text('切换到已保存的服务器'), findsOneWidget);
+              expect(await preferences.read(activeKey), isNull);
               expect(traffic.browser, isEmpty);
               final candidate = traffic.requests
                   .where((r) => r.$1.origin == _serverB.origin)
@@ -192,6 +555,8 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               expect(selection.active, isNull);
               await open(tester);
               expect(find.text('本机已保存'), findsOneWidget);
+              expect(find.text('切换到已保存的服务器'), findsNothing);
+              expect(find.text('切回构建服务器'), findsNothing);
               await close(tester);
               await tap(tester, account);
               await tap(tester, find.text('登录').last);
@@ -226,7 +591,7 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               expect(
                   await secure.read(SecureAuthorizationAttemptStore.storageKey),
                   'other attempt');
-              expect(await preferences.read(activeKey), unrelatedActive);
+              expect(await preferences.read(activeKey), isNull);
             }));
 
     testWidgets(
@@ -432,7 +797,7 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               final store =
                   SecureSessionStore(secureValues: secure, instanceBound: true);
               await store.write(expired);
-              await preferences.write(activeKey, jsonEncode(_serverB.toJson()));
+              await preferences.write(savedKey, jsonEncode(_serverB.toJson()));
               traffic.accessToken = accessToken();
               await launch(tester);
               final authRequests = traffic.requests
