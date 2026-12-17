@@ -274,9 +274,12 @@ services:
 
 部署态下，`Api / Auth / Gateway` 三个宿主都会优先根据 `RADISH_PUBLIC_URL` 推导统一的 CORS 允许来源；只有未提供该变量时，才回退到各自 `appsettings.json` 中的开发默认值。
 
-补充说明：
+<a id="oidc-public-origin"></a>
 
-- 未设置 `RADISH_PUBLIC_URL` 时，`Radish.Api` 使用 `Authority=http://localhost:5200` 直接向 Auth 获取 OIDC 元数据。配置非空值后启用[部署态本地验签](./authentication.md#api-jwt-validation)。两条路径都不能证明 [Gateway 标准发现入口](./gateway.md#oidc-discovery)可达。
+**OIDC 公开地址与验签**
+
+- [Gateway 标准发现与 JWKS](./gateway.md#oidc-discovery)优先使用 `RADISH_PUBLIC_URL`。未设置时读取 `GatewayService:PublicUrl`，本机默认 `https://localhost:5000`。使用与 Auth 的 `OpenIddict:Server:Issuer` 一致的 HTTPS 根地址，保留非默认端口，不带凭据、路径前缀、查询或片段。外层 TLS 代理须传递公开主机、端口和 `https`。Gateway 与 Auth 各自读取配置，验收时核对实际 `issuer` 和 `jwks_uri`。
+- 未设置 `RADISH_PUBLIC_URL` 时，`Radish.Api` 使用 `Authority=http://localhost:5200` 直接向 Auth 获取 OIDC 元数据。配置非空值后启用[部署态本地验签](./authentication.md#api-jwt-validation)。两条路径都不能证明 Gateway 发现入口可达。
 - 测试部署与生产部署下，`Radish.Api` 需要额外读取与 `Radish.Auth` 共享的 signing 证书路径和密码：
   - `OpenIddict__Encryption__SigningCertificatePath`
   - `OpenIddict__Encryption__SigningCertificatePassword`

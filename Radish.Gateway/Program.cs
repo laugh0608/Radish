@@ -180,6 +180,7 @@ return await RuntimeProcess.RunAsync("gateway", async () =>
         app.UseHttpsRedirection();
     }
 
+    app.UseOidcMetadataPolicy(app.Configuration);
     app.UseStaticFiles();
 
     // 启用 WebSocket 支持（用于 Vite HMR）

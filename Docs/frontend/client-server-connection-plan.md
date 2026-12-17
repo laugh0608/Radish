@@ -190,7 +190,7 @@ Windows / Linux 随发布准备期平台专题验收。联邦、跨实例内容�
 
 两站 `/connect/radish-instance` 与原生固定路径可用。官方服务、其他平台及正式分发未纳入此次结论。
 
-**标准 OIDC 元数据入口。** 首次联验中，直接向 Auth 请求发现文档时，已按各站转发上下文核对签发方和授权、换码、退出地址。经 Gateway 请求该文档时，两站都返回 502，原因见[默认路由与前端隔离条件](../guide/gateway.md#oidc-discovery)。原生客户端使用固定同源路径。标准发现和签名公钥的公开可达性仍需[单独评估](../planning/current.md#接下来的事项)。
+**标准 OIDC 元数据入口。** 首次联验直接向 Auth 核对了各站的签发方和授权、换码、退出地址。旧 Gateway 将发现请求发往已隔离的前端，两站均返回 502。现已为[标准发现和 JWKS](../guide/gateway.md#oidc-discovery)配置两条精确 GET 路由，真实 HTTPS 入口仍待[单独验收](../guide/authentication.md#oidc-gateway-check)。Flutter 继续使用原生实例发现和固定同源登录路径。
 
 **运行前核对。** 两套 Auth 分别配置稳定 UUID 和独立密钥，API 按所在实例的签发方和签名证书验签，Gateway 各自只转发至本站。两套数据目录和浏览器会话分开。两个 localhost 端口可以区分 origin，但同一浏览器的 Cookie 不按端口隔离。须使用干净的测试浏览器环境，换站前确认上次退出和会话隔离。不得修改原有用户会话、复用开发库或放宽 TLS 校验。
 

@@ -53,6 +53,8 @@ Radish.Gateway (http://gateway:5000，容器内仅提供 HTTP)
     ├─→ /console/** (管理控制台 → radish.console)
     ├─→ /Account/** (登录页面 → Radish.Auth :5200)
     ├─→ /connect/** (OIDC 端点 → Radish.Auth :5200)
+    ├─→ GET /.well-known/openid-configuration (发现文档 → Radish.Auth :5200)
+    ├─→ GET /.well-known/jwks (签名公钥 → Radish.Auth :5200)
     └─→ /** (前端应用 → radish.client，最低优先级)
 ```
 
@@ -152,6 +154,8 @@ Gateway 使用 YARP 进行路由转发，配置在 `appsettings.json` 的 `Rever
 | `/console/**` | radish.console (:3100) | 管理控制台 | 保留 `/console` 前缀，WebSocket |
 | `/Account/**` | Radish.Auth (:5200) | OIDC 登录页面 | X-Forwarded-* 头 |
 | `/connect/**` | Radish.Auth (:5200) | OIDC 协议端点及[原生实例发现](../frontend/client-server-connection-plan.md#discovery) | X-Forwarded-* 头，发现响应只使用部署配置 |
+| `GET /.well-known/openid-configuration` | Radish.Auth (:5200) | 标准 OIDC 发现文档 | 精确匹配，校验公开源 |
+| `GET /.well-known/jwks` | Radish.Auth (:5200) | OpenIddict 签名公钥集 | 精确匹配，校验公开源 |
 | `/web/session/**` | Radish.Auth (:5200) | 普通 Web 同源会话 | X-Forwarded-* 头，由代码声明并复用 authCluster |
 | `/hub/web/**` | Radish.Api (:5100) | 普通 Web 认证 Hub | WebSocket，由代码声明并复用 apiCluster |
 | `/hub/notification`、`/hub/chat`、`/hub/comment` | Radish.Api (:5100) | 既有实时连接、游客评论 | WebSocket，保留旧客户端入口 |
@@ -163,7 +167,15 @@ Gateway 使用 YARP 进行路由转发，配置在 `appsettings.json` 的 `Rever
 
 [默认配置](../../Radish.Gateway/appsettings.json)中，`GET /connect/radish-instance` 与授权、换码、退出共用 `auth-connect-route`。Auth 未配置[实例 UUID](./configuration.md#native-discovery)时，原生发现返回 404。
 
-`/.well-known/openid-configuration` 没有对应的 Auth 路由，按 `frontend-root` 交给前端。[本机双实例联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)隔离了前端目标，两个 Gateway 均返回 502。前端可用时还需核对响应类型和内容，不能将返回首页的 200 当作发现成功。公钥地址以 [Auth 发现文档](./authentication.md#oidc-metadata)的 `jwks_uri` 为准。
+标准发现供需要自动读取协议端点或签名公钥的客户端使用。`auth-oidc-discovery` 和 `auth-oidc-jwks` 以原路径转发到 `authCluster`，由 OpenIddict 生成响应。Gateway 不拼装或缓存文档。其他 `/.well-known/` 路径（包括 `oauth-authorization-server`）保留原有路由。
+
+[入口校验](../../Radish.Gateway/OidcMetadataPolicy.cs)在处理转发头和现有 HTTPS 重定向后执行，仅限制上述两条路径。
+
+- 非 GET 返回 405 和 `Allow: GET`。路径大小写或尾斜杠不符时返回 404。
+- [公开地址配置](./configuration.md#oidc-public-origin)无效时返回 503。还原后的协议、主机、端口或根路径与配置不符时返回 400。
+- 通过校验后，YARP 按公开地址重建转发头，不复制传入的 Cookie、Authorization 或转发头链。外层代理仍须覆盖客户端传入的主机和协议转发头。
+
+[本机双实例联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)时旧配置将发现文档转给已隔离的前端，两站均返回 502。当前[内存回归](../../Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)覆盖 YARP 和 OpenIddict。实际入口按[发现与公钥验收步骤](./authentication.md#oidc-gateway-check)另行验证。
 
 #### 附件路由
 
@@ -196,11 +208,11 @@ Gateway 转发: http://localhost:3100/console/dashboard
 
 **2. Auth 路由的代理头**
 
-Auth 路由添加 `X-Forwarded-*` 头，确保 OIDC 重定向 URL 正确：
+Auth 路由通过 `X-Forwarded-*` 传递请求上下文。标准发现和公钥路由使用 YARP 的 `X-Forwarded: Set`，以校验后的公开源生成链接。
 
-- `X-Forwarded-Host`: 原始请求的 Host
-- `X-Forwarded-Proto`: 原始请求的协议（http/https）
-- `X-Forwarded-For`: 客户端真实 IP
+- `X-Forwarded-Host` 传递公开主机和非默认端口
+- `X-Forwarded-Proto` 传递公开协议
+- `X-Forwarded-For` 传递代理解析出的来源地址
 
 **3. WebSocket 支持**
 

@@ -13,6 +13,7 @@ Radish 采用 **OIDC（OpenID Connect）** 架构实现统一身份认证，基�
 | 入口 | 处理方 | 职责 |
 | --- | --- | --- |
 | `/Account/**`、`/connect/**`、`/web/session/**` | Radish.Auth（本机 5200） | 交互登录、OIDC 与普通 Web 会话 |
+| `GET /.well-known/openid-configuration`、`GET /.well-known/jwks` | Radish.Auth（本机 5200） | 公开协议元数据与签名公钥 |
 | `/api/**`、`/scalar/**` | Radish.Api（本机 5100） | 业务授权、资源与 API 文档 |
 | `/console/**`、其余前端路径 | Console、Client（本机 3100、3000） | 控制台与社区 Web |
 | 原生登录回调 | 系统浏览器 → Flutter | `radish://oidc/callback` 登录，`radish://oidc/logout-complete` 退出 |
@@ -28,13 +29,14 @@ Radish 采用 **OIDC（OpenID Connect）** 架构实现统一身份认证，基�
 
 ## 2. OIDC 端点
 
-[Auth 配置](../../Radish.Auth/Program.cs)决定协议端点。默认 Gateway 转发 `/connect/**`，标准发现文档会进入[前端根路由](./gateway.md#oidc-discovery)。向 Auth 直接取得文档不能证明公开入口可用。签名公钥地址由该文档的 `jwks_uri` 给出。
+[Auth 配置](../../Radish.Auth/Program.cs)决定协议端点。Gateway 将标准发现和公钥请求通过[两条精确路由](./gateway.md#oidc-discovery)交给 OpenIddict。客户端从预期签发方读取发现文档，核对 `issuer` 后按实际 `jwks_uri` 取公钥。
 
 [原生实例发现](../frontend/client-server-connection-plan.md#discovery)使用独立的 `GET /connect/radish-instance`。它只声明产品、实例 UUID、签发方、兼容版本和能力，默认关闭。Flutter 从已验证的 Gateway 派生授权和令牌地址。
 
 | 端点 | 路径 | 说明 |
 | --- | --- | --- |
-| 发现文档 | `/.well-known/openid-configuration` | OIDC 配置元数据 |
+| 发现文档 | `GET /.well-known/openid-configuration` | OIDC 配置元数据 |
+| JWKS | `GET /.well-known/jwks` | 签名公钥集，由发现文档给出地址 |
 | 授权 | `/connect/authorize` | 用户授权入口（浏览器重定向） |
 | Token | `/connect/token` | 获取/刷新 Access Token |
 | 用户信息 | `/connect/userinfo` | 获取当前用户信息 |
@@ -760,7 +762,15 @@ Auth 启动时会在 `Program.cs` 中调用 `LoadOpenIddictCertificate`，相对
 
 ## 12. 调试与排障
 
-### 12.1 发现文档
+<a id="oidc-gateway-check"></a>
+
+### 12.1 发现文档与签名公钥
+
+运行验收须单独确认。使用已获授权、证书受信任的 HTTPS Gateway，匿名检查每个目标实例。
+
+1. 向公开根地址请求 `GET /.well-known/openid-configuration`，应为 200 和 JSON。核对 `issuer` 与预期签发方逐字一致，注意 OpenIddict 在 HTTPS 根地址末尾保留 `/`。检查授权、换码、退出地址的协议、主机、端口和路径，排除内部主机名及其他实例的地址。
+2. 核对返回的 `jwks_uri` 是同一 HTTPS 公开源下的 `/.well-known/jwks`，再按响应中的完整地址匿名 GET。预期 200、JSON、非空 `keys`，其中包含当前 Auth 签名公钥的 `kid`。只记录公钥标识和核对结果。
+3. 遇到 HTML 首页、重定向、502 或来源不符，检查[路由与代理头](./gateway.md#oidc-discovery)、Auth 可达性和[公开地址](./configuration.md#oidc-public-origin)。macOS 登录前的实例复验失败则检查 `/connect/radish-instance`、实例配置与 HTTPS 信任。
 
 本机按 [Auth 开发配置](../../Radish.Auth/Properties/launchSettings.json)直接检查宿主元数据时，可在已启动的环境中匿名读取以下地址。
 
@@ -768,7 +778,7 @@ Auth 启动时会在 `Program.cs` 中调用 `LoadOpenIddictCertificate`，相对
 curl -fsS http://localhost:5200/.well-known/openid-configuration | jq '{issuer, authorization_endpoint, token_endpoint, jwks_uri}'
 ```
 
-另行核对公开 Gateway 的同路径是否返回预期 JSON、签发方和可用的公钥地址。若返回前端 HTML 或 502，先查[默认转发目标](./gateway.md#oidc-discovery)。macOS 登录前的实例复验失败则检查 `/connect/radish-instance`、实例配置与 HTTPS 信任。
+直连响应只能用于排查 Auth。公开入口需要独立完成以上两次 GET。
 
 ### 12.2 获取 Token（测试）
 
