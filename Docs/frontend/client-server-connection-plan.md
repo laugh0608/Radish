@@ -1,6 +1,6 @@
 # 官方客户端、官方端点与自部署实例连接规划
 
-2026-12-17，Android 的[候选管理](#android-server-selection)、[实例认证](#android-auth-binding)与[第四批运行时切换](#android-runtime-switch)已通过离线验证。升级后须重新登录，游客可明确启用已验证的站点。手机与平板 AVD 的双实例运行验收待开展。
+2026-12-17，Android 的[候选管理](#android-server-selection)、[实例认证](#android-auth-binding)与[第四批运行时切换](#android-runtime-switch)已通过离线验证。升级后须重新登录，游客可明确启用已验证的站点。[第五批双实例验收](#android-dual-instance)中，原包受本机证书信任阻塞。专用包在手机和平板 AVD 上均完成 A → B → A。
 
 2026-12-12，macOS 已通过[匿名实例发现](#discovery)、[游客选择](#selection)、[认证隔离](#auth-binding)、[本地私域隔离](#local-privacy)和[运行时切换](#runtime-switch)的离线验证。已保存的候选地址须由游客明确启用。[第五批](#dual-instance)已用同一份 Release 跑通两个本地自部署实例的 A → B → A。官方服务暂未开放。
 
@@ -198,7 +198,7 @@ macOS 与 Android 按[当前启用的实例](#runtime-switch)重新装配认证�
 | 恢复与刷新 | 恢复或刷新前复验原实例，身份不符时暂停会话，保留原记录，不发令牌。换码、刷新和带凭据请求严格校验证书并禁止重定向。请求按会话代次隔离，旧响应不能恢复已退出的账户 |
 | 本地记录与跳转 | 沿用[实例与账户分区](#local-privacy)。游客最近访问仅在内存中，登录回跳随本次授权尝试保存。没有实例归属的 Android `forum_post_id` 外部跳转暂停，站内通知仍走当前会话 |
 
-[Android JVM 测试](../../Clients/radish.flutter/android/app/src/test/kotlin/com/radish/client/RadishNativeIntentPayloadsTest.kt)检查 URI 与队列，[Flutter 测试](../../Clients/radish.flutter/test/android_server_selection_cases.dart)覆盖登录确认、前台与冷启动回调、错误签发方、重复回调、恢复、刷新、退出和旧数据保留。Debug APK 离线构建与签名校验通过。既有 P6 双 AVD 证据仅覆盖原 UI，浏览器返回、进程重建、设备证书和 Keystore 尚未实测。
+[Android JVM 测试](../../Clients/radish.flutter/android/app/src/test/kotlin/com/radish/client/RadishNativeIntentPayloadsTest.kt)检查 URI 与队列，[Flutter 测试](../../Clients/radish.flutter/test/android_server_selection_cases.dart)覆盖登录确认、前台与冷启动回调、错误签发方、重复回调、恢复、刷新、退出和旧数据保留。Debug APK 离线构建与签名校验通过。既有 P6 双 AVD 证据仅覆盖原 UI。新包的浏览器回调、进程重建和设备信任结果见[第五批](#android-dual-instance)。
 
 <a id="android-runtime-switch"></a>
 
@@ -217,9 +217,15 @@ Android 与 macOS 共用[切换流程](#runtime-switch)和[实例与账户分区
 
 [Android 离线用例](../../Clients/radish.flutter/test/android_server_selection_cases.dart)用 HTTP、平台通道和存储替身验证 A → B → A，覆盖两站同编号的账户、帖子与通知、延迟已读、返回、草稿、图片、重启和单站故障。Flutter 全量 600 项及 Android JVM 10 项通过，静态分析、Debug 构建与 APK 签名校验通过。
 
-### 第五批准备
+<a id="android-dual-instance"></a>
 
-先固定同一份 APK 和摘要，核对手机与平板 AVD 的空间、网络和证书信任，准备两套独立 HTTPS 实例与同编号、内容不同的测试数据。确认端口、测试身份、临时存储和清理范围后再启动。两种屏幕都要走 A → B → A，核对系统浏览器回调、Keystore、进程重建、重启复验、单站故障与显式重选。旧 P6 的双 AVD 结论仅覆盖当时的 UI。
+## Android 第五批 · 双实例验收
+
+[2026-12-17 验收记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)分别登记两份 Release APK 的摘要和结果。两台 API 35 AVD 的 Chrome 均信任本轮用户 CA，原包无法完成严格发现。**原包未通过双实例验收**。复验须使用 Flutter 与浏览器共同信任的 HTTPS，保持原包与严格校验。
+
+单独加载本轮 CA 的专用包在手机和平板上均完成登录回调、同编号帖子评论、退出切换、最近阅读分区及草稿保护。B 站断开后重建进程，两端均停在恢复页，恢复后继续 B 会话。经 ADB 转发的断站可能显示为证书错误。
+
+[站内通知](../guide/flutter-mobile-handoff.md#通知列表与-forum-回流)读取和单条已读按站点隔离。新产生的帖子评论通知缺少旧列表所需的导航数据，无法回到详情。先评估复用服务端校验过的论坛目标，保留不可用目标只读、会话复核和无归属外部跳转停用规则。重新启动验收环境前单独确认。
 
 ## 实施顺序
 
@@ -229,7 +235,7 @@ Android 与 macOS 共用[切换流程](#runtime-switch)和[实例与账户分区
 | 2. 选择（离线测试通过） | [macOS 游客选择服务器](#selection)、确认保存、启动复验和失败恢复。[Android](#android-server-selection)启动时不主动访问未启用的候选 |
 | 3. 认证（离线测试通过） | [macOS 实例认证隔离](#auth-binding)与 [Android 实例认证](#android-auth-binding)，覆盖登录、冷回调、换码、刷新、退出和旧版本升级。macOS 真实 A → B → A 见第五批 |
 | 4. 私域与切换（离线测试通过） | [本地私域隔离](#local-privacy)、[macOS](#runtime-switch) 与 [Android](#android-runtime-switch) 运行时切换，覆盖未保存编辑、请求、通知、公开链接和冷启动恢复 |
-| 5. 双实例验收（macOS 本机主流程通过） | [同一份 Release](#dual-instance) 完成两站登录、阅读、评论、退出与恢复。Android 待同包双 AVD 验收。官方服务与正式分发独立核对 |
+| 5. 双实例验收 | [macOS 同一份 Release](#dual-instance) 完成本机主流程。[Android 专用包](#android-dual-instance)完成双 AVD 切站，原包信任与通知回流待复验。官方服务与正式分发独立核对 |
 
 Windows / Linux 随发布准备期平台专题验收。联邦、跨实例内容迁移、官方 Web 任意跨域认证和通用多后端兼容层后置。
 

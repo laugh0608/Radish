@@ -48,7 +48,7 @@ Flutter 通过 `HttpRadishApiClient` 复用 Radish API 的 `MessageModel` 响应
 - 登录授权尝试有效期为 15 分钟。Android [实例认证](../frontend/client-server-connection-plan.md#android-auth-binding)要求登录成功与错误回调同时匹配 state 和 `iss`。错误来源、过期尝试或重复回调不得换码。先核对本次授权和原站，再一次性消费匹配的尝试。退出回调只匹配本次退出 state。iOS 保持原流程。
 - Android 升级后重新登录。新凭据进入 `radish_auth_v2`，旧凭据与全局最近访问原地保留，旧迁移通道停用。游客的论坛、文档和个人主页最近访问只保存在内存，登录后按实例及账户分区。登录回跳随本次授权尝试保存在安全存储。未标明实例的外部 `forum_post_id` 不再自动跳转，站内通知在加载、标为已读及打开详情时校验会话，退出后丢弃迟到响应。iOS 保留单实例偏好。
 - [Android 服务器选择](../frontend/client-server-connection-plan.md#android-runtime-switch)区分候选和已启用站点。游客从账户菜单或启动恢复页验证并确认切换。确认前返回保留发帖草稿，切换过程中返回不能中断操作。启动仅自动复验已启用站点，失败可重试或重选。登录前的面板不能切站。
-- Android 开发构建访问 `https://localhost:5000` 时，仅允许匿名业务请求按开发规则接受本地证书。登录前须配置[原生实例发现](configuration.md#native-discovery)并使用设备信任的 HTTPS。浏览器允许继续不能替代客户端的证书校验。iOS 仍须显式开启开发例外且 Gateway 为 loopback。
+- Android 开发构建访问 `https://localhost:5000` 时，仅允许匿名业务请求按开发规则接受本地证书。登录前须配置[原生实例发现](configuration.md#native-discovery)并使用 Flutter 与系统浏览器均信任的 HTTPS。[第五批双 AVD 验收](../frontend/client-server-connection-plan.md#android-dual-instance)中，Chrome 接受本轮用户 CA，原包仍拒绝连接。专用包完成了两站回调及进程重建后的会话恢复。iOS 仍须显式开启开发例外且 Gateway 为 loopback。
 
 ## 榜单到公开主页
 
@@ -72,8 +72,10 @@ Flutter 通过 `HttpRadishApiClient` 复用 Radish API 的 `MessageModel` 响应
 
 已登录壳层会读取当前用户最近站内通知，作为移动端通知列表。
 
+[双实例实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)中，两个站点新产生的 `PostCommented` 均能展示，A 标为已读后 B 仍未读。旧接口 `GetNotificationList` 的 `voNotification.voExtData` 为空，无法打开帖子。`GetInbox` 已返回包含本站帖子公开 ID 和评论 ID 的 `voTarget`。后续按[通知专题](../features/notification-center-deepening.md#flutter-forum-target)评估兼容方案，先覆盖同编号不同站点、目标不可用、已读失败与来源返回。
+
 - 列表展示通知标题、内容、类型、已读状态和时间。
-- forum 通知点击后复用 forum detail handoff 打开目标帖子。
+- 旧列表仅在 `voExtData` 包含 `app=forum` 及可用的 `postPublicId` 或 `postId` 时打开帖子，优先使用公开 ID。
 - 通知携带 `commentId` 时，详情页继续尝试定位目标评论上下文。
 - 系统通知等不可跳通知保持只读展示，不伪造目标详情。
 - 从通知进入详情后，Android Back 返回打开通知前所在 tab，不强制留在 forum tab。

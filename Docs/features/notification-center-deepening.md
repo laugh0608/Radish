@@ -66,7 +66,7 @@ F4-B 已把通知中心收口为“社区事件复访与处理入口”，不是
 | HTTP | 当前具有列表、未读总数、单条 / 全部已读和删除接口 |
 | 实时 | `NotificationHub` 支持用户组连接、未读数、新通知、已读和全部已读事件 |
 | Web | `/notifications`、Workbench 摘要和 WebOS 通知应用共享 Store；正式 Web 可打开 forum、聊天、用户和订单等部分目标 |
-| Flutter | 既有 MVP 可读取最近通知、单条已读和 forum 回流 |
+| Flutter | 最近通知和单条已读可用，论坛回流依赖旧列表的 `voExtData`。[Android 双站实测](../guide/flutter-mobile-handoff.md#通知列表与-forum-回流)发现新帖子评论通知只能阅读和标记已读，结构化目标兼容待评估 |
 
 本地只读样本中，Message 库存在 `NotificationSetting`、两个通知月表和 `UserNotification`；设置记录为 `0`，现有两条用户通知均处于 `DeliveryStatus=Created`。该样本只用于核对 schema 和实现事实，不代表生产使用量或用户价值。
 
@@ -389,6 +389,16 @@ NotificationInboxChanged
 - 中英文覆盖分类、聚合模板、偏好、目标失效、cursor 刷新、离线和错误状态。
 
 Workbench 只消费摘要和少量最近分组；WebOS 复用同一 API / Store 并保持历史窗口入口。Flutter 只做新旧 API 兼容、forum 目标和单条已读回归，不新增偏好页面、SignalR 或系统通知栏推送。
+
+<a id="flutter-forum-target"></a>
+
+### 6.4 Flutter 论坛通知回流评估（待确认）
+
+[Android 双实例验收](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)确认真实 `PostCommented` 在旧列表中缺少导航数据。[离线用例](../../Clients/radish.flutter/test/runtime_server_cases.dart)直接提供了历史 `voExtData`，只能证明旧格式的站点隔离。建议在共享 Flutter 通知仓库使用现有收件箱契约，范围限于最近列表、论坛回流和单条已读。
+
+1. 读取 `GetInbox` 首屏的 `voItems`，只接受可用的 `voTarget.voKind=ForumPost`。优先用 `voPostPublicId`，其次用目标内的 `voPostId`，按需携带 `voCommentId`。其他类型、`None` 或不可用目标保持只读。禁止用业务 ID、正文或历史导航字段覆盖服务端裁决。
+2. 单条已读向 `MarkInboxGroupsAsRead` 提交仅含当前 `voGroupId` 的数组。分组、事件和目标 ID 分开处理，均保留字符串精度。保留原站会话复核，写入失败不自动重发。实施前先确认旧站点支持范围和共享仓库对其他平台的影响，保留后端旧接口。
+3. 用真实生产者响应补齐契约测试，验证同编号跨站、聚合、评论已删除、失权、已读失败、退出后迟到响应和返回原页面。设备复验从实际评论通知进入对应站点的帖子，核对评论定位与已读归属。
 
 ## 七、权限、隐私与失败恢复
 

@@ -165,6 +165,8 @@
 
 ## 三、Flutter Native 记录
 
+- [2026-12-17 Android 双实例验收](./f4-flutter-native-android-dual-instance-2026-12-17.md) · 本机候选、手机与平板 AVD、HTTPS 信任和切站
+
 - 2026-12-12 macOS 双实例 · [构建与隔离准备](./f4-flutter-native-macos-dual-instance-preparation-2026-12-12.md) · [A → B → A 与故障恢复](./f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md) · [论坛详情页六类输入、评论编辑时间与回答回执复验](./f4-flutter-native-macos-detail-leave-2026-12-12.md) · [会话过期、回调时序与切站](./f4-flutter-native-macos-session-recovery-2026-12-12.md)
 
 - [2026-11-21 Flutter Native P8-C Windows 只读盘点](./f4-flutter-native-p8c-windows-readiness-2026-11-21.md) · 日常 VM 来宾证据、工具缺口及待授权命令
