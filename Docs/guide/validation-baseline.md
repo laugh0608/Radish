@@ -649,9 +649,17 @@ npm run check:host-runtime -- --details --report-file .tmp/host-runtime-report.m
 flutter test
 ```
 
-Android 平台侧 JVM 单元测试用于覆盖 `MainActivity` 附近的原生 handoff、OIDC callback 与外部 ID 字符串化边界。Windows 本机执行这类测试时，不要使用系统默认 `java`。如果默认 JDK 是 `25.x`，当前 Gradle / Kotlin DSL 可能会在脚本解析阶段失败。
+实例连接改动可在 `Clients/radish.flutter` 使用已有依赖定向回归。下列用例覆盖服务器选择、回调与实例绑定、最近访问、旧通知格式和平台存储。通知替身含历史导航字段，仍需单独核对真实生产者的响应。
 
-本机执行 Android 平台单测时，固定先把 `JAVA_HOME` 指向 Android Studio 自带 JBR，再运行 Gradle：
+```bash
+flutter test --no-pub test/native_instance_discovery_test.dart test/instance_auth_test.dart \
+  test/instance_follow_ups_test.dart test/notification_repository_test.dart \
+  test/platform_persistence_test.dart test/platform_services_test.dart
+```
+
+Android JVM 单测覆盖原生 OIDC 回调解析、待取队列和外部 ID 字符串化。无实例归属的外部论坛自动跳转已停用。使用 Android Studio 自带 JBR，在 macOS 的 `Clients/radish.flutter/android` 目录运行 `./gradlew :app:testDebugUnitTest`。Windows 本机执行这类测试时，不要使用系统默认 `java`。如果默认 JDK 是 `25.x`，当前 Gradle / Kotlin DSL 可能会在脚本解析阶段失败。
+
+Windows 下先把 `JAVA_HOME` 指向 Android Studio 自带 JBR，再运行 Gradle。
 
 ```powershell
 cd Clients/radish.flutter/android
@@ -685,7 +693,11 @@ xcodebuild build-for-testing -quiet \
 
 截至 `2026-05-04`，Flutter Android MVP 第一轮 RC 已完成并给出 Go 结论。后续若改动 `Clients/radish.flutter` 下 Android 壳层、`discover / forum / docs / profile` 原生页面、handoff、Android Back、OIDC 回调、本地复访状态、签名配置或 release 构建脚本，仍应按本节补对应开发阶段或 release 前验证。当前人工验收优先覆盖已经具备真实入口、真实数据或可稳定手工触发的链路：登录、退出、会话恢复、`discover / forum / docs / profile` 真实读取、forum feed、forum detail、评论阅读、评论分页、评论发布 / 回复、纯文本发帖与失败草稿保留、detail 原地登录续接、docs 搜索 / 内链、公开商城列表与商品详情、登录态单商品购买、订单 / 背包 / 钱包回流、公开详情链接复制、profile 复访、最近访问公开路由、轻回应发布，以及已登录壳层的通知列表回流和单条已读。
 
-通知回流当前使用站内通知列表作为可测来源：用另一个账号在 Web / 桌面端评论或回复目标用户的帖子 / 评论，接收账号登录 Flutter 后打开通知列表并选择通知，应能回到对应 forum detail，并在通知携带 `commentId` 时落到评论上下文；详情返回后应回到打开通知前所在 tab。单条未读通知可显式标记已读，成功后局部更新状态，失败时保留原状态并提示错误；未读 forum 通知打开详情前也会尝试标记已读，失败不阻断详情打开。系统通知栏推送、完整通知中心、批量已读、删除通知和通知设置仍不属于当前 Android MVP 阻断项。Forum detail 登录回流还需确认：匿名态从轻回应区、评论区或后续发帖入口登录后，应分别回到当前轻回应区、评论输入上下文或发帖表单；后续轻回应发布只刷新轻回应墙和局部成功提示，根评论发布或回复只局部更新评论区，不刷新正文、轻回应或来源 tab。具体 checklist 以 `Clients/radish.flutter/README.md` 为准。
+**通知回流。** [双 AVD 实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)已验证列表和单条已读，真实 `PostCommented` 在旧列表中缺少目标，详情跳转尚未通过。复验时用另一账号创建真实评论，再从接收账号的站内通知进入本站帖子。携带评论 ID 时核对定位，返回时核对来源 tab。两站使用相同内部编号时还要核对帖子公开 ID 与已读归属。不可用目标保持只读。[回流方案](../features/notification-center-deepening.md#flutter-forum-target)
+
+单条已读成功后局部更新，失败保留原状态并提示。打开可跳转的未读论坛通知时也会尝试标记已读，失败不阻断详情打开。系统推送、完整通知中心、批量已读、删除通知和通知设置仍在 Android MVP 范围外。
+
+**帖子详情登录回流。** 游客从轻回应区、评论区或发帖入口登录后，应分别回到对应区域或输入表单。轻回应发布只刷新回应墙和成功提示，发布根评论或回复只局部更新评论区。具体步骤见 [Flutter README](../../Clients/radish.flutter/README.md)。
 
 Android MVP 本地 release APK 发布候选当前已完成首轮收口。涉及 Android 包身份、release signing、main manifest 权限、Gateway 基址或 RC 构建脚本时，除 Dart / Android 平台自动化外，还应确认：
 
@@ -695,7 +707,9 @@ Android MVP 本地 release APK 发布候选当前已完成首轮收口。涉及 
 - 未配置正式签名时仍可回落到 debug signing 完成本地 RC 构建验证
 - 若准备外部分发，`.\gradlew.bat :app:checkReleaseSigningConfig` 应通过；该检查只验证签名材料前置，不提交真实密钥
 - 真实 `android/key.properties`、`.jks` 与 `.keystore` 不进入版本库
-- 真机通过 `adb reverse tcp:5000 tcp:5000` 访问本机 Gateway 时，登录、基础读取与关键样式显示正常
+- 真机使用 `localhost` 访问本机 Gateway 时，按实际端口设置 ADB 反向转发，检查基础读取与关键样式。登录另需启用[原生发现](./configuration.md#native-discovery)，确认 Flutter 与系统浏览器均信任站点
+
+**双实例验收。** 用[候选核验脚本](../../Clients/radish.flutter/tool/check-android-candidate.mjs)核对指定 APK 的签名、构建站点标记和 SHA-256，按[实测记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)回读两台设备的安装摘要。分别验证登录与退出、A → B → A、同编号内容、草稿处理、进程重建和单站故障恢复。单独加载临时 CA 的专用包须单列摘要和结果，原包仍需独立通过证书校验与业务流程。
 
 ## Tauri 正式弃用资产验证边界
 

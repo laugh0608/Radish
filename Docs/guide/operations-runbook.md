@@ -96,6 +96,12 @@ npm run type-check --workspace=@radish/http
 2. `VITE_API_BASE_URL` 或运行时配置是否仍指向正确入口
 3. Gateway 转发和 CORS 是否与当前访问地址一致
 
+### Gateway 可以访问，但原生客户端无法登录
+
+- 需要自动发现协议端点时，按[标准发现与 JWKS](./authentication.md#oidc-gateway-check)核对公开源、签发方和签名公钥。两个精确路径仅接受 GET，使用 HEAD 检查会得到 405。
+- Android 和 macOS 在打开浏览器前访问 `/connect/radish-instance`。返回 404 时先核对 [Auth 的实例 UUID](./configuration.md#native-discovery)。检查当前站点的地址、UUID 与 issuer。已启用站点复验失败会停在恢复页。
+- [Android 本机联调](./gateway.md#android-模拟器访问-gateway)还要核对实际监听、设备转发及 Flutter 与浏览器各自的证书信任。浏览器能打开站点时，仍需核对客户端发现结果。
+
 ### 登录成功后跳转异常
 
 优先排查：

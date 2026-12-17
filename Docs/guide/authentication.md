@@ -257,7 +257,7 @@ Authorization: Bearer {admin_token}
 
 - 未配置 `RADISH_PUBLIC_URL` 时，开发模式通过 `Authority=http://localhost:5200` 从 Auth 读取元数据。发现文档本身可读后，仍须核对其中的 `jwks_uri` 对 API 是否可达。
 - 配置非空的 `RADISH_PUBLIC_URL` 后，API 从只读挂载加载 Auth 的签名证书并本地验签。需要有效的签发方和签名证书，配置见[部署说明](./configuration.md)。部署态验签成功不能证明 Gateway 已提供发现文档或公钥。
-- [验签策略](../../Radish.Api/Security/ApiJwtValidationPolicy.cs)同时核对签名、有效期、签发方和 `aud=radish-api`，时钟容差为零。API 允许配置的签发方带或不带末尾斜线。macOS 回调则逐字核对发现响应中的 `voIssuer`。
+- [验签策略](../../Radish.Api/Security/ApiJwtValidationPolicy.cs)同时核对签名、有效期、签发方和 `aud=radish-api`，时钟容差为零。API 允许配置的签发方带或不带末尾斜线。Android 与 macOS 的登录回调要求 `iss` 逐字匹配原生发现响应中的 `voIssuer`。
 - `Client` 策略另需 `scope` 包含 `radish-api`。角色与动态权限由各接口的策略继续裁决。
 
 ## 6. 前端集成
@@ -272,8 +272,10 @@ Authorization: Bearer {admin_token}
 
 Android、iOS 和 macOS 通过系统浏览器发起授权码流程。Flutter 保存一次性授权尝试，绑定 `state`、PKCE S256、回调地址与发起时间，有效期 15 分钟。授权码由 Flutter 换取令牌。授权尝试与会话使用 Android Keystore 或 Apple Keychain 支持的安全存储。显式退出使用 `/connect/endsession`。
 
-- Android 与 iOS 继续使用构建配置，运行中或冷启动接收回调。iOS 仅在明确启用且目标为回环地址时允许应用内开发证书例外，系统浏览器独立验证 HTTPS。
-- macOS 无论使用构建服务器还是[运行时启用的服务器](../frontend/client-server-connection-plan.md#runtime-switch)，授权尝试与会话都绑定 origin、实例 UUID 和签发方。成功与失败回调都要核对唯一的 `state` 和 `iss`，再复验实例。旧版无绑定的登录记录不复用。登录回跳只随对应授权尝试生效，最近访问按[实例和账户](../frontend/client-server-connection-plan.md#local-privacy)隔离。
+- iOS 继续使用构建站点，支持运行中与冷启动回调。仅在明确启用且目标为回环地址时允许应用内开发证书例外，系统浏览器独立验证 HTTPS。
+- [Android](../frontend/client-server-connection-plan.md#android-auth-binding) 与 [macOS](../frontend/client-server-connection-plan.md#auth-binding) 将授权尝试与会话绑定到当前 Gateway 的 origin、实例 UUID 和签发方。构建站点与用户启用的站点都要先通过原生发现。登录成功和错误回调须匹配唯一的 `state` 与 `iss`，复验原站后才消费授权尝试。退出回调须匹配本次退出的 `state`。
+- 两端升级后均需重新登录，旧版无绑定的登录记录原地保留。登录回跳只随对应授权尝试生效，最近访问按[实例和账户](../frontend/client-server-connection-plan.md#local-privacy)隔离。切站须先退出。Android 重启时只自动复验已启用站点，未启用的候选须主动验证。
+- Android 由 [MainActivity](../../Clients/radish.flutter/android/app/src/main/kotlin/com/radish/client/MainActivity.kt) 接收回调，关闭 Flutter 默认深链分发。冷启动、恢复前台和收到 `callbackAvailable` 通知时经同一通道取回，待取回调只存内存。旧的外部 `forum_post_id` 缺少实例归属，暂停自动跳转。
 - macOS [本机复验候选](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)新增前台回调通知。通知不携带授权内容，Flutter 仍通过原通道取回一次。冷启动、钥匙串等待和刷新失败的处理见[会话恢复](../features/flutter-native-product-ui-design.md#macos-session-recovery)。
 
 <a id="scalar-oauth"></a>
@@ -770,7 +772,7 @@ Auth 启动时会在 `Program.cs` 中调用 `LoadOpenIddictCertificate`，相对
 
 1. 向公开根地址请求 `GET /.well-known/openid-configuration`，应为 200 和 JSON。核对 `issuer` 与预期签发方逐字一致，注意 OpenIddict 在 HTTPS 根地址末尾保留 `/`。检查授权、换码、退出地址的协议、主机、端口和路径，排除内部主机名及其他实例的地址。
 2. 核对返回的 `jwks_uri` 是同一 HTTPS 公开源下的 `/.well-known/jwks`，再按响应中的完整地址匿名 GET。预期 200、JSON、非空 `keys`，其中包含当前 Auth 签名公钥的 `kid`。只记录公钥标识和核对结果。
-3. 遇到 HTML 首页、重定向、502 或来源不符，检查[路由与代理头](./gateway.md#oidc-discovery)、Auth 可达性和[公开地址](./configuration.md#oidc-public-origin)。macOS 登录前的实例复验失败则检查 `/connect/radish-instance`、实例配置与 HTTPS 信任。
+3. 遇到 HTML 首页、重定向、502 或来源不符，检查[路由与代理头](./gateway.md#oidc-discovery)、Auth 可达性和[公开地址](./configuration.md#oidc-public-origin)。Android 或 macOS 登录前的实例复验失败时，另查 `/connect/radish-instance`、实例 UUID 及客户端对 HTTPS 的信任。标准发现可用时，原生发现仍可能未启用。
 
 本机按 [Auth 开发配置](../../Radish.Auth/Properties/launchSettings.json)直接检查宿主元数据时，可在已启动的环境中匿名读取以下地址。
 

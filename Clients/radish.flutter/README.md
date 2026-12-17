@@ -218,7 +218,7 @@ xcodebuild build-for-testing -quiet \
 
 ## Android 模拟器联调
 
-Flutter Android 开发态统一通过 Gateway 访问后端，入口保持为：
+Flutter Android 开发态通过 Gateway 访问后端。默认构建入口如下，实际端口以当前站点为准。
 
 ```text
 https://localhost:5000
@@ -237,6 +237,8 @@ D:\MyKits\android\platform-tools\adb.exe reverse tcp:5000 tcp:5000
 ```
 
 不要把 Flutter 默认开发入口改成 `https://10.0.2.2:5000`。该地址虽然能指向宿主机，但会让请求主机名从 `localhost` 变成 `10.0.2.2`，与本地 Gateway 开发 HTTPS 证书不一致，容易在 TLS 握手阶段出现 `HandshakeException`。
+
+[双实例验收记录](../../Docs/records/f4-flutter-native-android-dual-instance-2026-12-17.md)提供[候选核验脚本](tool/check-android-candidate.mjs)的使用示例。端口转发只解决连通性。登录时请分别检查原生发现、Flutter 和系统浏览器的 HTTPS 信任。
 
 ## Android release 签名配置
 
@@ -283,8 +285,8 @@ $env:JAVA_HOME='D:\Program Files\JetBrains\Android Studio\jbr'
 前置条件：
 
 - 后端宿主、Gateway 与 Auth 已由人工按项目启动命令启动；不要由 AI 直接执行 `dotnet run` 或 `npm run dev`
-- Android 设备能访问 `https://localhost:5000` 对应的本地 Gateway；模拟器联调前已执行 `adb reverse tcp:5000 tcp:5000`
-- 构建站点已开启[原生实例发现](../../Docs/guide/configuration.md#native-discovery)，设备信任其 HTTPS 证书。确认当前服务器后，测试账号可完成浏览器 OIDC 登录，并能从 `radish://oidc/callback` 回到应用
+- Android 设备能访问当前 Gateway。模拟器访问宿主机 `localhost` 时为该设备映射实际端口，默认示例为 `adb reverse tcp:5000 tcp:5000`。多台设备并用时指定设备序列号
+- 当前站点已开启[原生实例发现](../../Docs/guide/configuration.md#native-discovery)，Flutter 与系统浏览器均信任其 HTTPS 证书。确认当前服务器后，测试账号可完成浏览器 OIDC 登录，并能从 `radish://oidc/callback` 回到应用
 - 当前环境中至少存在可公开读取的 forum 帖子；评论链路验证需要选择一条已有根评论或子评论的帖子；轻回应验证需要选择一条可发布轻回应的帖子
 - 若验证通知回流，需要使用另一个账号在 Web / 桌面端评论或回复目标用户的帖子 / 评论，确保接收账号产生一条 forum 相关通知；系统等不可跳通知只需确认保持只读展示
 
@@ -321,7 +323,7 @@ $env:JAVA_HOME='D:\Program Files\JetBrains\Android Studio\jbr'
 29. 在我的 profile 中打开“查看商城订单”和“查看背包”，确认订单详情、背包来源订单 / 商品可按来源返回；订单详情扣款流水入口按订单 ID 筛选，背包发放确认可返回订单详情，不出现取消订单、退款、权益激活或道具使用入口
 30. 在我的 profile 中打开“查看胡萝卜资产”，确认余额概要、累计统计、最近流水、空态 / 错误态和返回 profile 正常；从订单详情进入时应保留 `Order #orderId` 筛选上下文，不出现转账、打赏、调账或支付入口
 31. 在我的 profile 中打开“查看经验记录”，确认等级概要、升级进度、冻结状态、最近流水、空态 / 错误态和返回 profile 正常，不出现经验调整、冻结治理或管理员复核入口
-32. 关闭并重启应用，确认会话恢复或匿名回落符合当前 token 状态，复访入口仍符合最近状态
+32. 关闭并重启应用，核对已启用实例、会话及当前账户的最近访问。已启用站点复验失败应停在恢复页，提供重试或重选。原站恢复后核对仍有效的会话，退出后游客不得看到前一账户的记录
 
 MVP 历史结果（P1–P5 前证据，不直接继承为新版 UI RC）：
 

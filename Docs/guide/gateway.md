@@ -493,6 +493,8 @@ D:\MyKits\android\platform-tools\adb.exe reverse tcp:5000 tcp:5000
 
 不建议把 Android 模拟器入口改成 `https://10.0.2.2:5000`。该地址虽然能指向宿主机，但请求主机名会变成 `10.0.2.2`，与 Gateway 本地开发证书默认的 `localhost` 主机名不一致，容易在 TLS 握手阶段出现 `HandshakeException` 或 `Connection terminated during handshake`。
 
+`adb reverse` 只提供端口转发。多台设备并用时按设备序列号和实际端口分别核对映射。登录前另查 [Auth 的实例配置](./configuration.md#native-discovery)、Gateway 监听和证书链。[双 AVD 实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)中，Chrome 接受用户 CA 后原包仍无法验证站点。保留转发而关闭 Gateway 时也曾出现证书提示，排查时先确认服务可达。
+
 ### 添加新路由
 
 如果需要添加新的路由规则，编辑 `Radish.Gateway/appsettings.json`：

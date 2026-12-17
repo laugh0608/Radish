@@ -72,7 +72,7 @@ Radish 是面向小规模兴趣或创作社区的可独立部署社区产品：�
 
 2026-11-10 所有者确认保持既定产品范围，当时按统一日志、Native 平台、客户端连接排序。2026-12-08 将 Windows / Linux 验收调整至发布准备期。统一日志保留 L1–L6，交付在指定隔离部署环境可查询、可识别故障、可处理站内告警并可升级 / 恢复 / 回滚的完整候选，细分见[四个收口批次](features/unified-logging-governance-design.md#closeout-batches)。只完成生成端或接收入库不代表专题退出，生产实际部署不反向作为开发验收前置。
 
-功能开发以本机 macOS 为基线。2026-12-12 恢复客户端开发，同一份本机 Release 已在[两个自部署实例](./frontend/client-server-connection-plan.md#dual-instance)验证实例发现、认证与最近访问隔离、切换和恢复。功能完善、准备正式发布和转入长期维护时，集中完成 Windows / Linux 的 P8-C、P8-D 与 P8-E 平台验收。两实例技术验证、官方服务交付和各平台分发分别报告。
+功能开发以本机 macOS 为基线。客户端按平台分别核对实例发现、认证、私域隔离、切换和恢复。[macOS 同包双实例](./frontend/client-server-connection-plan.md#dual-instance)已完成本机主流程。[Android 双 AVD](./frontend/client-server-connection-plan.md#android-dual-instance)仅专用包完成切站，原包受本机证书信任阻塞，论坛通知回流待复验。官方服务交付和各平台分发分别报告。Windows / Linux 的 P8-C、P8-D 与 P8-E 仍在功能完善、准备正式发布和转入长期维护时集中验收。
 
 上述计划内范围通过后再确认转入维护为主；不以全部 backlog、商店发布、所有真机或依赖复现材料清零作为总前置。缺失的设备、正式发行和运营条件仍约束对应声明，不因阶段评审写成通过。
 

@@ -436,11 +436,11 @@ HTTP (5000/5100) → ASP.NET Core 应用
 4. **分批重启**：
    - Compose：进入 `Deploy/` 后执行 `docker compose up -d auth`
    - Kubernetes：`kubectl rollout restart deploy/radish-auth`
-5. **验证**：
+5. **核验签名公钥。** 按[公开入口检查](../guide/authentication.md#oidc-gateway-check)核对发现文档中的 `issuer` 和 `jwks_uri`。确认后者属于本站 HTTPS 公开源且路径为 `/.well-known/jwks`，再读取该地址。以下示例中的公开源须替换为部署值。
    ```bash
-   curl https://radish.com/.well-known/jwks | jq '.keys[].kid'
+   curl -fsS https://radish.com/.well-known/jwks | jq '.keys[].kid'
    ```
-   确认 `kid` 已切换为新证书，再用新 Token 访问 `https://radish.com/api/...` 验证签名。
+   确认公钥集中包含本次签名证书的 `kid`，再用新签发的令牌验证本站受保护的 API。
 6. **清理旧证书**：确保所有客户端已换取新 Token 后，删除旧 `.pfx` 并吊销旧密码。
 
 > 建议记录证书轮换日期，并在运维手册中说明下一次到期时间，以避免证书过期导致 Auth 下线。
@@ -510,6 +510,8 @@ HTTP (5000/5100) → ASP.NET Core 应用
 5. **做真实外部域名链路验证**
    - 使用与 `RADISH_PUBLIC_URL` 完全一致的域名访问，不要混用 `localhost`
    - 验证：
+     - [标准 OIDC 发现与 JWKS](../guide/gateway.md#oidc-discovery)均经公开 Gateway 返回本站 JSON，核对签发方、端点与签名公钥
+     - 提供 Android 或 macOS 实例登录时，另核对 [Auth 实例 UUID](../guide/configuration.md#native-discovery) 和 `GET /connect/radish-instance`。基础 Compose 默认关闭此入口
      - `radish-client` 登录、回调、登出
      - `radish-console` 登录、回调、登出
      - `radish-scalar` 登录、回调、登出

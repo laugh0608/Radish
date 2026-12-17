@@ -42,7 +42,8 @@ Radish.Gateway
 - 明确返回 `legacy` 时，旧 Web 继续走 `/oidc/callback` 与 `/connect/token`。网络故障或缺少会话模式的响应进入待恢复状态。Console 和 Flutter 继续使用各自原有入口。
 - [标准 OIDC 发现](./gateway.md#oidc-discovery)由 OpenIddict 提供，客户端可从文档的 `jwks_uri` 读取签名公钥。现有 Web、Console 和 Flutter 保留固定登录路径。
 - Native 的 [`GET /connect/radish-instance`](../frontend/client-server-connection-plan.md#discovery) 用于登录前确认实例与协议兼容性。该匿名只读入口默认关闭，复用 Gateway 的 Auth 路由，不发放凭据。它的开关不影响标准发现。
-- [macOS 实例认证隔离](../frontend/client-server-connection-plan.md#auth-binding)在登录、回调、恢复和刷新时复验实例。[切换服务器](../frontend/client-server-connection-plan.md#runtime-switch)须先退出，确认并复验目标后清理当前登录尝试与暂停会话，重新装配认证客户端。成功和错误回调都需要唯一且匹配的 `state` 和 `iss`。旧版 macOS 用户需重新登录。原生通道只通知有回调待取。冷启动、恢复前台与收到通知时，Flutter 统一读取并校验。[钥匙串等待、刷新与失败恢复](../features/flutter-native-product-ui-design.md#macos-session-recovery)限于 macOS，Android 和 iOS 沿用原流程。
+- [Android](../frontend/client-server-connection-plan.md#android-auth-binding) 与 [macOS](../frontend/client-server-connection-plan.md#auth-binding) 在登录、回调、恢复和刷新前复验原站。登录成功和错误回调均要求唯一且匹配的 `state` 和 `iss`。原生前台通知只提示有回调待取，Flutter 统一读取和校验。两端旧版用户均需重新登录。
+- [切换服务器](../frontend/client-server-connection-plan.md#android-runtime-switch)须先退出。确认后重新核对目标，清理并回读待登录记录与暂停会话，保存并回读活动站点，再装配新客户端。[钥匙串等待与跳过](../features/flutter-native-product-ui-design.md#macos-session-recovery)限于 macOS。iOS 仍使用构建站点。
 
 ### 核心组件
 

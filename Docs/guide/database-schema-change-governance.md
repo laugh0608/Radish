@@ -39,6 +39,7 @@
 ## 标准流程
 
 1. 先定义稳定 migration ID、Scope、checksum source、provider 范围、旧结构前置条件、Apply、目标结构 Verify 与恢复方式。
+   - 向[业务迁移注册表](../../Radish.DbMigrate/SchemaMigrationDefinition.cs)增加 ID 时，同步登记[运行日志策略](../../Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json)中的 `properties.migrationId.values`，让已提交迁移的 `dbmigrate.schema.applied` 事件保留该 ID。[注册表测试](../../Radish.Api.Tests/SeedLoggingTests.cs)逐项核对基线与已注册 ID。可用 `dotnet test Radish.Api.Tests/Radish.Api.Tests.csproj --no-restore --filter FullyQualifiedName=Radish.Api.Tests.SeedLoggingTests.RegisteredMigrationIds_ShouldSurviveSafePolicy` 单独检查日志字段。
 2. 同步修改实体 / EF 模型和业务调用，确保新库当前结构与旧库前滚结果一致。
 3. 在隔离 SQLite 与 PostgreSQL 基线库执行 `doctor → apply → verify`，同时覆盖“旧结构 + pending migration”、重入、已迁移结构和异常历史值拒绝；不得只测试空库当前结构。
 4. 对既有数据库制作可恢复备份并完成恢复演练；保留批次级验证记录。
