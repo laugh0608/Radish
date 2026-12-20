@@ -29,10 +29,9 @@ for document_path in "${community_documents[@]}"; do
   fi
 done
 
-echo "[check-docs] 检查 Agent 根入口正文同步。"
-if ! cmp -s AGENTS.md CLAUDE.md; then
-  echo "[check-docs] AGENTS.md 与 CLAUDE.md 必须逐字节一致。" >&2
-  diff -u AGENTS.md CLAUDE.md >&2 || true
+echo "[check-docs] 检查 CLAUDE.md 根入口指针。"
+if ! printf '# Claude Code Entry\n\nSee @AGENTS.md\n' | cmp -s - CLAUDE.md; then
+  echo "[check-docs] CLAUDE.md 必须严格等于三行指针模板（# Claude Code Entry / 空行 / See @AGENTS.md）。" >&2
   exit 1
 fi
 

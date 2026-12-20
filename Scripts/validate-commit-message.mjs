@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
 const commitHeaderPattern =
-  /^(feat|fix|docs|refactor|test|chore|ci|build|perf|revert)(\([a-z0-9._/-]+\))?!?: .{1,72}$/u;
+  /^(feat|fix|docs|style|refactor|test|chore|ci|build|perf|revert)(\([a-zA-Z0-9._/-]+\))?!?: .{1,72}$/u;
+const mergeOrRevertHeaderPattern = /^(Merge |Revert )/u;
+const aiCoAuthorPattern =
+  /(Claude|Anthropic|OpenAI|Codex|ChatGPT|Gemini|Google AI|Copilot|Cursor|Devin|Antigravity|Windsurf|Cline|Aider)/iu;
+const aiGeneratedLinePattern =
+  /(Generated with.*(Claude|Codex|ChatGPT|Gemini|Copilot|Cursor|AI)|🤖)/iu;
 
 function normalizeMessage(rawMessage) {
   return rawMessage
@@ -29,14 +34,17 @@ function main() {
     process.exit(1);
   }
 
-  if (!commitHeaderPattern.test(header)) {
+  if (!commitHeaderPattern.test(header) && !mergeOrRevertHeaderPattern.test(header)) {
     console.error('[commit-msg] 提交标题必须符合 Conventional Commits。');
     console.error('[commit-msg] 示例：feat(ui): 添加主题切换');
     process.exit(1);
   }
 
-  if (/Co-Authored-By:/iu.test(message) && /(Claude|Anthropic|OpenAI|Codex|ChatGPT)/iu.test(message)) {
-    console.error('[commit-msg] 禁止在提交信息中加入 AI 协作者署名。');
+  if (
+    (/Co-Authored-By:/iu.test(message) && aiCoAuthorPattern.test(message)) ||
+    aiGeneratedLinePattern.test(message)
+  ) {
+    console.error('[commit-msg] 禁止在提交信息中加入 AI 协作者署名或生成标记。');
     process.exit(1);
   }
 }
