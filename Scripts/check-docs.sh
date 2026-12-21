@@ -12,6 +12,11 @@ if [[ ! -d Docs ]]; then
   exit 1
 fi
 
+if [[ ! -f Docs/STANDARDS.md ]]; then
+  echo "[check-docs] 缺少文档编写标准：Docs/STANDARDS.md" >&2
+  exit 1
+fi
+
 community_documents=(
   README.md
   SECURITY.md
@@ -46,3 +51,6 @@ echo "[check-docs] 检查 Markdown 本地相对链接。"
   find Docs -type f -name '*.md' -print0
   printf '%s\0' README.md SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md AGENTS.md CLAUDE.md
 } | node Scripts/check-markdown-links.mjs --stdin-z
+
+echo "[check-docs] 检查 Docs/ Markdown Frontmatter 受控值。"
+node Scripts/check-doc-frontmatter.mjs

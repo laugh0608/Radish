@@ -62,6 +62,7 @@ Radish 项目的固定文档统一维护在 `Docs/` 目录。
 - [Rust 图片处理替代评估](./features/rust-image-processing-replacement-assessment.md)
 - [Rust 图片处理完整替代实施方案](./features/rust-image-processing-implementation-plan.md)
 - [文档篇幅治理](./guide/document-governance.md)
+- [文档编写标准与规范](./STANDARDS.md)
 
 ## 前端与交互
 

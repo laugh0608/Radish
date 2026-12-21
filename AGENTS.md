@@ -26,6 +26,7 @@
 | UI、主题与代表页设计 | [UI 差异附录](Docs/frontend/ui-addendum.md)、[视觉主题](Docs/frontend/visual-theme-spec.md)、[颜色参考](Docs/frontend/visual-color-reference.md)、[设计源与 Penpot 评审](Docs/frontend/design-sources/README.md)（代表页见[协作流程](Docs/frontend/pencil-representative-page-workflow.md)） |
 | 分支、PR 与回灌 | [分支与 PR 治理 ADR](Docs/adr/0001-branch-and-pr-governance.md) |
 | 文档拆分、索引和篇幅 | [文档篇幅治理](Docs/guide/document-governance.md) |
+| 文档编写标准、元数据与 A/B/C 同步 | [文档编写标准](Docs/STANDARDS.md) |
 
 ## 协作与推进规则
 
