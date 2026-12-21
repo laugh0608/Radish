@@ -44,7 +44,7 @@
 
 日志生产候选开关维持关闭。实际部署另核目标架构、七类来源、镜像、daemon 路径、容量及停写备份顺序。慢 SQL 同语句聚合等待安全指纹。[部署预检](../features/unified-logging-l3-ingest-plan.md#l1-l3-compose-preflight) · [告警契约](../features/unified-logging-governance-design.md#首轮查询和告警入口)
 
-个人开发继续只保持一个主要功能专题；上述是已有缺口与推进队列，不授权同时实施多个专题。依赖安装、服务 / 容器启动、外部通信、平台操作和发布部署仍按当前任务具体范围确认。
+个人开发继续只保持一个主要功能专题；上述是已有缺口与推进队列，不授权同时实施多个专题。仅绑定本机 `127.0.0.1` 的隔离联调服务按根入口 `AGENTS.md` 事前说明命令、端口与影响后启动并在任务结束清理；依赖安装、面向外部网络/真实账号/持久数据的长驻服务与容器、外部通信、平台操作和发布部署仍按当前任务具体范围取得当次授权。
 
 ## 产品线成熟度
 
@@ -129,7 +129,7 @@
 ## 验证与执行入口
 
 - 开发中按风险执行定向测试、type-check、build、changed-only lint、repo hygiene 与 `git diff --check`。合并前执行批次级 baseline、范围复核及命中影响面的后端和身份验证。
-- 真实 Smoke 只在专题或成组功能验收时执行；项目启动需当前任务授权。历史测试数量不替代当前候选验证。
+- 真实 Smoke 只在专题或成组功能验收时执行；仅绑定本机 `127.0.0.1` 的隔离联调服务事前说明命令、端口与影响后可启动且结束必须清理，面向外部网络、真实账号或持久数据的服务仍须取得当次授权。历史测试数量不替代当前候选验证。
 - [Flutter Native 产品化与 UI 重构](/features/flutter-native-product-ui-design)
 - [P8-A desktop readiness](/records/f4-flutter-native-p8a-desktop-platform-readiness-2026-09-05) · [P8-B readiness](/records/f4-flutter-native-p8b-macos-platform-foundation-readiness-2026-09-05) · [P8-B1 实施](/records/f4-flutter-native-p8b1-macos-platform-foundation-implementation-2026-09-05) · [P8-B2 运行验收](/records/f4-flutter-native-p8b2-macos-local-runtime-acceptance-closure-2026-09-05)
 - [工程改进候选清单](/planning/engineering-improvement-candidates) · [验证基线说明](/guide/validation-baseline)
