@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 架构总览
 
 > 本文提供 Radish 的“架构一页纸”视角：项目组成、运行拓扑、分层边界与关键约定。更细的实现细节见 [开发框架说明](/architecture/framework)，前端纯 Web / Flutter / WebOS 保留入口分工见 [前端设计](/frontend/design)，里程碑与当前进度见 [开发路线图](/development-plan)。
@@ -5,7 +9,7 @@
 ## 1. 文档导航（先看什么）
 
 - **想快速理解系统怎么组成**：本页（架构总览）
-- [项目架构与进度图](./architecture-map.html)可在仓库内直接用浏览器打开。沿模块树查看交付阶段，或从节点跳到依赖工程、消费方及对应专题。
+- [项目架构与进度图](https://github.com/laugh0608/Radish/blob/dev/Docs/architecture/architecture-map.html)可在仓库内直接用浏览器打开。沿模块树查看交付阶段，或从节点跳到依赖工程、消费方及对应专题。
 - **想知道代码分层/约束/规范**：[开发规范](/architecture/specifications)
 - **想查 BaseService / BaseRepository 完整能力与使用场景**：[BaseService 与 BaseRepository 专题指南](/architecture/base-service-repository-guide)
 - **想看更细的后端/网关实现要点**：[开发框架说明](/architecture/framework)
@@ -38,8 +42,11 @@
 - `Radish.Gateway`：统一入口与反向代理（门户页、路由转发、健康检查聚合等）
 - `radish.client`：普通用户前台（纯 Web 公开 / 轻登录入口 + `/workbench` 功能地图 + `/desktop` WebOS 历史入口）
 - `radish.console`：管理员控制台（独立 SPA，权限更高，建议独立部署/入口）
+- `Radish.DbMigrate` 负责初始化、迁移与自检，命令与写入边界见[快速开始](../guide/getting-started.md)。
+- `Clients/radish.flutter` 为 Flutter Native 产品线，按[平台](../features/flutter-native-product-ui-design.md)分别验证登录与切站。
+- `radish.http` 提供 Web 共享 API 客户端与类型契约，见[HTTP 客户端](../frontend/http-client.md)。
 - `radish.ui`：共享 UI 组件库（client/console 复用）
-- `Docs/`：固定项目文档目录（唯一真相源，由 API 启动时同步为内置文档；WebOS `/desktop` 文档应用可继续展示）
+- `Docs/` 是固定文档源。API 按配置同步 Markdown，排除各级 `README.md`。路径、slug、元数据与在线编辑边界见[文档系统](../guide/document-system.md)。
 
 ## 4. 后端分层（代码组织视角）
 
@@ -57,7 +64,7 @@ Radish 采用自研分层架构，核心约束如下（更完整规范见 [开�
 ## 5. 实时能力（通知/在线/交互）
 
 - 实时交互统一建议使用 **SignalR**（默认 WebSocket，具备自动降级/重连/分组能力）。
-- “通知未读数推送”规划见：[通知系统实时推送方案](/guide/notification-realtime)。
+- Web 以收件箱摘要为准，SignalR 与 revision 触发重新读取。Flutter 旧列表和真实回流缺口见[通知中心](../guide/notification-center.md)。
 
 ## 6. 安全与配置（关键约定）
 
@@ -68,5 +75,5 @@ Radish 采用自研分层架构，核心约束如下（更完整规范见 [开�
 
 ## 7. 里程碑与当前进度
 
-- 里程碑与按周计划：[开发路线图](/development-plan)
-- 每周/月度变更记录：[开发日志](/changelog/)
+- [当前进行中](../planning/current.md) · [开发路线图](../development-plan.md) · [能力专题地图](../planning/topics.md)
+- [验收记录](../records/index.md) · [历史开发日志](../changelog/index.md)

@@ -86,4 +86,4 @@ identifier = com.radish.desktop
 - 正式身份候选包当时尚未补普通用户安装 / 启动 / 卸载、同身份覆盖安装、`radish://` 协议注册与卸载清理验证
 - 签名、Windows SmartScreen、自动更新、托盘与系统菜单当时保持后置
 
-分发评估清单见：[Tauri + WebOS 桌面安装包第二轮分发评估清单（2026-05-05）](../../Docs/guide/tauri-webos-desktop-distribution-evaluation-2026-05-05.md)。
+分发评估清单见：[Tauri + WebOS 桌面安装包第二轮分发评估清单（2026-05-05）](../../Docs/records/tauri-webos-desktop-distribution-evaluation-2026-05-05.md)。

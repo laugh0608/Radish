@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # API 说明索引
 
 本文是 Radish 固定文档中的 API 手册入口，负责回答三个问题：
@@ -13,14 +17,12 @@
 ### 在线接口定义
 
 - Scalar UI：`https://localhost:5000/scalar`
-- OpenAPI JSON：
-  - `https://localhost:5000/openapi/v1.json`
-  - `https://localhost:5000/openapi/v2.json`
+- OpenAPI JSON `https://localhost:5000/openapi/v1.json`
 
 ### 仓库内手工回归资产
 
-- 目录：[`Radish.Api.Tests/HttpTest`](</D:/Code/Radish/Radish.Api.Tests/HttpTest>)
-- 使用说明：[`Radish.Api.Tests/HttpTest/README.md`](</D:/Code/Radish/Radish.Api.Tests/HttpTest/README.md>)
+- 目录：`Radish.Api.Tests/HttpTest`
+- 使用说明：`Radish.Api.Tests/HttpTest/README.md`
 
 如果你要确认“接口今天到底长什么样”，优先顺序建议是：
 
@@ -34,7 +36,7 @@
 
 - 当前采用 **URL 路径版本控制**
 - 常见格式：`/api/v{version}/{Controller}/{Action}`
-- 当前仓库已存在 `v1` 与 `v2` 文档输出
+- 当前发布的接口文档为 `v1`。示例可使用匿名读取 `GET /api/v1/Category/GetTopCategories`。新增版本前先核对[开发规范](/architecture/specifications)和实际注册的 OpenAPI 文档。
 
 ### 认证方式
 
@@ -143,7 +145,7 @@
 - 提及搜索：`User/SearchForMention` 只面向登录态用户，搜索范围限定为 `DisplayName`、`PublicIndex`、完整 `DisplayName#PublicIndex` 或 `PublicId`；不得把 `LoginName`、`Email` 或内部 `Id` 做普通用户公开搜索字段
 - 我的浏览历史 / 最近访问
 
-Console 用户详情另提供 `PUT /api/v1/User/DisableAccount/{id}`。操作者须同时具备 `console.users.view` 与 `console.users.disable`，对同租户内可停用的账号提交 `reason`（必填，最多 500 字符）。主库提交后，`voWebSessionRevocation` 表示普通 Web 会话撤销进度，取值为 `Completed`、`Pending` 或 `NeedsAttention`。重新打开详情可从 `GetUserById` 读取最新进度。[停用命令](../../Radish.Api/Controllers/UserController.cs) · [范围与验收](../features/auth-session-overnight-recovery-plan.md#web-account-disable-proposal)
+Console 用户详情另提供 `PUT /api/v1/User/DisableAccount/{id}`。操作者须同时具备 `console.users.view` 与 `console.users.disable`，对同租户内可停用的账号提交 `reason`（必填，最多 500 字符）。主库提交后，`voWebSessionRevocation` 表示普通 Web 会话撤销进度，取值为 `Completed`、`Pending` 或 `NeedsAttention`。重新打开详情可从 `GetUserById` 读取最新进度。[停用命令](https://github.com/laugh0608/Radish/blob/dev/Radish.Api/Controllers/UserController.cs) · [范围与验收](../features/auth-session-overnight-recovery-plan.md#web-account-disable-proposal)
 
 ### 文档与 Wiki
 

@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # Repo Quality 故障分诊手册
 
 > 本页用于回答一个维护问题：**当 `Repo Quality`、本地 `validate:ci`、`check:repo-quality-contract` 或受限环境提示失败时，第一时间该把问题归到哪一类、先去哪里看？**
@@ -65,11 +69,11 @@ npm run validate:ci
 
 ### 2.2 先看哪些文件
 
-- [repo-quality.yml](/D:/Code/Radish/.github/workflows/repo-quality.yml)
-- [master-protection.json](/D:/Code/Radish/.github/rulesets/master-protection.json)
-- [repo-quality-contract.mjs](/D:/Code/Radish/Scripts/repo-quality-contract.mjs)
-- [check-repo-quality-contract.mjs](/D:/Code/Radish/Scripts/check-repo-quality-contract.mjs)
-- [validate-ci.mjs](/D:/Code/Radish/Scripts/validate-ci.mjs)
+- `.github/workflows/repo-quality.yml`
+- `.github/rulesets/master-protection.json`
+- `Scripts/repo-quality-contract.mjs`
+- `Scripts/check-repo-quality-contract.mjs`
+- `Scripts/validate-ci.mjs`
 
 ### 2.3 处理原则
 
@@ -174,10 +178,10 @@ npm run check:identity-impact
 
 优先看：
 
-- [identity-claim-regression-playbook.md](/D:/Code/Radish/Docs/guide/identity-claim-regression-playbook.md)
-- [check-identity-claims.mjs](/D:/Code/Radish/Scripts/check-identity-claims.mjs)
-- [check-identity-impact.mjs](/D:/Code/Radish/Scripts/check-identity-impact.mjs)
-- [validate-identity-regression.mjs](/D:/Code/Radish/Scripts/validate-identity-regression.mjs)
+- [identity-claim-regression-playbook.md](identity-claim-regression-playbook.md)
+- `Scripts/check-identity-claims.mjs`
+- `Scripts/check-identity-impact.mjs`
+- `Scripts/validate-identity-regression.mjs`
 
 常见分流：
 
@@ -198,11 +202,11 @@ npm run check:identity-impact
 
 当前相关脚本已经统一尽量走共享执行层：
 
-- [process-runner.mjs](/D:/Code/Radish/Scripts/process-runner.mjs)
-- [run-with-changed-files.mjs](/D:/Code/Radish/Scripts/run-with-changed-files.mjs)
-- [validate-ci.mjs](/D:/Code/Radish/Scripts/validate-ci.mjs)
-- [validate-baseline.mjs](/D:/Code/Radish/Scripts/validate-baseline.mjs)
-- [validate-identity-regression.mjs](/D:/Code/Radish/Scripts/validate-identity-regression.mjs)
+- `Scripts/process-runner.mjs`
+- `Scripts/run-with-changed-files.mjs`
+- `Scripts/validate-ci.mjs`
+- `Scripts/validate-baseline.mjs`
+- `Scripts/validate-identity-regression.mjs`
 
 这类情况的正确处理顺序：
 
@@ -229,18 +233,18 @@ npm run check:identity-impact
 
 若后续继续调整 `Repo Quality / validate:ci / Backend Guard / Identity Guard`，优先把以下文件视为同一组资产一起维护：
 
-- [repo-quality.yml](/D:/Code/Radish/.github/workflows/repo-quality.yml)
-- [master-protection.json](/D:/Code/Radish/.github/rulesets/master-protection.json)
-- [backend-impact-rules.mjs](/D:/Code/Radish/Scripts/backend-impact-rules.mjs)
-- [check-backend-impact.mjs](/D:/Code/Radish/Scripts/check-backend-impact.mjs)
-- [repo-quality-contract.mjs](/D:/Code/Radish/Scripts/repo-quality-contract.mjs)
-- [validate-ci.mjs](/D:/Code/Radish/Scripts/validate-ci.mjs)
-- [validate-backend-regression.mjs](/D:/Code/Radish/Scripts/validate-backend-regression.mjs)
-- [validation-baseline.md](/D:/Code/Radish/Docs/guide/validation-baseline.md)
-- [identity-claim-regression-playbook.md](/D:/Code/Radish/Docs/guide/identity-claim-regression-playbook.md)
-- [change-regression-record-template.md](/D:/Code/Radish/Docs/records/change-regression-record-template.md)
-- [regression-result-template.md](/D:/Code/Radish/Docs/records/regression-result-template.md)
-- [PULL_REQUEST_TEMPLATE.md](/D:/Code/Radish/.github/PULL_REQUEST_TEMPLATE.md)
+- `.github/workflows/repo-quality.yml`
+- `.github/rulesets/master-protection.json`
+- `Scripts/backend-impact-rules.mjs`
+- `Scripts/check-backend-impact.mjs`
+- `Scripts/repo-quality-contract.mjs`
+- `Scripts/validate-ci.mjs`
+- `Scripts/validate-backend-regression.mjs`
+- [validation-baseline.md](validation-baseline.md)
+- [identity-claim-regression-playbook.md](identity-claim-regression-playbook.md)
+- [change-regression-record-template.md](../records/change-regression-record-template.md)
+- [regression-result-template.md](../records/regression-result-template.md)
+- `.github/PULL_REQUEST_TEMPLATE.md`
 
 最重要的原则只有一条：
 

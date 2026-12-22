@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 配置管理指南
 
 ## 概述
@@ -6,34 +10,13 @@ Radish 项目只保留三种配置文件：共享 `appsettings.Shared.json`、�
 
 ## 配置文件结构
 
-### 解决方案根目录（跨宿主共享）
+| 文件 | 维护范围 |
+| --- | --- |
+| 根目录 `appsettings.Shared.json` | 提交共享默认项，如日志级别、`Snowflake:DataCenterId`、`MainDb`、`Databases` 和 Redis 开关。 |
+| 项目目录 `appsettings.json` | 提交宿主默认项，如路由、`Cors`、`Snowflake:WorkId` 和 `Redis:InstanceName`。 |
+| `appsettings.Local.json` | 仅存本地差异，禁止提交。Api、Auth、Gateway 各自读取项目配置。DbMigrate 额外读取解决方案根目录的本地覆盖。 |
 
-```
-Radish/
-└── appsettings.Shared.json               ✅ 提交到 Git（API/Auth/Gateway 共享默认配置）
-```
-
-### Radish.Api、Radish.Auth、Radish.Gateway
-
-```
-Radish.Api/
-├── appsettings.json                       ✅ 提交到 Git（宿主默认配置）
-└── appsettings.Local.json                 ❌ 不提交（本地覆盖配置）
-```
-
-**重要说明**：
-
-- `appsettings.Shared.json` - 根目录共享默认项，只允许保留这一份共享配置
-- `appsettings.json` - 宿主默认配置，提交到 Git，作为稳定模板与默认值来源
-- `appsettings.Local.json` - 宿主本地覆盖配置，只写需要覆盖的项，禁止提交到 Git
-- **禁止新增或提交** `appsettings.Development.json`、`appsettings.Production.json`、`appsettings.*.json.example` 等额外变体
-
-**配置策略**：
-- ✅ **敏感信息放在 Local.json 或环境变量**：数据库密码、Redis 密码、API 密钥、加密密钥等
-- ✅ **部署差异使用环境变量**：公开域名、内部服务地址、证书路径、生产密钥等
-- ✅ **跨宿主非敏感配置放在 appsettings.Shared.json**：日志级别、`Snowflake.DataCenterId`、`MainDb/Databases`、Redis 开关与连接串默认值等
-- ✅ **宿主私有非敏感配置放在各自 appsettings.json**：CORS、端口、服务路由、`Snowflake.WorkId`、`Redis.InstanceName` 等
-- ✅ **利用深度合并**：Local.json 只写需要修改的配置项，其他自动继承
+不新增 `appsettings.Development.json`、`appsettings.Production.json`、`appsettings.*.json.example` 等变体。部署凭据由受控环境注入，`Deploy/.env` 保持本机私有。
 
 ## 日志内网接收候选
 
@@ -49,285 +32,64 @@ Auth 的 `NativeConnection:InstanceId` 默认为空，基础 Compose 不开启�
 
 ## 普通 Web 会话候选
 
-`OpenIddict:WebSession:Enabled` 缺省为 `false`。基础 Compose 将同一 `RADISH_PUBLIC_URL` 作为 `OpenIddict__Server__Issuer` 注入 Auth 和 API，供客户端登记、Scalar 授权与令牌地址以及页面回调使用。基础模板保持普通 Web 会话关闭。[基础 Compose](../../Deploy/docker-compose.yaml) · [公开地址解析](../../Radish.Common/HttpContextTool/OidcPublicEndpoints.cs)
+`OpenIddict:WebSession:Enabled` 缺省为 `false`。基础 Compose 将同一 `RADISH_PUBLIC_URL` 作为 `OpenIddict__Server__Issuer` 注入 Auth 和 API，供客户端登记、Scalar 授权与令牌地址以及页面回调使用。基础模板保持普通 Web 会话关闭。[基础 Compose](https://github.com/laugh0608/Radish/blob/dev/Deploy/docker-compose.yaml) · [公开地址解析](https://github.com/laugh0608/Radish/blob/dev/Radish.Common/HttpContextTool/OidcPublicEndpoints.cs)
 
-隔离验收使用仓库的 Compose 覆盖文件，`PROBE_WEB_SESSION_ENABLED` 缺省为 `false`。候选启用时，Auth 经公开 HTTPS Gateway 回连令牌端点，用 `OpenIddict__WebSession__ClientSecret` 验证 `radish-web` 客户端身份。Web 密钥环存放在 `OpenIddict__WebSession__KeysPath` 指定的独立持久卷，保护证书的路径和密码分别由 `OpenIddict__WebSession__KeyCertificate__Path` 和 `OpenIddict__WebSession__KeyCertificate__Password` 提供。证书轮换时保留仍在使用的旧密钥文件，在 `OpenIddict:WebSession:PreviousKeyCertificates` 数组中配置旧证书的 `Path` 和 `Password`，使现存会话可读。认证库回档时，先在入口关闭期间撤销回档的普通 Web 会话、对应授权和有效 refresh token，再开放续期。[候选覆盖文件](../../Scripts/auth-session/compose.candidate.yaml) · [密钥轮换](../records/auth-session-key-rotation-2026-11-28.md) · [回档恢复](../records/auth-session-backup-restore-2026-11-28.md)
+隔离验收使用仓库的 Compose 覆盖文件，`PROBE_WEB_SESSION_ENABLED` 缺省为 `false`。候选启用时，Auth 经公开 HTTPS Gateway 回连令牌端点，用 `OpenIddict__WebSession__ClientSecret` 验证 `radish-web` 客户端身份。Web 密钥环存放在 `OpenIddict__WebSession__KeysPath` 指定的独立持久卷，保护证书的路径和密码分别由 `OpenIddict__WebSession__KeyCertificate__Path` 和 `OpenIddict__WebSession__KeyCertificate__Password` 提供。证书轮换时保留仍在使用的旧密钥文件，在 `OpenIddict:WebSession:PreviousKeyCertificates` 数组中配置旧证书的 `Path` 和 `Password`，使现存会话可读。认证库回档时，先在入口关闭期间撤销回档的普通 Web 会话、对应授权和有效 refresh token，再开放续期。[候选覆盖文件](https://github.com/laugh0608/Radish/blob/dev/Scripts/auth-session/compose.candidate.yaml) · [密钥轮换](../records/auth-session-key-rotation-2026-11-28.md) · [回档恢复](../records/auth-session-backup-restore-2026-11-28.md)
+
+<a id="config-precedence"></a>
 
 ## 配置加载优先级
 
-ASP.NET Core 按以下顺序加载配置（后面的会覆盖前面的）：
+各宿主会清空默认配置源再加载。下表从低到高排列，同一键以后加载的值为准。`Shared` 表示 `appsettings.Shared.json`，`Local` 表示 `appsettings.Local.json`。
 
-```
-1. appsettings.Shared.json              (跨宿主共享默认值)
-   ↓
-2. appsettings.json                     (宿主基础配置)
-   ↓
-3. appsettings.Local.json               (本地覆盖配置，最高优先级)
-   ↓
-4. 环境变量                              (部署环境推荐，最终覆盖)
-```
+| 宿主 | 加载顺序 | 定位依据 |
+| --- | --- | --- |
+| Api | Shared → 宿主 `appsettings.json` → 宿主 Local → 环境变量 | `Radish.Api/Program.cs` 从 `AppContext.BaseDirectory` 读取宿主配置。检查构建输出中实际生效的文件。 |
+| Auth、Gateway | Shared → 宿主 `appsettings.json` → 宿主 Local → 环境变量 | 两个宿主的 `Program.cs` 使用相对宿主路径。Auth 的 JSON 提供程序启用变更重载，Gateway 未启用。 |
+| DbMigrate | Shared → `Radish.DbMigrate/appsettings.json` → 迁移项目 Local → 解决方案根目录 Local → 环境变量 | `Radish.DbMigrate/DbMigrateBootstrap.cs`。根目录 Local 会覆盖迁移项目的同名键，Api 与 Auth 不自动继承。 |
 
 ### 配置合并机制
 
-ASP.NET Core 配置系统使用**深度合并**策略：
-
-#### 1. 简单值的覆盖
-
-后加载的配置会直接覆盖前加载的配置：
-
-**appsettings.Shared.json**：
-```json
-{
-  "Redis": {
-    "Enable": false,
-    "ConnectionString": "localhost:6379"
-  }
-}
-```
-
-**appsettings.Local.json**：
-```json
-{
-  "Redis": {
-    "Enable": true,
-    "ConnectionString": "production-redis:6379,password=secret"
-  }
-}
-```
-
-**结果**：
-```json
-{
-  "Redis": {
-    "Enable": true,  // ✅ 被 Local 覆盖
-    "ConnectionString": "production-redis:6379,password=secret"  // ✅ 被 Local 覆盖
-  }
-}
-```
-
-#### 2. 对象的深度合并
-
-如果只在 Local.json 中覆盖部分字段，未覆盖的字段会保留原值：
-
-**appsettings.json**：
-```json
-{
-  "Snowflake": {
-    "WorkId": 0,
-    "DataCenterId": 0
-  }
-}
-```
-
-**appsettings.Local.json**（只覆盖 WorkId）：
-```json
-{
-  "Snowflake": {
-    "WorkId": 2
-  }
-}
-```
-
-**结果**：
-```json
-{
-  "Snowflake": {
-    "WorkId": 2,         // ✅ 被 Local 覆盖
-    "DataCenterId": 0    // ✅ 保留基础配置中的值
-  }
-}
-```
-
-#### 3. 数组的索引覆盖
-
-数组配置按**索引位置**进行覆盖（不是追加）：
-
-**appsettings.json**：
-```json
-{
-  "Databases": [
-    {
-      "ConnId": "Main",
-      "DbType": 2,
-      "Enabled": true,
-      "ConnectionString": "Radish.db"
-    },
-    {
-      "ConnId": "Log",
-      "DbType": 2,
-      "Enabled": true,
-      "ConnectionString": "Radish.Log.db"
-    }
-  ]
-}
-```
-
-**appsettings.Local.json**（切换到 PostgreSQL）：
-```json
-{
-  "Databases": [
-    {
-      "ConnId": "Main",
-      "DbType": 4,
-      "Enabled": true,
-      "ConnectionString": "Host=localhost;Port=5432;Database=radish;Username=postgres;Password=mypassword"
-    },
-    {
-      "ConnId": "Log",
-      "DbType": 4,
-      "Enabled": true,
-      "HitRate": 50,
-      "ConnectionString": "Host=localhost;Port=5432;Database=radish_log;Username=postgres;Password=mypassword"
-    }
-  ]
-}
-```
-
-**结果**：完全使用 Local.json 中的 PostgreSQL 配置，覆盖默认的 SQLite 配置。
-
-**重要提示**：如果要修改数组中的某个元素，建议提供完整的数组配置，以避免配置混淆。
+- **单值按键覆盖。** `Redis__Enable=true` 对应 `Redis:Enable`，会覆盖 JSON 中该键。`__` 分隔层级。
+- **对象按子键合并。** 仅覆盖 `Snowflake:WorkId` 时仍继承共享 `DataCenterId`。
+- **数组按索引合并。** `Databases__0__ConnectionString` 改的是索引 `0`，不会按 `ConnId` 查找或清空其他项。切换 provider 时逐项核对连接标识、`DbType` 和连接串。仅覆盖 `Cors__AllowedOrigins__0` 也会保留后面的来源。
 
 ## 快速开始
 
 ### 新开发者配置步骤
 
-**最简单的方式（推荐）**：
+本地默认使用 SQLite 与内存缓存，无需创建 Local 文件。首次运行先按[快速开始](./getting-started.md#local-database-init)核对目标库并执行 `apply`，开发默认账号另行选择。已就绪的库可按[运行手册](./operations-runbook.md)直接启动。
 
-```bash
-# 直接启动项目，使用默认 SQLite 配置（开箱即用）
-dotnet run --project Radish.Api
-dotnet run --project Radish.Auth
-dotnet run --project Radish.Gateway
-```
-
-默认配置已经启用 SQLite 数据库和内存缓存，无需任何额外配置即可运行。
-
-**如需自定义配置（可选）**：
-
-**Radish.Api 和 Radish.Auth（使用 Local.json）**
-
-方式一：手动创建最小覆盖文件（推荐）
-
-```bash
-# 1. 创建本地覆盖文件
-#    新建 Radish.Api/appsettings.Local.json
-#    新建 Radish.Auth/appsettings.Local.json
-
-# 2. 编辑 appsettings.Local.json
-#    取消注释并修改你需要的配置项：
-#    - 数据库密码（切换到 PostgreSQL 时）
-#    - Redis 密码（启用 Redis 时）
-#    - Snowflake.WorkId（如需修改）
-#    - API 密钥和其他敏感信息
-#
-#    未指定的配置会自动继承 appsettings.json 中的默认值！
-
-# 3. 启动项目
-dotnet run --project Radish.Api
-dotnet run --project Radish.Auth
-```
-
-方式二：从头开始写（适合高级用户）
-
-```bash
-# 1. 创建空的 appsettings.Local.json
-touch Radish.Api/appsettings.Local.json
-
-# 2. 只添加你想要覆盖的配置项
-#    参考 appsettings.json 中的完整配置和注释说明
-#    例如只修改数据库密码：
-{
-  "Databases": [
-    {
-      "ConnId": "Main",
-      "DbType": 4,
-      "Enabled": true,
-      "ConnectionString": "Host=localhost;Port=5432;Database=radish;Username=postgres;Password=mypassword"
-    },
-    {
-      "ConnId": "Log",
-      "DbType": 4,
-      "Enabled": true,
-      "HitRate": 50,
-      "ConnectionString": "Host=localhost;Port=5432;Database=radish_log;Username=postgres;Password=mypassword"
-    }
-  ]
-}
-```
-
-**Radish.Gateway（默认配置 + 环境变量）**
-
-Gateway 通常直接使用 `appsettings.json`；若本机需要临时覆盖，也应使用未提交的 `appsettings.Local.json`。测试部署与生产部署优先进入 `Deploy/` 目录，通过 `.env` 与默认 `docker-compose.yaml` 注入环境变量：
-
-```bash
-# Docker Compose 示例
-services:
-  radish-gateway:
-    image: ${RADISH_IMAGE_REGISTRY}/radish-gateway:${RADISH_IMAGE_TAG:-${RADISH_IMAGE_TRACK:-test}-latest}
-    environment:
-      - RADISH_PUBLIC_URL=https://your-domain.com
-      - GatewayService__PublicUrl=https://your-domain.com
-      - DownstreamServices__ApiService__BaseUrl=http://radish-api:5100
-      - DownstreamServices__AuthService__BaseUrl=http://radish-auth:5200
-      - FrontendService__BaseUrl=https://your-domain.com
-```
-
-其中 `RADISH_IMAGE_REGISTRY / RADISH_IMAGE_TRACK` 应由 `Deploy/.env` 提供，默认按 `test-latest` / `release-latest` 拉取 `GHCR` 中已构建好的镜像；需要完全可复现部署时再启用固定 `RADISH_IMAGE_TAG`。测试 / 生产部署不再建议在部署机本地构建镜像。
-
-部署态下，`Api / Auth / Gateway` 三个宿主都会优先根据 `RADISH_PUBLIC_URL` 推导统一的 CORS 允许来源；只有未提供该变量时，才回退到各自 `appsettings.json` 中的开发默认值。
+部署时由 `Deploy/docker-compose.yaml` 将 `Deploy/.env` 的变量映射到各容器。未被引用的变量不会自动成为宿主设置。生产必须固定与发布记录匹配的不可变 `v*-release` 镜像。[部署指南](../deployment/guide.md#deployment-paths)区分测试、生产首次空环境和已有生产库升级。
 
 <a id="oidc-public-origin"></a>
 
-**OIDC 公开地址与验签**
+### OIDC 公开地址与验签
 
 - [Gateway 标准发现与 JWKS](./gateway.md#oidc-discovery)优先使用 `RADISH_PUBLIC_URL`。未设置时读取 `GatewayService:PublicUrl`，本机默认 `https://localhost:5000`。使用与 Auth 的 `OpenIddict:Server:Issuer` 一致的 HTTPS 根地址，保留非默认端口，不带凭据、路径前缀、查询或片段。外层 TLS 代理须传递公开主机、端口和 `https`。Gateway 与 Auth 各自读取配置，验收时核对实际 `issuer` 和 `jwks_uri`。
 - 未设置 `RADISH_PUBLIC_URL` 时，`Radish.Api` 使用 `Authority=http://localhost:5200` 直接向 Auth 获取 OIDC 元数据。配置非空值后启用[部署态本地验签](./authentication.md#api-jwt-validation)。两条路径都不能证明 Gateway 发现入口可达。
 - 测试部署与生产部署下，`Radish.Api` 需要额外读取与 `Radish.Auth` 共享的 signing 证书路径和密码：
   - `OpenIddict__Encryption__SigningCertificatePath`
   - `OpenIddict__Encryption__SigningCertificatePassword`
-- `Seed:DeveloperDefaultsEnabled` 控制 `DbMigrate` 是否创建 `system / admin / test` 开发账号和默认密码；只有 `RadishDeployment:Stage=local/test` 时允许开启，生产环境必须保持关闭
-- 该证书应与 `Auth` 使用的 signing `.pfx` 保持同源，并以只读方式挂载给 `Api`，用于本地 JWT 验签。
-
-详细配置说明请参考 `Radish.Gateway/README.md`
-
-**重要**：
-- `appsettings.Local.json` 已被 Git 忽略，不会被提交到仓库
-- **只在 Local.json 中写需要覆盖的配置项**，利用深度合并机制自动继承其他配置
-- **敏感信息**（密码、密钥）必须放在 Local.json，**非敏感配置**应保留在 `appsettings.Shared.json` 或宿主 `appsettings.json`
-- `appsettings.Shared.json` + 宿主 `appsettings.json` 共同组成默认配置模板
-- 禁止把 `appsettings.Development.json`、`appsettings.Production.json` 或其他 `appsettings.*.json` 变体重新引回仓库
+- Api 应以只读方式挂载与 Auth 同源的 signing `.pfx`，供本地 JWT 验签。
 
 ## 配置项说明
 
 ### 1. Snowflake ID 配置
 
-雪花 ID 算法用于生成分布式唯一 ID。当前推荐：`WorkId` 按宿主配置，`DataCenterId` 放共享配置统一维护。
-
-```json
-{
-  "Snowflake": {
-    "WorkId": 0 // 建议：本地开发=0, 生产服务器1=2, 生产服务器2=3
-  }
-}
-```
-
-**注意事项**：
-- 不同环境的 `WorkId` 必须不同，否则可能生成重复 ID
-- `DataCenterId` 建议在 `appsettings.Shared.json` 统一配置
-- 取值范围：0-31
-- 推荐约定：本地开发统一使用 0，生产环境从 2 开始递增
+`DataCenterId` 由共享配置维护，默认值为 `0`。Api 和 Auth 的 `appsettings.json` 约定同一部署内 `WorkId` 在 0–30 范围内分别分配。默认 Api 为 `0`，Auth 为 `2`，扩展副本时核对标识唯一性。
 
 ### 2. 数据库配置
 
-**重要说明 - API 和 Auth 项目共享业务数据库**：
-- **Radish.Api** 和 **Radish.Auth** 项目使用**相同的业务数据库**（`Radish.db` 和 `Radish.Log.db`）
-- 这两个数据库存储用户、角色、权限、租户等业务数据，需要被两个项目共同访问
-- **OpenIddict 使用独立的数据库**（`Radish.OpenIddict.db`），由 EF Core 管理，存储 OIDC 认证相关数据（客户端、授权码、令牌等）
-- **Hangfire 使用独立的任务存储**（默认 `Radish.Hangfire.db`），由 `Radish.Api` 管理
-- **所有数据库文件统一存放在解决方案根目录的 `DataBases/` 文件夹**
-- `MainDb`、`Databases` 与 `OpenIddict:Database` 默认配置位于根目录 `appsettings.Shared.json`
+先核对 `MainDb`、`Databases` 与 `OpenIddict:Database` 的共享默认值，再比对各宿主覆盖。默认 SQLite 文件位于解决方案根目录的 `DataBases/`。部署态采用 PostgreSQL。
 
-`Databases`、`OpenIddict:Database` 与 `Hangfire` 都支持按配置切换 `DbType`：本地默认 `2=SQLite`，部署态通过环境变量覆盖为 `4=PostgreSQL`。OpenIddict 的配置由 `Radish.Api` 与 `Radish.Auth` 共享；Hangfire 配置只由 `Radish.Api` 使用。
+| 用途 | 配置键 | 默认 SQLite 文件 |
+| --- | --- | --- |
+| SqlSugar 业务连接 | `Databases` 索引 `0 / 1 / 2 / 3` 依次为 `Main / Log / Message / Chat` | `Radish.db`、`Radish.Log.db`、`Radish.Message.db`、`Radish.Chat.db` |
+| OIDC 客户端、授权码与令牌 | `OpenIddict:Database` | `Radish.OpenIddict.db` |
+| 后台任务存储 | Api 的 `Hangfire` | `Radish.Hangfire.db` |
+
+Api 与 Auth 共用业务库和 OpenIddict 存储。DbMigrate 迁移的目标须与应用一致。详见[数据库总览](/guide/database-overview)。
 
 ### 2.1 文件上传与存储配置
 
@@ -346,136 +108,18 @@ services:
 
 ### 2.2 Hangfire 定时任务配置
 
-Hangfire 用于执行后台定时任务（如文件清理），配置位于 `Hangfire` 节点：
+`Radish.Api/appsettings.json` 中的 `Hangfire:DbType` 与 `Hangfire:ConnectionString` 指定任务存储。SQLite 支持文件名或 `Data Source=...`，PostgreSQL 使用独立连接串。
 
-```json
-{
-  "Hangfire": {
-    "DbType": 2,
-    "ConnectionString": "Data Source=DataBases/Radish.Hangfire.db",
-    "Dashboard": {
-      "Enable": true,
-      "RoutePrefix": "/hangfire",
-      "AllowLocalOnly": true
-    },
-    "FileCleanup": {
-      "DeletedFiles": {
-        "Enable": true,
-        "Schedule": "0 3 * * *",
-        "RetentionDays": 30
-      },
-      "TempFiles": {
-        "Enable": true,
-        "Schedule": "0 * * * *",
-        "RetentionHours": 2
-      },
-      "RecycleBin": {
-        "Enable": true,
-        "Schedule": "0 4 * * *",
-        "RetentionDays": 90
-      },
-      "OrphanAttachments": {
-        "Enable": true,
-        "Schedule": "0 5 * * *",
-        "RetentionHours": 24
-      }
-    }
-  }
-}
-```
-
-**说明**：
-- `DbType`：任务存储 provider，`2=SQLite`，`4=PostgreSQL`
-- `ConnectionString`：SQLite 时可填写数据库文件名或 `Data Source=...`；PostgreSQL 时填写标准 Npgsql 连接串
-- `Dashboard.RoutePrefix`：Dashboard 访问路径
-- `FileCleanup.*.Schedule`：Cron 表达式
-- `FileCleanup.*.Retention*`：保留周期（天/小时）
-- 详细说明见：`/guide/hangfire-scheduled-jobs`
+`Dashboard:RoutePrefix` 指定面板路径。`FileCleanup` 下的 `DeletedFiles`、`TempFiles`、`RecycleBin` 与 `OrphanAttachments` 分别配置 Cron 表达式 `Schedule` 和以天或小时计的保留周期。面板访问限制与调度示例见[Hangfire 定时任务](/guide/hangfire-scheduled-jobs)。
 
 ### 2.3 OpenIddict 存储配置
 
-OpenIddict 使用 EF Core 存储，`Radish.Auth` 负责 OIDC Server 与种子数据，`Radish.Api` 复用同一数据库做客户端管理 API。
-
-```json
-{
-  "OpenIddict": {
-    "Database": {
-      "DbType": 2,
-      "ConnectionString": "Radish.OpenIddict.db"
-    }
-  }
-}
-```
-
-**说明**：
-- `DbType`：OpenIddict EF Core provider，`2=SQLite`，`4=PostgreSQL`
-- `ConnectionString`：SQLite 时默认解析到解决方案根目录 `DataBases/`；PostgreSQL 时填写独立的 OpenIddict 数据库连接串
-- 旧的 `ConnectionStrings:OpenIddict` 仍作为兼容入口；新配置应优先使用 `OpenIddict:Database:*`
+OpenIddict 使用 EF Core。`Radish.DbMigrate apply` 执行 schema 迁移，`Radish.Auth` 维护官方客户端等种子，`Radish.Api` 复用同一库提供客户端管理 API。新配置使用 `OpenIddict:Database:DbType` 与 `OpenIddict:Database:ConnectionString`，`ConnectionStrings:OpenIddict` 仅用于兼容。见[OpenIddict 数据库与迁移](/guide/authentication-openiddict-database)。
 
 ### 2.4 数据库 provider 示例
 
-#### SQLite（默认，适合本地开发）
-
-`appsettings.Shared.json`：
-
-```json
-{
-  "MainDb": "Main",
-  "Databases": [
-    {
-      "ConnId": "Main",
-      "DbType": 2,                    // 2 = SQLite
-      "Enabled": true,
-      "ConnectionString": "Radish.db" // 数据库文件名（API 和 Auth 共享）
-    },
-    {
-      "ConnId": "Log",
-      "DbType": 2,
-      "Enabled": true,
-      "HitRate": 50,
-      "ConnectionString": "Radish.Log.db" // 日志数据库（API 和 Auth 共享）
-    }
-  ]
-}
-```
-
-数据库文件会自动创建在解决方案根目录的 `DataBases/` 文件夹（例如：`/home/luobo/Code/Radish/DataBases/`）。
-
-#### PostgreSQL（生产环境推荐）
-
-`appsettings.Shared.json` 或环境变量覆盖：
-
-```json
-{
-  "MainDb": "Main",
-  "Databases": [
-    {
-      "ConnId": "Main",
-      "DbType": 4,                    // 4 = PostgreSQL
-      "Enabled": true,
-      "ConnectionString": "Host=localhost;Port=5432;Database=radish;Username=postgres;Password=your_password"
-    },
-    {
-      "ConnId": "Log",
-      "DbType": 4,
-      "Enabled": true,
-      "HitRate": 50,
-      "ConnectionString": "Host=localhost;Port=5432;Database=radish_log;Username=postgres;Password=your_password"
-    }
-  ]
-}
-```
-
-**DbType 历史枚举对照表**（正式支持仅 `2=Sqlite`、`4=PostgreSql`）：
-```
-0 = MySql
-1 = SqlServer
-2 = Sqlite
-3 = Oracle
-4 = PostgreSql
-5 = DaMeng (达梦)
-6 = Kdbndp (金仓)
-```
+- SQLite 默认值为 `DbType=2`，按[数据库连接管理](/guide/database-connection)核对文件路径。
+- PostgreSQL 使用 `DbType=4`。完整六库映射见 `Deploy/docker-compose.yaml`。SqlSugar 连接使用 `Databases__0__DbType` 至 `Databases__3__DbType` 及同索引的 `ConnectionString`。OpenIddict 与 Hangfire 单独设置各自的 `DbType` 和连接串。
 
 启用的 `Databases` 连接、分库租户以及 `OpenIddict:Database` / `Hangfire` 配置都执行相同的 provider 支持校验。其他已知类型或未知整数在连接前明确失败；业务配置整组校验通过后才处理 SQLite 路径。错误提示只包含配置位置、provider 和支持类型，不回显连接串。`Enabled=false` 的历史业务条目不加载，重新启用时仍须满足支持范围；枚举数值保持不变，不自动转换存量配置或租户数据。SQL Server / MySQL / Oracle 的历史 `dbCountPsw1_*Conn.txt` 读取路径已移除。
 
@@ -483,58 +127,9 @@ OpenIddict 使用 EF Core 存储，`Radish.Auth` 负责 OIDC Server 与种子数
 
 ### 3. Redis 配置
 
-当前采用“部分共享”策略：
-- `Redis.Enable` / `Redis.ConnectionString`：放在根目录 `appsettings.Shared.json`
-- `Redis.InstanceName`：放在各宿主 `appsettings.json`
+本地默认 `Redis:Enable=false`，使用内存缓存。`Redis:Enable` 与 `Redis:ConnectionString` 使用共享默认值，`Redis:InstanceName` 在宿主中配置。测试与生产 Compose 注入 `Redis__Enable=true` 和 `Redis__ConnectionString`，连接所需口令从 `RADISH_REDIS_PASSWORD` 取得。
 
-#### 方式一：使用内存缓存（默认，无需安装 Redis）
-
-```json
-{
-  "Redis": {
-    "Enable": false,
-    "ConnectionString": "localhost:6379,allowAdmin=true"
-  }
-}
-```
-
-宿主差异（以 API 为例）：
-
-```json
-{
-  "Redis": {
-    "InstanceName": "Radish"
-  }
-}
-```
-
-适合：
-- 本地开发
-- 单机部署
-- 不需要跨进程缓存共享
-
-#### 方式二：使用 Redis（生产环境推荐）
-
-```json
-{
-  "Redis": {
-    "Enable": true,
-    "ConnectionString": "localhost:6379,password=your_password,allowAdmin=true,ssl=true"
-  }
-}
-```
-
-适合：
-- 生产环境
-- 多实例部署（负载均衡）
-- 需要缓存持久化
-
-**连接字符串参数说明**：
-- `password=xxx`：Redis 密码
-- `allowAdmin=true`：允许执行管理命令
-- `ssl=true`：启用 SSL 加密（远程连接推荐）
-- `abortConnect=false`：连接失败时不抛异常
-- `connectTimeout=5000`：连接超时（毫秒）
+连接串可设置 `password`、`ssl`、`allowAdmin`、`abortConnect` 与以毫秒计的 `connectTimeout`。分别核对认证、传输加密、管理命令权限、首次连接失败行为和超时，避免将实际口令写入示例或日志。
 
 ### 3.1 Time 时间配置（2026-02 新增）
 
@@ -599,283 +194,34 @@ OpenIddict 使用 EF Core 存储，`Radish.Auth` 负责 OIDC Server 与种子数
 
 ### 5. CORS 配置
 
-前端开发服务器地址，根据实际端口调整：
-
-```json
-{
-  "Cors": {
-    "AllowedOrigins": [
-      "http://localhost:3000"      // Vite 本地开发默认端口（HTTP）
-      // 如需在本地启用 HTTPS dev，可按需追加 "https://localhost:3000"
-    ]
-  }
-}
-```
+Api、Auth 与 Gateway 通过 `Radish.Common/CoreTool/CorsOriginResolver.cs` 解析来源。可解析的 `RADISH_PUBLIC_URL` 提供主来源，否则回退到宿主 `Cors:AllowedOrigins`。两种情况下都会合入 `Cors:AdditionalAllowedOrigins`，仅保留有效 HTTP(S) 来源并去重。部署时核对最终列表和实际预检响应，避免用单索引覆盖代替完整校验。
 
 ### 6. Gateway 配置（仅 Radish.Gateway 项目）
 
-Gateway 门户页面需要配置服务的公开访问地址，用于页面展示和链接跳转。
-
-#### 开发环境配置
-
-`appsettings.json`：
-
-```json
-{
-  "GatewayService": {
-    "PublicUrl": "https://localhost:5000"
-  },
-  "DownstreamServices": {
-    "ApiService": {
-      "BaseUrl": "http://localhost:5100",
-      "HealthCheckPath": "/health"
-    }
-  },
-  "FrontendService": {
-    "BaseUrl": "http://localhost:3000"
-  }
-}
-```
-
-在本地开发环境下，Gateway 通过 YARP 暴露若干常用路由（默认规则位于 `Radish.Gateway/appsettings.json`，如需本机差异可放到未提交的 `appsettings.Local.json`）：
-
-- `/` → 前端 webOS（转发到 `http://localhost:3000`）
-- 固定文档源统一位于仓库 `Docs/`；API 启动后会自动同步到 WebOS“文档”应用
-- `/api` → 后端 API（转发到 `http://localhost:5100`）
-- `/scalar` → Scalar API 文档 UI（Gateway 直接代理到 Radish.Api 的 `/scalar`，`/api/docs` 仅作为旧路径重定向到 `/scalar`）
-- `/console` → 管理控制台前端 `radish.console`（转发到 `http://localhost:3100`）
-
-**配置说明**：
-- `GatewayService.PublicUrl`：Gateway 自身的公开访问地址（用于门户页面展示）
-- `DownstreamServices.ApiService.BaseUrl`：API 服务的访问地址
-- `DownstreamServices.ApiService.HealthCheckPath`：API 健康检查端点路径
-- `FrontendService.BaseUrl`：前端应用的访问地址；公开 head snapshot 细节见 [公开内容 SEO 与分享基线](/frontend/public-seo-sharing)
-
-#### 生产环境配置
-
-Gateway 在测试 / 生产部署中推荐复制 `Deploy/.env.example` 为 `Deploy/.env`，并在 `Deploy/` 目录直接执行 `docker compose`，而不是额外维护单独的 Gateway 生产示例 JSON。典型变量如下：
-
-```bash
-RADISH_PUBLIC_URL=https://radish.com
-RADISH_DEPLOYMENT_STAGE=production
-RADISH_SEED_DEVELOPER_DEFAULTS_ENABLED=false
-GatewayService__PublicUrl=https://radish.com
-FrontendService__BaseUrl=https://radish.com
-DownstreamServices__ApiService__BaseUrl=http://api:5100
-DownstreamServices__AuthService__BaseUrl=http://auth:5200
-GatewayRuntime__EnableHttpsRedirection=false
-```
-
-**注意事项**：
-- 生产环境 `DownstreamServices.ApiService.BaseUrl` 使用内网地址（如 Docker 容器名 `http://api:5100`）
-- 公开地址（`GatewayService__PublicUrl` / `RADISH_PUBLIC_URL`）使用真实外部域名
-- 不要再通过 `Cors__AllowedOrigins__0` 之类的单索引环境变量去覆盖部署态 CORS；.NET 会按索引合并数组，容易把旧的 `localhost` 端口残留进最终白名单
-- 外部 `Nginx` 反向代理会将公网 HTTPS 请求转发到容器内 HTTP 端口
-- 测试与生产使用同一套部署态 Compose，差异主要是 `RADISH_IMAGE_TRACK` / 可选固定 `RADISH_IMAGE_TAG` 与 `RADISH_PUBLIC_URL`
-- 详细的反向代理配置请参考 [部署指南](/deployment/guide)
+`GatewayService:PublicUrl` 用于公开地址。`DownstreamServices` 配置健康目标，`ReverseProxy:Clusters` 指定转发目的地。改地址时分别核对两者。路由、会话、端口、`FrontendService:BaseUrl` 和 TLS 终止位置见[Gateway 服务网关](./gateway.md)。
 
 ## 配置示例
 
-### 示例 1：本地开发（SQLite + 内存缓存）
-
-`appsettings.Local.json`：
-```json
-{
-  "Snowflake": {
-    "WorkId": 0
-  }
-}
-```
-
-这是最简单的配置，Redis 默认值直接继承 `appsettings.Shared.json`（内存缓存）。
-
-### 示例 2：本地开发（PostgreSQL + Redis）
-
-`appsettings.Local.json`：
-```json
-{
-  "Snowflake": {
-    "WorkId": 0
-  },
-  "Databases": [
-    {
-      "ConnId": "Main",
-      "DbType": 4,
-      "Enabled": true,
-      "ConnectionString": "Host=localhost;Port=5432;Database=radish_dev;Username=postgres;Password=dev123"
-    },
-    {
-      "ConnId": "Log",
-      "DbType": 4,
-      "Enabled": true,
-      "HitRate": 50,
-      "ConnectionString": "Host=localhost;Port=5432;Database=radish_log_dev;Username=postgres;Password=dev123"
-    }
-  ],
-  "Redis": {
-    "Enable": true,
-    "ConnectionString": "localhost:6379,password=dev123,allowAdmin=true"
-  }
-}
-```
-
-### 示例 3：生产环境（使用环境变量）
-
-生产环境推荐使用环境变量（Docker/K8s）：
-
-```bash
-# Docker Compose 示例
-environment:
-  - Snowflake__WorkId=2
-  - Databases__0__ConnectionString=Host=postgres-prod;Port=5432;Database=radish;Username=radish_user;Password=${DB_PASSWORD}
-  - Databases__1__ConnectionString=Host=postgres-prod;Port=5432;Database=radish_log;Username=radish_user;Password=${DB_PASSWORD}
-  - OpenIddict__Database__DbType=4
-  - OpenIddict__Database__ConnectionString=Host=postgres-prod;Port=5432;Database=radish_openiddict;Username=radish_user;Password=${DB_PASSWORD}
-  - Hangfire__DbType=4
-  - Hangfire__ConnectionString=Host=postgres-prod;Port=5432;Database=radish_hangfire;Username=radish_user;Password=${DB_PASSWORD}
-  - Redis__Enable=true
-  - Redis__ConnectionString=redis-prod:6379,password=${REDIS_PASSWORD},ssl=true
-```
-
-环境变量使用双下划线 `__` 表示嵌套层级。
+| 需要做的事 | 查看示例与验证方法 |
+| --- | --- |
+| 创建本地开发账号或初始化新库 | [本地配置与初始化](./getting-started.md) |
+| 切换业务库和认证库 | [业务连接](/guide/database-connection)与[OpenIddict 存储](/guide/authentication-openiddict-database)，逐项核对上表中的数据库 |
+| 部署 PostgreSQL、Redis 和反代 | [部署变量和执行入口](../deployment/guide.md#deployment-paths)及[已有库升级流程](/guide/production-database-migration-deployment) |
+| 调试来源、路由或 OIDC 回调 | [Gateway 排障](./operations-runbook.md#gateway-troubleshooting)和[公开地址与验签](#oidc-public-origin) |
 
 ## 兼容性说明
 
-### 现有代码无需修改
-
-配置改造完全兼容现有的 `AppSettings` 扩展类：
-
-```csharp
-// ✅ 这些调用完全不受影响
-var workId = AppSettings.RadishApp("Snowflake", "WorkId");
-var connStr = AppSettings.RadishApp("Databases", "0", "ConnectionString");
-var redisEnabled = AppSettings.RadishApp("Redis", "Enable");
-
-// ✅ IOptions 模式也正常工作
-public class MyService(IOptions<RedisOptions> redisOptions)
-{
-    private readonly RedisOptions _redis = redisOptions.Value;
-}
-```
-
-### Program.cs 中的配置加载
-
-Radish 宿主在 `ConfigureAppConfiguration` 中显式按顺序加载配置：
-
-```csharp
-config.Sources.Clear();
-config.AddJsonFile("appsettings.Shared.json", optional: true, reloadOnChange: false);
-config.AddJsonFile("appsettings.json", optional: true, reloadOnChange: false);
-config.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false);
-config.AddEnvironmentVariables();
-```
+现有 `AppSettingsTool.RadishApp("Snowflake", "WorkId")` 和 `IOptions<T>` 继续使用注册的配置。排查时按[宿主实际加载顺序](#config-precedence)核对最终值。
 
 ## 安全最佳实践
 
-### ✅ 应该做的
-
-1. **始终使用 `appsettings.Local.json` 存储敏感数据**
-   - 数据库密码
-   - Redis 密码
-   - API 密钥
-   - JWT 密钥
-
-2. **生产环境使用环境变量**
-   ```bash
-   export Databases__0__ConnectionString="Host=prod-db;..."
-   ```
-
-3. **定期检查 Git 历史**
-   ```bash
-   # 确保没有敏感数据被提交
-   git log --all --full-history -- "**/appsettings*.json"
-   ```
-
-4. **团队共享配置模板**
-   - `appsettings.Shared.json` 维护跨宿主共享默认项
-   - 各宿主 `appsettings.json` 维护宿主私有默认项
-   - 添加新配置项时，务必同步补充注释说明
-
-### ❌ 不应该做的
-
-1. **不要提交 `appsettings.Local.json`**
-   - 该文件已被 `.gitignore` 忽略
-   - 如果 `git status` 显示该文件，说明配置错误
-
-2. **不要在 `appsettings.json` 中写入真实密码**
-   - 该文件会被提交到 Git
-   - 使用占位符或空字符串
-
-3. **不要在代码中硬编码敏感数据**
-   ```csharp
-   // ❌ 错误示例
-   var password = "my-secret-password";
-
-   // ✅ 正确示例
-   var password = _configuration["Databases:0:Password"];
-   ```
+本地凭据放在未提交的 Local 文件或环境变量中。CI 使用受控的 Secret 注入，部署依据 Compose 映射逐项注入。不要在共享模板、命令记录、调试输出或工单中粘贴凭据、完整连接串或展开的 `.env`。
 
 ## 常见问题
 
-### Q0: appsettings.Local.json 一定会覆盖 Shared/宿主配置吗？
+**配置修改为何没有生效？** 先检查实际运行的宿主、配置文件路径与构建输出，再检查环境变量和数组剩余项。分支切换会保留被忽略的 Local 文件。需要重启时，重启对应宿主后再核对目标行为，数据库问题按[本地运行与排障](./operations-runbook.md#local-db-troubleshooting)定位。
 
-**是的。** `appsettings.Local.json` 在 `appsettings.Shared.json`、`appsettings.json` 之后加载；若同名键存在，会覆盖前面的值（最终仍可被环境变量覆盖）。
-
-简单值直接覆盖，对象按键深度合并；数组按索引覆盖，因此修改 `Databases` 等数组时应提供完整数组。具体示例见本文前面的“配置合并机制”。
-
-### Q1: 如何验证配置是否生效？
-
-在 `Program.cs` 中添加调试代码：
-
-```csharp
-var app = builder.Build();
-
-// 开发环境打印配置信息（生产环境请移除）
-if (app.Environment.IsDevelopment())
-{
-    var workId = app.Configuration["Snowflake:WorkId"];
-    var redisEnabled = app.Configuration["Redis:Enable"];
-    app.Logger.LogInformation("Snowflake WorkId: {WorkId}", workId);
-    app.Logger.LogInformation("Redis Enabled: {Enabled}", redisEnabled);
-}
-```
-
-### Q2: 如何在不同分支使用不同配置？
-
-`appsettings.Local.json` 不在 Git 管理中，所以切换分支不会影响本地配置。每个开发者维护自己的本地配置文件。
-
-### Q3: 如何在 CI/CD 中配置？
-
-#### GitHub Actions 示例：
-
-```yaml
-- name: Run tests
-  run: dotnet test
-  env:
-    Snowflake__WorkId: 1
-    Redis__Enable: false
-    Databases__0__ConnectionString: "Data Source=:memory:"
-```
-
-#### Docker 示例：
-
-```yaml
-services:
-  radish-api:
-    image: ${RADISH_API_IMAGE}
-    environment:
-      - Snowflake__WorkId=2
-      - Redis__Enable=true
-      - Redis__ConnectionString=${REDIS_URL}
-    env_file:
-      - Deploy/.env  # 部署态敏感数据由 Compose 自动加载（不提交到 Git）
-```
-
-### Q4: 团队成员如何快速配置？
-
-克隆仓库后可直接使用默认 SQLite + 内存缓存运行。需要 PostgreSQL、Redis 或本机密钥时，只在对应宿主创建未提交的 `appsettings.Local.json` 并写入差异项；启动方式见本文“快速开始”。
-
-### Q5: 如果误提交了敏感数据怎么办？
+**如果误提交了敏感数据怎么办？**
 
 立即吊销并轮换泄露的密码或密钥，再由仓库管理员按团队流程清理 Git 历史、协调受影响分支和远端镜像。历史重写属于破坏性操作，不应直接照抄通用命令执行。
 

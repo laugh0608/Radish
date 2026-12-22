@@ -37,27 +37,22 @@ Radish 是面向小规模兴趣与创作者群体的现代社区产品。它以�
 
 ### 启动项目
 
+第一次运行请先按[快速开始](Docs/guide/getting-started.md)安装前端依赖，并确认目标是本地开发库。新库在启动服务前先执行 [`Radish.DbMigrate apply`](Docs/guide/getting-started.md#local-database-init)。已就绪的库可直接选择对应平台的启动脚本，菜单 `10` 启动全部服务。
+
 ```bash
-# 方式 1：使用一键脚本（推荐）
-pwsh ./start.ps1    # Windows/PowerShell（单服务 1-7；组合：Gateway+Auth+API、Frontend+Console、或一键启动全部）
-./start.sh          # Linux/macOS（交互式菜单；组合启动 Ctrl+C 会清理后台服务残留进程）
-
-# 方式 2：手动启动后端
-dotnet restore
-dotnet run --project Radish.Api/Radish.Api.csproj
-
-# 方式 3：手动启动前端
-npm install
-npm run dev --workspace=radish.client
+pwsh ./start.ps1    # Windows / PowerShell
+./start.sh          # Linux / macOS
 ```
 
+分开启动、端口检查和故障定位见[本地运行与排障](Docs/guide/operations-runbook.md)。
+
 启动后常见入口：
-- **Gateway 门户**：https://localhost:5000  （统一入口，下挂各子系统；http://localhost:5001 会自动重定向到此地址）
+- **Gateway 门户**：https://localhost:5000/server  （服务状态）
 - **纯 Web 默认入口**：https://localhost:5000/        （普通浏览器默认进入 `/discover`）
 - **Web 功能地图**：https://localhost:5000/workbench  （正式 Web 功能总入口）
 - **WebOS 历史入口**：https://localhost:5000/desktop  （保留桌面工作台能力）
 - **固定文档源**：`Docs/`                              （仓库内固定项目文档）
-- **文档应用**：内置到 WebOS 中，统一展示固定文档与在线文档
+- **文档应用**：https://localhost:5000/docs  （浏览固定文档与在线文档）
 - **API 文档（Scalar）**：https://localhost:5000/scalar  （Gateway 转发到 Radish.Api 的 `/scalar`，`/api/docs` 作为旧路径已重定向到 `/scalar`）
 - **控制台（radish.console）**：https://localhost:5000/console
 
@@ -75,7 +70,7 @@ dotnet watch --project Radish.Api           # 热重载
 dotnet test Radish.Api.Tests                # 运行测试
 dotnet build Radish.slnx -c Debug           # 构建解决方案
 dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- doctor  # 只读检查 DbMigrate 环境
-dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- seed    # 初始化结构与种子数据
+dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- verify  # 严格只读检查
 
 # 前端开发（必须在项目根目录运行）
 npm run dev --workspace=radish.client       # 前端开发服务器
@@ -161,9 +156,8 @@ Radish/
 - 📘 [**开发规范**](Docs/architecture/specifications.md) - 目录职责、分层依赖、代码约定
 - 📗 [**架构设计**](Docs/architecture/framework.md) - 技术选型、分层架构、数据持久化
 - [**项目架构与进度图**](Docs/architecture/architecture-map.html) - 在本地浏览器展开模块、查看交付阶段和上下游
-- 📙 [**开发路线图**](Docs/development-plan.md) - 当前阶段主线、下一顺位与维护线
-- 📒 [**第三开发阶段总纲**](Docs/planning/phase-three-real-usage-contract-governance.md) - 真实使用增长、契约治理与 P3-12 阶段边界
-- 📓 [**P3-12-E8 发布工程收口**](Docs/planning/p3-12-e8-release-engineering-maturity-security-closure.md) - Q0、F 内 Release Go 与持续维护的分层门禁
+- [**专题索引**](Docs/planning/topics.md) - 按能力查找专题、子专题与验收依据
+
 - 📗 [**前端多壳层策略**](Docs/frontend/shell-strategy.md) - 公开内容、桌面工作台与 Flutter 客户端分工
 - 📓 [**当前进行中**](Docs/planning/current.md) - 当前正式主线与并行维护项
 - 📔 [**已完成摘要**](Docs/planning/archive.md) - 第一开发阶段与历史里程碑收口
@@ -175,7 +169,7 @@ Radish/
 - 🎨 [**前端设计**](Docs/frontend/design.md) - 正式 Web、Flutter 与历史兼容壳层的设计边界
 - 🚪 [**Gateway 服务网关**](Docs/guide/gateway.md) - 统一服务入口与路由转发
 - 🚀 [**部署指南**](Docs/deployment/guide.md) - 容器化、CI/CD、生产部署
-- 当前部署口径：开发运行使用 IDE / `dotnet run` / `npm run dev`；本地容器验证使用 `Deploy/docker-compose.local.yaml`；测试与生产共用 `Deploy/docker-compose.yaml`，默认通过 `RADISH_IMAGE_TRACK=test/release` 拉取 `test-latest` / `release-latest`，需要可复现部署时再启用固定 `RADISH_IMAGE_TAG`；所有容器编排都会先执行 `dbmigrate apply` 初始化共享业务库
+- [**生产数据库迁移与发布编排**](Docs/guide/production-database-migration-deployment.md) - 生产固定与发布记录匹配的 `v*-release` 镜像。仅[首次空环境](Docs/deployment/guide.md#deployment-paths)可直接启动 Compose，已有生产库升级使用 `Deploy/deploy-production.sh`。
 - 🧩 [**文件上传设计**](Docs/features/file-upload-design.md) - 文件上传与图片处理方案
 - 🦀 [**Rust 扩展**](Docs/guide/rust-extensions.md) - radish-lib 使用指南
 
@@ -218,40 +212,11 @@ Radish/
 
 ### 数据库配置
 
-默认使用 SQLite（`Radish.db` 和 `Radish.Log.db`），首次运行自动创建。
-
-切换到 PostgreSQL：在本地创建或编辑 `Radish.Api/appsettings.Local.json`：
-
-```json
-{
-  "Databases": [
-    {
-      "ConnId": "Main",
-      "DbType": 4,
-      "ConnectionString": "Host=localhost;Port=5432;Database=radish;Username=postgres;Password=yourpassword"
-    }
-  ]
-}
-```
+本地默认使用 SQLite 和内存缓存。初始化由 `Radish.DbMigrate` 完成。切换数据库前先核对[数据库连接](Docs/guide/database-connection.md)、[OpenIddict 存储](Docs/guide/authentication-openiddict-database.md)及迁移工具与各宿主的实际配置。
 
 ### 环境变量
 
-关键配置可通过环境变量覆盖：
-
-```bash
-# 数据库连接
-export ConnectionStrings__Default="Host=localhost;Port=5432;..."
-
-# 雪花 ID（多实例部署时必须不同）
-export Snowflake__WorkId=1
-export Snowflake__DataCenterId=0
-
-# Redis
-export Redis__Enable=true
-export Redis__ConnectionString="localhost:6379"
-```
-
-更多配置细节参见 [开发规范](Docs/architecture/specifications.md)。
+共享默认值、本地覆盖、环境变量优先级和各组件的配置键见[配置管理](Docs/guide/configuration.md)。
 
 ## 开发规范要点
 
@@ -265,62 +230,7 @@ export Redis__ConnectionString="localhost:6379"
 
 ## 发版流程
 
-Radish 采用日历版本号格式：`vYY.M.RELEASE`（如 `v26.1.1` = 2026年1月第1版）
-
-### 版本号配置文件
-
-根目录 `version.json` 是唯一人工版本真值。`.NET`、npm workspaces、Rust、Tauri 与 Flutter 的 manifest / lockfile 均由它同步；Flutter 只保留独立递增的商店构建号。
-
-### 发版步骤
-
-```bash
-# 1. 在 dev 准备候选版本
-git checkout dev
-git pull origin dev
-
-# 2. 编辑 version.json，然后同步并校验所有生成字段
-npm run version:sync
-npm run check:version-contract
-
-# 3. 验证构建
-dotnet build Radish.slnx -c Release
-npm run type-check
-
-# 4. 提交版本号、生成字段和正式发布记录
-git add -A
-git commit -m "chore(release): prepare v26.7.1"
-
-# 5. 通过 dev -> master PR 合并；合并后先把 master 回灌 dev
-git fetch origin
-git checkout dev
-git pull --ff-only origin dev
-git merge --ff-only origin/master
-# 如果因 rebase merge 或并发提交无法快进，按 ADR 改用：git merge origin/master
-git push origin dev
-
-# 6. 在 master 复核并创建 Git 标签
-git checkout master
-git pull origin master
-node Scripts/version-contract.mjs --tag v26.7.1-release
-git tag -a v26.7.1-release -m "Release v26.7.1: 简要描述"
-git push origin v26.7.1-release
-
-# 7. 在 GitHub 创建 Release（包含 Release Notes）
-```
-
-### 版本标识
-
-| 后缀 | 说明 | 示例 |
-|------|------|------|
-| `-dev` | 开发镜像 / 开发轨道版本 | `v26.1.1-dev` |
-| `-test` | 测试部署 / 客户试用版本 | `v26.2.1-test` |
-| `-release` | 正式发布 | `v26.3.1-release` |
-
-热更新 tag 格式：`vYY.M.RELEASE.DDXX-(dev|test|release)`（如 `v26.2.1.1203-test` = 12日第3次测试轨道更新）
-
-当前 GitHub Actions 的镜像发布只响应带环境后缀的 tag：`v*-dev`、`v*-test`、`v*-release`。普通 `dev` 分支 push 不再触发镜像构建发布；五镜像成功后，`v*-test` 自动创建不占用 Latest 的 GitHub Pre-release，`v*-release` 自动创建正式 Latest Release，`v*-dev` 不创建 Release 页面。
-
-详细规范参见 [产品版本与发布标识治理](Docs/guide/version-governance.md)。
+根目录 `version.json` 维护产品版本与 Flutter 构建号。按[版本与发布标识治理](Docs/guide/version-governance.md)同步生成字段、确认候选和发布记录，依[分支与 PR 治理](Docs/adr/0001-branch-and-pr-governance.md)完成合并与回灌。合并、打 tag 与部署分别决策。
 
 ## 贡献
 

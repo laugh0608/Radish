@@ -1,6 +1,10 @@
+---
+maintenance: living
+---
+
 # 本地运行与排障手册
 
-本文提供本地开发阶段最常用的运行、验证、观测与排障入口，目标不是覆盖所有历史记录，而是提供一张“今天该从哪里下手”的操作清单。
+本手册适用于已完成[本地开发库初始化](./getting-started.md#local-database-init)的环境。首次使用空库先完成 `apply`，组合启动只负责启动服务。
 
 ## 1. 选择启动模式
 
@@ -17,11 +21,11 @@ pwsh ./start.ps1
 
 ### 单服务启动
 
-适合聚焦单点调试：
+按需在独立终端运行各服务。
 
 ```bash
 dotnet run --project Radish.Api
-dotnet run --project Radish.Gateway
+dotnet run --project Radish.Gateway --launch-profile https
 dotnet run --project Radish.Auth
 
 npm run dev --workspace=radish.client
@@ -48,7 +52,9 @@ npm run type-check --workspace=@radish/http
 
 ## 3. 常用观测入口
 
-- Gateway 首页：`https://localhost:5000/`
+- Web 首页 `https://localhost:5000/`，普通浏览器默认进入 `/discover`
+- Gateway 服务门户 `https://localhost:5000/server`
+- 文档应用 `https://localhost:5000/docs`
 - Web 功能地图：`https://localhost:5000/workbench`
 - WebOS 历史入口：`https://localhost:5000/desktop`
 - Gateway 健康检查：
@@ -60,13 +66,13 @@ npm run type-check --workspace=@radish/http
 
 ## 4. 手工接口回归入口
 
-- 目录：[`Radish.Api.Tests/HttpTest`](</D:/Code/Radish/Radish.Api.Tests/HttpTest>)
-- 使用说明：[`Radish.Api.Tests/HttpTest/README.md`](</D:/Code/Radish/Radish.Api.Tests/HttpTest/README.md>)
+- 目录：`Radish.Api.Tests/HttpTest`
+- 使用说明：`Radish.Api.Tests/HttpTest/README.md`
 - 模块索引见 [API 说明索引](/guide/api-index)
 
 如果本轮改动触达身份语义、Claim、Auth 协议输出或 Token 解析，优先再补：
 
-- [身份语义防回归回归手册](/guide/identity-claim-regression-playbook)
+- [身份语义防回归手册](/guide/identity-claim-regression-playbook)
 - `npm run validate:identity`
 
 ## 5. 日志与本地文件
@@ -88,6 +94,39 @@ npm run type-check --workspace=@radish/http
 
 ## 6. 常见排障路径
 
+<a id="gateway-troubleshooting"></a>
+
+### Gateway 监听、转发与健康检查
+
+在本地服务已启动且信任开发证书的环境中，先区分监听、后端健康、代理路由与浏览器限制。
+
+1. **确认入口。** 本地启动使用 `--launch-profile https`。Windows 使用 `netstat -ano | findstr :5000`，Linux / macOS 使用 `lsof -i :5000` 检查监听者，同时核对重定向辅助端口 `5001`。多实例时按实际端口检查。
+2. **比较健康状态。** `/health` 默认只探测 Api 与 Auth。`/healthz` 还探测 Console，未启动 Console 时可能只有扩展检查显示 `Degraded`。
+3. **定位 502。** 对照下方直连与代理响应，直连失败先检查对应宿主和数据库初始化。直连成功再比对 `DownstreamServices` 的探活地址、`ReverseProxy:Clusters` 的实际转发地址及网络连通性。容器内部使用服务名，不能照抄宿主机的 `localhost`。
+4. **核对业务请求。** 匿名分类接口应返回 API 响应。若得到前端 HTML，检查是否命中根路径兜底。接口定义以[API 索引](./api-index.md)为准。
+
+```bash
+curl -i https://localhost:5000/health
+curl -i https://localhost:5000/healthz
+curl -i http://localhost:5100/health
+curl -i http://localhost:5200/health
+curl -i https://localhost:5000/api/v1/Category/GetTopCategories
+```
+
+**CORS 预检。** 把 `Origin` 换成浏览器实际来源，核对响应允许的来源、方法、请求头和凭据设置。预检成功后仍需核对实际 GET。
+
+```bash
+curl -i -X OPTIONS https://localhost:5000/api/v1/Category/GetTopCategories \
+  -H "Origin: http://localhost:3000" \
+  -H "Access-Control-Request-Method: GET" \
+  -H "Access-Control-Request-Headers: Authorization"
+```
+
+**Console 与实时连接。** Console 下游应收到完整 `/console/**`，与 Vite 的 `base: '/console/'` 一致。检查 `RequestHeaderOriginalHost` 和外层代理的 WebSocket 升级头。实时连接另看协商路径、认证状态和重连结果。
+
+- 启用[普通 Web 同源会话](../features/auth-session-overnight-recovery-plan.md#普通-web-前端与实时连接)且已登录时，使用 `/hub/web/{notification,chat,comment}` 和 `radish-web` bearer。令牌过期后应重新获取令牌并重连。
+- 旧客户端使用 `/hub/{notification,chat,comment}`，游客评论使用 `/hub/comment`。路由和 Cookie 转发范围见[Gateway 服务网关](./gateway.md)。
+
 ### 前端启动后访问不了 API
 
 优先排查：
@@ -108,7 +147,8 @@ npm run type-check --workspace=@radish/http
 
 1. 核对 Auth 与 API 的 `OpenIddict:Server:Issuer` 是否同为浏览器可访问的 Gateway 基址。Scalar 应从页面点击 **Authorize**，核对回调、令牌兑换及受保护账号读取。
 2. 核对 Gateway 对 `/Account/*`、`/connect/*` 和普通 Web 的 `/web/session/*` 转发，并比对当前客户端登记的回调。
-3. 排查登录表单被拒时，若 `AccountController` 的 Debug 事件已启用，可在 Auth 控制台或应用日志中用同一追踪标识关联拒绝原因和 MVC 重定向事件。目标 URL 与嵌套 `ReturnUrl` 已从事件中移除。[页面与日志复验](../records/auth-session-client-isolation-2026-11-28.md#scalar-gateway-retest)
+3. 核对跳转前后的 HTTPS、`X-Forwarded-Host` 与 `X-Forwarded-Proto`，以及浏览器记录的 Cookie 拒绝原因。Auth 的 `SameSite=None` 登录 Cookie 已配置 `SecurePolicy.Always`，使用 HTTPS 入口复核。
+4. 排查登录表单被拒时，若 `AccountController` 的 Debug 事件已启用，可在 Auth 控制台或应用日志中用同一追踪标识关联拒绝原因和 MVC 重定向事件。目标 URL 与嵌套 `ReturnUrl` 已从事件中移除。[页面与日志复验](../records/auth-session-client-isolation-2026-11-28.md#scalar-gateway-retest)
 
 ### 前端共享包改完没生效
 
@@ -118,13 +158,13 @@ npm run type-check --workspace=@radish/http
 2. 当前是否从正确 workspace 启动了开发服务器
 3. 是否需要重启当前 Vite 进程
 
+<a id="local-db-troubleshooting"></a>
+
 ### 数据库行为与预期不一致
 
-优先排查：
-
-1. 当前是否仍在使用默认 SQLite
-2. `appsettings.Local.json` 或环境变量是否覆盖了连接串
-3. 当前改动是否应同步数据库结构治理文档
+1. 核对[配置覆盖顺序](./configuration.md#config-precedence)、工作目录、构建输出和环境变量。根目录 Local 会被 DbMigrate 读取，Api 与 Auth 各自读取宿主配置。先在这些配置来源中核对最终生效的库名或文件，切勿公开完整连接串。
+2. 从仓库根目录运行 `dotnet run --project Radish.DbMigrate -- doctor`。检查 provider、Warning 与 Error。输出会隐藏库名或文件，默认退出码也不能证明没有 Error。目标不明或存在错误时停止写入。
+3. 本地新库或缺少 OpenIddict schema 时按[本地初始化](./getting-started.md#local-database-init)执行 `apply`。需要单独严格检查时执行 `dotnet run --project Radish.DbMigrate -- verify`。已有生产库走[生产升级流程](./production-database-migration-deployment.md)。
 
 ### SQLite 本地并发读写异常
 

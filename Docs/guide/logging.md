@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 日志系统
 
 Radish 项目采用 Serilog 结构化日志。当前默认使用本文描述的旧链路。统一日志的 `RadishLogging.Enabled` 候选入口启用后使用独立配置和输出。已治理生成端、最终输出范围和迁移限制见[统一事件契约第 7–89 节](../features/unified-logging-contract.md)。
@@ -29,6 +33,8 @@ Common 程序集加载 / 类型枚举失败使用独立安全 stderr 通道，�
 Hangfire provider 与状态观察器只按两个完整 SourceContext 重建，不接管全部第三方 Hangfire 来源。provider 不接受环境 operationId / jobKind，状态事件只保留本事件允许的故障分类、处理决定及派生关联；重试 / 状态仍以 Hangfire 存储为准。字段、三条出口及本地验证限制见[第 73 节](../features/unified-logging-contract.md#73-l2-hangfire-provider--状态观察器最终输出)。
 
 当前用户正常过程、聊天搜索成功、通知去重正常过程与经验注册不再输出。限流逐请求观察要求 Development 宿主、`RadishLogging:Mode=Development`、`RadishLogging:Diagnostics=true` 与 `RateLimit:EnableLogging=true` 同时成立；旧链也执行最终诊断门禁。注册摘要与实际请求结果分开，未知严重事件保留固定摘要，详见[契约第 76 节](../features/unified-logging-contract.md#76-l2-剩余自有操作及直接异常消费者2026-11-05)。
+
+[统一日志出口评审](../records/unified-logging-exit-review-2026-11-21.md)记录隔离候选的环境和未覆盖项。运行排障见[故障排查](#故障排查)，事件字段与输出边界按[来源分组](../features/unified-logging-contract.md#按问题查阅)查阅。
 
 ## 架构概述
 

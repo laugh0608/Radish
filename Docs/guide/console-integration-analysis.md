@@ -1,6 +1,10 @@
+---
+maintenance: frozen
+---
+
 # Console 集成方案深度分析
 
-> 本文档分析 Console 管理后台与 WebOS 的集成方案选择
+> 历史评估，保留当时的 WebOS 选型依据。现行入口与返回规则见[壳层策略](../frontend/shell-strategy.md)及[导航契约](../frontend/client-console-navigation-contract.md)。
 
 ## 文档说明
 

@@ -1,3 +1,7 @@
+---
+maintenance: normative
+---
+
 # 开发规范
 
 - 养成一个好习惯，先写接口（IService），再写实现（Service）
@@ -34,35 +38,7 @@
 
 #### 基本使用
 
-```typescript
-import { apiGet, apiPost, apiPut, apiDelete, configureApiClient } from '@radish/http';
-
-// 1. 配置 API 客户端（在应用入口或 API 文件顶部）
-const defaultApiBase = 'https://localhost:5000';
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || defaultApiBase;
-
-configureApiClient({
-  baseUrl: apiBaseUrl.replace(/\/$/, ''),
-});
-
-// 2. 使用统一的 API 方法
-export async function getProducts(pageIndex: number = 1, pageSize: number = 20) {
-  const response = await apiGet<PagedResponse<Product>>(
-    `/api/v1/Shop/GetProducts?pageIndex=${pageIndex}&pageSize=${pageSize}`,
-    { withAuth: true }  // 需要认证时添加此选项
-  );
-
-  if (!response.ok || !response.data) {
-    throw new Error(response.message || '获取商品列表失败');
-  }
-
-  return response.data;
-}
-
-export async function createProduct(data: CreateProductDto) {
-  return await apiPost<Product>('/api/v1/Shop/CreateProduct', data, { withAuth: true });
-}
-```
+应用入口通过 `env.ts` 读取 `VITE_` 配置并初始化 `@radish/http`。业务按接口定义传入参数、授权要求和取消信号，保留服务端错误、追踪标识与本地化回退。示例和实际导出见 [HTTP 客户端](../frontend/http-client.md)。
 
 #### 特殊场景：上传进度回调
 
@@ -73,14 +49,6 @@ export async function createProduct(data: CreateProductDto) {
 3. 设置 `Accept: application/json`、`Accept-Language` 与可选 Bearer token，并支持 timeout、`AbortSignal`、网络失败和取消语义；分片上传属于非幂等写入，不得自动重试。
 4. 成功与失败响应都按 `MessageModel` 解析，保留 HTTP status、`Code / MessageKey / MessageArguments / TraceId`，再构造统一的 `ApiResponseError`；不得只拼接 HTTP 状态文本。
 5. 创建会话、查询、合并和取消等不需要上传进度的请求继续使用 `@radish/http`。
-
-#### 优势
-
-- ✅ 统一的配置管理（baseUrl、timeout、token）
-- ✅ 统一的错误处理和拦截器
-- ✅ 减少代码重复
-- ✅ 更容易维护和调试
-- ✅ 类型安全更好
 
 #### 禁止事项
 
@@ -133,210 +101,30 @@ export async function createProduct(data: CreateProductDto) {
 
 ## 项目版本号规范
 
-Radish 项目采用**日历版本号（Calendar Versioning）**规范，版本号直观反映发布时间，便于追踪和管理。
-
-### 版本号格式
-
-标准版本号格式为：`vYY.M.RELEASE`
-
-- **YY（年份）**：两位年份
-  - 示例：26 代表 2026 年
-
-- **M（月份）**：月份数字（1-12，不补零）
-  - 示例：1 代表 1 月，12 代表 12 月
-
-- **RELEASE（发版序号）**：当月发版序号
-  - 从 1 开始递增
-  - 每月重置为 1
-  - 示例：v26.1.1 → v26.1.2 → v26.1.3
-
-### 版本号示例
-
-**典型发布流程：**
-```
-v26.1.1 - 2026年1月第1版（项目初始版本）
-v26.1.2 - 2026年1月第2版（添加用户认证功能）
-v26.2.1 - 2026年2月第1版（添加多租户支持）
-v26.3.1 - 2026年3月第1版（首个正式发布版本）
-v26.3.2 - 2026年3月第2版（添加 SignalR 实时通信功能）
-v26.3.3 - 2026年3月第3版（修复登录超时 Bug）
-v26.4.1 - 2026年4月第1版（添加 Rust 原生扩展支持）
-v27.1.1 - 2027年1月第1版（新年度首版）
-```
-
-### 特殊版本格式
-
-**热更新/阶段性版本：**
-
-对于当日发布的热更新、紧急修复或阶段性 PR 合并，可使用扩展格式：`vYY.M.RELEASE.DDXX`
-
-- **DD**：两位日期（01-31）
-- **XX**：当日更新序号（01-99）
-- 示例：
-  - `v26.1.1.2601` - v26.1.1 版本在26日的第1次热更新
-  - `v26.2.1.1203` - v26.2.1 版本在12日的第3次更新
-  - `v26.3.2.0105` - v26.3.2 版本在1日的第5次阶段性合并
-
-**使用场景：**
-- 当日多次部署需要区分构建版本
-- 开发/测试环境的频繁更新
-- 分支合并前的阶段性验证
-- 热修复快速迭代
-
-**版本标识后缀：**
-
-用于区分不同环境或发布阶段的版本：
-
-| 后缀 | 说明 | 示例 |
-|------|------|------|
-| `-dev` | 开发镜像 / 开发轨道版本 | `v26.1.1-dev` |
-| `-test` | 测试部署 / 客户试用版本 | `v26.2.1-test` |
-| `-release` | 正式发布版本 | `v26.3.1-release` |
-
-**组合使用：**
-- `v26.1.1.1203-dev` - 开发环境的热更新版本
-- `v26.2.1-test` - 2月第1版的测试部署版本
-- `v26.3.1-release` - 3月第1版的正式发布
-
-**注意事项：**
-- 热更新后缀和版本标识可组合使用
-- 当前 GitHub Actions 镜像发布仅响应 `v*-dev`、`v*-test`、`v*-release` 三类 tag；不带环境后缀的 tag 不参与当前 GHCR 发布轨道
-- 若热更新也需要触发镜像发布，请使用如 `v26.1.1.3003-test`、`v26.1.1.3003-release` 这类带环境后缀的 tag
-- 正式发布时应使用 `-release` 标识
-- 生产环境部署应固定使用明确的 `-release` tag
-
-### 版本号使用规范
-
-**Git 标签：**
-```bash
-# 创建正式版本标签
-git tag -a v26.1.1-release -m "Release v26.1.1: 项目初始版本"
-git push origin v26.1.1-release
-
-# 创建开发版本标签
-git tag -a v26.1.2-dev -m "Dev: 添加用户认证功能"
-git push origin v26.1.2-dev
-
-# 创建测试版本标签
-git tag -a v26.1.2-test -m "Test: 准备测试部署镜像"
-git push origin v26.1.2-test
-
-# 创建热更新标签
-git tag -a v26.1.1.3003 -m "Hotfix: 修复关键登录 Bug（30日第3次更新）"
-git push origin v26.1.1.3003
-```
-
-**发布说明：**
-- 每个版本发布必须在 GitHub Release 中创建对应条目
-- Release Notes 应包含：
-  - **新增功能**（Features）
-  - **Bug 修复**（Bug Fixes）
-  - **性能优化**（Performance）
-  - **破坏性变更**（Breaking Changes）
-  - **依赖更新**（Dependencies）
-
-**配置文件：**
-- 后端版本号：`Directory.Build.props` 中的 `<Version>` 标签（所有 .NET 项目共享）
-- 前端版本号：各 `package.json` 中的 `version` 字段（不带 v 前缀，如 `26.1.1`）
-- Rust 扩展：`Lib/radish.lib/Cargo.toml` 中的 `version` 字段
-- 保持所有组件版本号同步更新
-
-**版本兼容性：**
-- 同一年度内的版本更新尽量保持向后兼容
-- 跨年度版本可能包含破坏性变更，需提供迁移指南
-- 重大架构变更应在 Release Notes 中明确标注
-
-### 版本发布流程
-
-1. **版本规划**：在开发开始前确定目标版本号
-2. **代码冻结**：完成所有计划功能后冻结新增代码
-3. **测试验证**：完整的功能测试、性能测试、安全测试
-4. **版本号更新**：统一更新所有组件版本号
-5. **Git 标签**：创建版本标签并推送到远程仓库
-6. **Release Notes**：编写详细的发布说明
-7. **部署发布**：按照 [部署指南](/deployment/guide) 进行部署
-
-### 与 API 版本控制的关系
-
-- **项目版本号**（本节规范）：指整个 Radish 项目的发布版本，用于标识软件的迭代状态
-- **API 版本控制**（见 "API 版本控制规范" 章节）：指 HTTP API 的接口版本，用于管理 API 的向后兼容性
-
-两者独立管理：
-- 项目版本 v26.1.1 可能同时包含 API v1 和 API v2
-- API 版本更新不一定触发项目版本号变更
-- 项目重大版本更新通常伴随 API 版本升级
+- `version.json` 是产品版本唯一人工决策入口。工作区、宿主、原生产物、锁文件、tag、镜像与发布记录按[版本治理](../guide/version-governance.md)核对。
+- API 路径版本与产品日历版本分开管理。候选构建、测试轨道、正式发行和实际部署分别留证，已发布标识不可挪用。
+- 发布、合并及回灌遵循[分支治理 ADR](../adr/0001-branch-and-pr-governance.md)，不得从版本号推断部署结果。
 
 ## 项目结构约定
 
-- docs/：项目文档，实际文件夹，映射解决方案中的 docs 目录，包含开发规范、设计文档等
-- others/：其他资源文件，虚拟文件夹，只是解决方案中的文件夹，其中所有文件均为项目根目录下的，包括 Dockerfile、GitHub 配置、start.ps1 脚本 等
-- radish.client：主要 - 前端 React 应用代码，TypeScript 编写；普通浏览器根路径承载纯 Web 默认入口，`/desktop` 保留 WebOS 桌面环境；历史桌面环境采用混合架构支持三种应用集成方式：内置应用(type: 'window')、嵌入应用(type: 'iframe')、外部应用(type: 'external')。详见 [前端设计](/frontend/design)
-- radish.console：主要 - 管理控制台前端应用，独立的 SPA；通过 OIDC 认证，有独立的路由系统；不嵌入 radish.client，在新标签页独立运行
-- radish.ui：主要 - UI 组件库，通过 npm workspaces 供 radish.client 和 radish.console 共享基础组件、Hooks 和工具函数
-- Radish.Gateway：主要 - 服务门户与网关项目，ASP.NET Core 编写；已实现统一服务入口、YARP 路由转发、健康检查聚合等核心功能。详细说明见 [Gateway 服务网关](/guide/gateway)。
-- Radish.Api：主要 - 后端服务代码，ASP.NET Core 编写；专注于提供 REST API 接口，不包含页面展示功能
-- Radish.Common：后端服务使用的普通工具类，例如基础日志、基础配置等；**仅能引用外部 NuGet 包，不允许依赖任何内部业务层**。若某工具/扩展需要访问 `Radish.Model`、Service 或 Repository 中的类型（如 DTO、实体、仓储服务等），应放置在 `Radish.Extension` 中，以免 Common 层被反向依赖导致环状引用。
-- Radish.Core：后端核心业务逻辑与算法类，保留模块，为后续流程模拟与算法实现做准备
-- Radish.Extension：后端扩展功能模块类，例如 Swagger/Scalar、HealthCheck 等
-- Radish.Infrastructure：数据库与多租户基础设施层，集中维护 SqlSugar 扩展、租户过滤、表/库路由与连接解析逻辑，供 Extension、Repository 等项目复用
-- Radish.IRepository：后端数据访问接口类，定义数据访问层接口
-- Radish.IService：后端服务接口类，定义业务逻辑层接口
-- Radish.Model：后端数据模型类，仅存放数据库实体；实体（Entity）只能在 Repository 层内被直接操作，Service 层及以上均需转换为视图模型或 DTO
-- Radish.Model.LogModels：用于承载日志库实体，`BaseLog` 统一 DateTime/Level/Message 等字段，`AuditSqlLog` 通过 `[Tenant(configId: "log")] + [SplitTable(SplitType.Month)]` 按月写入日志；对应的 `AuditSqlLogVo` 仍位于 `ViewModels`，对外访问必须走 Vo/DTO
-- Radish.Repository：后端数据访问实现类，具体实现数据访问接口
-- Radish.Service：后端服务实现类，具体实现业务逻辑接口
-- Radish.Shared：前后端共享的模型和工具类，例如 DTO、枚举等
-- Radish.Api.Tests：xUnit 测试工程，目前包含 UserController 示例测试，约束接口返回示例数据
-- Rust 原生扩展：已迁移到根目录 `Lib/radish.lib/`（统一 Rust 扩展库，构建后拷贝到 `Radish.Api/bin/<Configuration>/net10.0/`）；与其他前端项目保持一致的目录结构。
+工程清单、职责与用例接入见[开发框架](framework.md)。`Docs/` 维护规范与计划，`Frontend/` 包含四个 npm workspaces，`Clients/radish.flutter` 承载 Native，`Lib/radish.lib` 为 Rust 原生扩展。宿主与类库直接引用以 `Radish.slnx` 和各工程文件为准。
 
 ## 分层依赖约定
 
-- 前端项目：
-  - radish.client：仅依赖 npm 包和 @radish/ui 组件库
-  - radish.console：仅依赖 npm 包和 @radish/ui 组件库，完全独立于 radish.client
-  - radish.ui：仅依赖外部 npm 包，不依赖任何业务项目
-  - **重要**：radish.client 和 radish.console 是两个完全独立的 SPA，各自有独立的路由、认证流程和部署方式；它们通过 @radish/ui 共享基础组件，但业务逻辑和状态管理完全隔离
-- Gateway 项目（Radish.Gateway）：
-  - Phase 0 阶段：依赖 `Radish.Common`（配置工具）和 `Radish.Extension.Log`（日志扩展），提供 Razor Pages 页面展示和静态文件服务
-  - P1+ 阶段：额外引入 `Ocelot` 或 `YARP` 实现路由转发，可能需要引用 `Radish.Service` 实现聚合接口和统一认证
-  - 职责：服务门户展示、健康检查聚合、API 路由转发（P1+）、统一认证（P2+）、请求聚合（P3+）
-- 后端项目按层次结构依赖：
-  - Radish.Api 引用 radish.client（用于 SPA 代理）与 Radish.Service，并通过 Program.cs 注入 `IUserService/IUserRepository` 等接口实现；同时依赖 Radish.Common 以注册 `AppSettings` 扩展，避免在其他层重复创建配置源。
-  - Radish.Service 依赖 Radish.IService（接口契约）与 Radish.Repository（数据访问实现），负责聚合业务逻辑；Service 层对外仅暴露 DTO/Vo，必须在返回前将仓储层实体映射为视图模型（使用 Mapperly 与显式业务转换）。
-    - **简单 CRUD 场景**：Controller 直接注入 `IBaseService<TEntity, TVo>`，无需创建专门的 Service 实现
-    - **复杂业务逻辑场景**：创建继承自 `BaseService<TEntity, TVo>` 的自定义 Service，添加特定业务方法
-    - **判断标准**：如果只需要增删改查，直接用泛型；涉及多表事务、复杂验证才创建自定义 Service
-    - BaseService 提供的通用方法：
-      - **增**: `AddAsync`, `AddRangeAsync`, `AddSplitAsync`
-      - **删**: `SoftDeleteByIdAsync`, `SoftDeleteAsync`, `RestoreByIdAsync`, `RestoreAsync`
-      - **改**: `UpdateAsync`, `UpdateRangeAsync`, `UpdateColumnsAsync`
-      - **查**: `QueryByIdAsync`, `QueryByIdsAsync`, `QueryFirstAsync`, `QuerySingleAsync`, `QueryAsync`, `QueryWithCacheAsync`, `QueryWithOrderAsync`, `QueryPageAsync` (支持二级排序), `QueryCountAsync`, `QueryExistsAsync`, `QueryMuchAsync`, `QuerySplitAsync`
-      - **聚合**: `QueryDistinctAsync`, `QuerySumAsync`, `QueryMaxAsync`, `QueryMinAsync`, `QueryAverageAsync`
-      - **工具**: `ExecuteWithRetryAsync` (乐观锁重试), `GetOrCreateAsync` (获取或创建)
-  - Radish.Repository 依赖 Radish.IRepository、Radish.Model 以及 Radish.Infrastructure 中的 SqlSugar/租户扩展，只能向 Service 层返回实体或实体集合，禁止直接引用任何 Vo/DTO；接口层 Radish.IRepository 与 Radish.IService 统一依赖 Radish.Model，以便共享实体与视图模型定义。
-- **Service 层数据访问约束**（重要）：
-    - **严禁**在 Service 层直接持有/使用 `ISqlSugarClient`（Queryable/Updateable 等）访问数据库实例
-    - **所有**数据访问必须通过 Repository 方法完成
-    - ❌ 错误示例：`await db.Queryable<Comment>().Where(...).GroupBy(...).ToListAsync()`
-    - ✅ 正确示例：`await _repository.QueryDistinctAsync(c => c.PostId, c => c.IsEnabled)`
-    - **仓储扩展策略**（按优先级顺序）：
-      1. **优先**：在 BaseRepository 中添加泛型方法（如 `QueryDistinctAsync`、`QuerySumAsync`）- 可跨实体复用，适用于通用聚合、去重、排序等操作
-      2. **次选**：创建实体专属仓储类（如 `UserRepository : BaseRepository<User>, IUserRepository`）- 适用于复杂联表查询、特定业务查询、性能优化场景
-- Radish.Extension 仅由宿主（Radish.Api、Radish.Gateway）引用，用于集中管理 Autofac/配置扩展；该项目可以引用 Service/Repository 以及 Infrastructure 以注册实现，但 Service/Repository 项目禁止反向依赖。凡是需要宿主信息的模块（如 Controller 程序集、配置源等）必须通过构造函数参数由宿主传入，例如 `new AutofacPropertyModuleReg(typeof(Program).Assembly)`，避免因为直接引用 `Program` 造成循环依赖。
-  - Radish.Core 暂时保留，无直接依赖关系
-- `UserController -> IUserService -> IUserRepository` 构成的示例链路是官方范例，任何新功能应当沿用"Controller 调用 Service，再由 Service 访问 Repository"的模式
-  - **简单 CRUD 示例**：`CategoryController` 直接注入 `IBaseService<Category, CategoryVo>`，使用 `QueryAsync(c => c.IsEnabled)` 等方法
-  - **复杂逻辑示例**：`PostController` 注入 `IPostService`，调用自定义的 `PublishPostAsync()` 方法处理多表事务
-  - 若只需简单 CRUD，无需创建专门的 `ICategoryService` 等接口
+- `radish.client` 与 `radish.console` 各自维护路由、认证流程和状态，复用 `@radish/ui` 及 `@radish/http`。共享组件不能反向依赖业务应用。
+- Gateway 使用 YARP 转发，上游身份由 Auth 管理，业务由 API 提供。宿主装配、配置与日志扩展按工程职责接入。`Radish.Common` 不依赖内部业务层。
+- Controller 只注入 Service。简单 CRUD 复用 `IBaseService<TEntity, TVo>`，复杂用例定义专门的 IService 和 Service。Repository 返回实体，Service 映射 DTO / Vo，Controller 不暴露实体或匿名对象。
+- Service 的数据访问必须经过 Repository。禁止直接持有 `ISqlSugarClient` 查询或更新，也禁止通过 `_repository.Db.Queryable` 或 `_repository.DbBase.Queryable` 绕过仓储。
+- 先检查[通用仓储能力](base-service-repository-guide.md)及[高级查询示例](../guide/base-service-advanced.md)。跨实体复用的操作在基类扩展，复杂联表、业务查询和针对性优化进入实体专属仓储。读写均须核对租户与软删除约束。
 
 ## 数据库与 SqlSugar 配置
 
 **重要说明 - API 和 Auth 项目共享业务数据库**：
 - **Radish.Api** 和 **Radish.Auth** 项目必须使用**相同的业务数据库配置**
-- 两个项目的 `appsettings.json` 中 `Databases` 配置必须保持一致（至少包括 `Radish.db`、`Radish.Log.db`，以及已启用的独立库如 `Radish.Message.db`、`Radish.Chat.db`）
+- 核对两个宿主合并配置后的 `Databases`，确保 Main、Log、Chat 和其他启用的连接分别指向同一目标
 - 这是因为 Auth 项目需要访问用户、角色、权限、租户等业务数据来验证身份和权限
-- **OpenIddict 数据库**（`Radish.OpenIddict.db`）是独立的，仅由 Auth 项目使用，存储 OIDC 认证相关数据
-- **所有数据库文件统一存放在解决方案根目录的 `DataBases/` 文件夹**
+- **OpenIddict 数据库**（`Radish.OpenIddict.db`）独立存储 OIDC 数据。Auth 提供认证服务，Api 使用同库的 OpenIddict Core 管理客户端，迁移由 DbMigrate 负责
+- **本地业务 SQLite 文件统一存放在解决方案根目录的 `DataBases/` 文件夹**
 - `DataBases/SystemConfigs/system-configs.json` 保存已注册系统设置的 Console 覆盖值，`system-config-change-logs.json` 保存变更审计历史；详细边界见 [系统设置治理专题](/guide/system-settings-governance) 与 [运行时配置边界与系统设置](/guide/runtime-configuration-boundaries)
 - 面向人工审阅的本地 JSON 持久化文件应优先保持 UTF-8 可读文本落盘；中文默认直写，仅保留 JSON 语法必需或序列化器仍要求保留的转义
 - `DataBases/` 目录下的运行时生成文件默认不纳入 Git；除仓库已显式放行的种子静态资源外，不得把本地状态文件作为源码资产提交
@@ -372,7 +160,7 @@ git push origin v26.1.1.3003
       "ConnId": "Chat",
       "DbType": 2,
       "Enabled": true,
-      "ConnectionString": "Radish.Chat.db",  // 聊天专库（可选）
+      "ConnectionString": "Radish.Chat.db",  // 聊天专库
       "HitRate": 50
     }
   ]
@@ -380,7 +168,7 @@ git push origin v26.1.1.3003
 ```
 
   - `MainDb` 指定默认主库的 `ConnId`；`BaseDbConfig.MutiConnectionString` 会把该启用连接放在集合首位。
-  - `Databases` 中至少包含 `ConnId=Main` 与 `ConnId=Log` 两条记录，后者名称固定（`SqlSugarConst.LogConfigId`），缺失时启动会抛出异常。启用连接只支持 `Sqlite (2)` / `PostgreSql (4)`，先整组校验 provider 再处理 SQLite 路径；`Slaves` 仅保留历史模型，当前未接入主从路由或自动切换。
+  - `DbMigrate doctor` 要求 `Databases` 至少启用 `Main`、`Log` 和 `Chat` 三条连接。启用连接只支持 `Sqlite (2)` / `PostgreSql (4)`，先整组校验 provider 再处理 SQLite 路径；`Slaves` 仅保留历史模型，当前未接入主从路由或自动切换。
 - `Snowflake` 段存放雪花 ID 的 `WorkId` 与 `DataCenterId`，本地/测试/生产必须配置为互不相同的整数（0~30），避免多节点冲突；`appsettings.json` 只保存兜底值，本地差异请放到 `appsettings.Local.json`，部署差异请通过环境变量覆盖，以便按服务器或容器分配固定编号。
 - Program 在调用 `builder.Services.AddSqlSugarSetup()` 后会立即读取 `Snowflake` 段并设置 `SnowFlakeSingle.WorkId/DatacenterId`，因此只要在环境配置中写好差异值即可，无需在扩展或仓储层重复配置；若服务器时间曾被回拨，务必同步调整新的 WorkId。
 - `BaseRepository` 通过 `IUnitOfWorkManage` 获取 `SqlSugarScope` 单例，内部根据泛型实体的 `[Tenant(configId)]` 特性切换连接；未标注特性的实体沿用 `MainDb`，标注了 `configId="Log"` 等值（大小写不敏感）的实体会自动访问对应库。需要写入日志库或其他独立库的模型务必显式添加 `TenantAttribute`，以免错写入主库；若实体启用了 `[MultiTenant(TenantTypeEnum.DataBases)]`，`BaseRepository` 会通过 `TenantUtil.GetConnectionConfig()` 在运行期动态添加租户库配置。
@@ -390,9 +178,9 @@ git push origin v26.1.1.3003
 
 ### 多租户隔离模式示例
 
-- **字段隔离（单表）**：`BusinessTable : ITenantEntity` 依赖 QueryFilter 自动按 `TenantId` 过滤；调用 `GET /api/Tenant/BusinessTable` 可查看仅当前租户可见的数据，`.http` 示例位于 `Radish.Api/Radish.Api.http`。
-- **表隔离**：`MultiBusinessTable` 标注 `[MultiTenant(TenantTypeEnum.Tables)]`，`TenantUtil.SetTenantTable()` 会在运行期改写表名为 `表名_{TenantId}`，示例接口 `GET /api/Tenant/MultiBusinessTable`。
-- **分库隔离**：`SubLibBusinessTable` 标注 `[MultiTenant(TenantTypeEnum.DataBases)]`，`TenantUtil.GetConnectionConfig()` 根据租户配置动态注入连接，示例接口 `GET /api/Tenant/SubLibBusinessTable`（参考 `.http` 文件）。租户主数据需在数据库中预配 `TenantConfigId/DbConnectionStr` 等字段，且 `App.HttpContextUser` 必须包含合法 `TenantId`。
+- **字段隔离（单表）**：`BusinessTable : ITenantEntity` 依赖 QueryFilter 自动按 `TenantId` 过滤；调用 `GET /api/v1/Tenant/BusinessTable` 可查看仅当前租户可见的数据，`.http` 示例位于 `Radish.Api.Tests/HttpTest/Radish.Api.Tenant.http`。
+- **表隔离**：`MultiBusinessTable` 标注 `[MultiTenant(TenantTypeEnum.Tables)]`，`TenantUtil.SetTenantTable()` 会在运行期改写表名为 `表名_{TenantId}`，示例接口 `GET /api/v1/Tenant/MultiBusinessTable`。
+- **分库隔离**：`SubLibBusinessTable` 标注 `[MultiTenant(TenantTypeEnum.DataBases)]`，`TenantUtil.GetConnectionConfig()` 根据租户配置动态注入连接，示例接口 `GET /api/v1/Tenant/SubLibBusinessTable`（参考 `.http` 文件）。租户主数据需在数据库中预配 `TenantConfigId/DbConnectionStr` 等字段，且 `App.HttpContextUser` 必须包含合法 `TenantId`。
 
 ### 多租户隔离策略矩阵（实体设计规范）
 
@@ -441,9 +229,7 @@ git push origin v26.1.1.3003
 
 ## 新增实体与字段的标准流程
 
-> 目标：保证“以实体为真源（Code First）”，在不直接手改数据库的前提下，让开发环境与生产环境的表结构、安全地跟随代码演进。
->
-> 本流程仅针对 `Radish.DbMigrate` 管辖的业务库。正式上线前路径是 `SqlSugar Code First + Radish.DbMigrate`，已有正式数据库后再补发布 SQL；不使用 EF Core `Migrations/*.cs` / `ModelSnapshot.cs` 历史链。完整协作口径见 [数据库结构变更协作口径](/guide/database-schema-change-governance)。
+> 业务库以实体定义、有序迁移和每库 `RadishSchemaVersion` 为准。OpenIddict 独立库分别维护 SQLite 与 PostgreSQL 的 EF migrations。两条链路统一由 `Radish.DbMigrate apply` 执行。详见[数据库结构变更协作口径](/guide/database-schema-change-governance)。
 
 1. **设计与建模**
    - 在 `Radish.Model` 中定义/修改实体类型（继承 `RootEntityTKey<TKey>`），补充字段、注释与 `[SugarColumn]` 等特性。
@@ -457,42 +243,18 @@ git push origin v26.1.1.3003
      - 相关 Service/Controller 中对该字段的使用（避免遗漏）。
    - 新增状态/类型字段时，禁止直接写 `-1/0/1`，必须通过 `Radish.Shared.CustomEnum` 中的枚举来表达语义。
 
-3. **本地开发环境同步（InitTables / DbMigrate）**
-   - 确保本地 `Radish.Api/appsettings.Local.json` 中数据库连接指向开发环境库（SQLite 或 PostgreSQL）。
-   - 在仓库根目录执行：
+3. **编写迁移与校验**
+   - 把新表、字段、索引、约束和历史数据回填纳入有序迁移，保留已发布的 ID 与 checksum。种子仅维护幂等基础数据。
+   - SQLite 与 PostgreSQL 均须覆盖迁移前置检查、执行与结果校验。
 
-     ```bash
-     dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- doctor
-     dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- init
-     ```
+4. **隔离验证新库和已有库**
+   - 分别核对[迁移工具与宿主配置](../guide/configuration.md#config-precedence)。DbMigrate 读取自身及仓库根目录 Local，不能通过 Api 的 Local 确定目标。
+   - 先只读执行 `doctor` 并检查报告。已有数据先备份，已登记基线的库用 `apply` 前滚。`init` 仅用于空库建结构，不能替代升级或 OpenIddict 迁移。
+   - 对照[初始化步骤](../guide/getting-started.md#local-database-init)，覆盖空库、旧基线升级、重复 `apply`、严格 `verify`、异常拒绝和备份恢复。
 
-     - 动作说明：
-       - `doctor` 只读检查当前配置、连接定义与 Seed 前置状态；
-       - 根据当前配置创建数据库（如不存在）。
-       - 扫描当前连接对应的实体类型并执行 `CodeFirst.InitTables`：
-         - 新表会被创建；
-         - 新增字段会自动补列；
-         - 不会主动删除旧字段。
-   - 使用数据库客户端确认表结构是否符合预期（字段名、类型、默认值、索引等）。
-
-4. **正式数据库阶段生成发布 SQL**
-   - 当前项目正式上线前，测试库可按当前实体和 `DbMigrate` 初始化干净基线，破坏性 schema 收口后删除本地 SQLite 并重新初始化，不维护历史发布脚本。
-   - 已存在需要保护的测试 / 生产数据库后，在一套“迁移基线库”上执行 `DbMigrate init` 让结构跟随最新实体。
-   - 使用数据库自带工具或对比工具，生成**从旧版本到新版本**的发布 SQL，只包含必要的 `CREATE TABLE` / `ALTER TABLE` / `CREATE INDEX` 等 DDL。
-   - 将发布 SQL 作为版本发布材料保存、审核，方便后续审查与回滚。
-
-5. **上线前执行发布 SQL**
-   - 部署流程中，在启动新版本 API/Gateway 之前：
-     - 由 DBA 或 CI/CD 流水线在目标数据库上按顺序执行本次版本对应的发布 SQL；
-     - 执行完成后，再发布/切换应用实例。
-   - 生产环境**禁止**在应用启动时自动调用 `InitTables`，所有结构变更必须通过发布 SQL 或专门迁移任务显式执行。
-
-6. **数据初始化与回填（配合 DbMigrate seed）**
-   - 若新增字段需要默认业务数据（例如为所有历史用户回填某个状态），建议：
-     - 正式数据库阶段在发布 SQL 中加入安全的 `UPDATE` 语句，或
-     - 在 `Radish.DbMigrate` 中实现 `seed` 子命令，集中处理角色、租户、权限、Console 授权、论坛 / 商城 / 等级等系统基础数据，以及受 `Seed:DeveloperDefaultsEnabled` 与 `RadishDeployment:Stage=local/test` 保护的开发默认账号。
-   - 推荐执行顺序：先运行 `doctor` 做只读检查，再执行 `seed`；若 `doctor` 报告结构缺失，可先执行 `init`。`verify` 当前同样属于 `Radish.DbMigrate` 的只读检查，不承担 EF migration 历史链校验职责。
-   - 数据初始化脚本同样应纳入版本管理，并在上线流程中显式执行。
+5. **测试与生产发布**
+   - 已有测试库和生产库先备份。已有生产库通过[生产发布编排](../guide/production-database-migration-deployment.md)停写、备份、迁移和独立校验。应用回退须配套恢复数据库。
+   - 首次空库按[部署场景](../deployment/guide.md#deployment-paths)处理，宿主启动时不得自动改表。
 
 ---
 
@@ -538,8 +300,8 @@ git push origin v26.1.1.3003
 - `BaseService<TEntity,TVo>` 接收明确的 `Func<TEntity,TVo>`；派生 Service 在构造函数传入域方法。`ServiceMappingRegistration.AddServiceMappings` 只为实际泛型服务实体对注册委托，API / Auth 宿主调用该入口。不得恢复通用 `Map<T>` 分派器或运行时扫描注册。
 - 附件映射通过 scoped `IAttachmentUrlResolver` 生成原图与缩略图 URL，不使用静态服务定位器。普通纯映射方法不依赖 DI。
 - 更新现有实体时使用专门的更新映射；ID、审计、上架状态、销量等保护项须有回归测试。修改映射时同步验证身份、租户、敏感字段、null / 集合和分页契约。
-- `Radish.Common.AppSettings` 为自定义配置入口，Program.cs 使用 `builder.Services.AddSingleton(new AppSettings(builder.Configuration));` 注册后即可在任何层注入/静态调用。
-  - 当需要分段读取配置时，统一调用 `AppSettings.RadishApp(params string[] sections)`，禁止在业务代码中自行 new ConfigurationBuilder，以保证配置来源一致。
+- `Radish.Common.AppSettingsTool` 为自定义配置入口，Program.cs 使用 `builder.Services.AddSingleton(new AppSettingsTool(builder.Configuration));` 注册后即可在任何层注入/静态调用。
+  - 当需要分段读取配置时，统一调用 `AppSettingsTool.RadishApp(params string[] sections)`，禁止在业务代码中自行 new ConfigurationBuilder，以保证配置来源一致。
   - 强类型配置建议实现 `IConfigurableOptions`（位于 `Radish.Common.Option.Core`），由 `ConfigurableOptions` + `AllOptionRegister` 自动绑定，再通过 `IOptions<T>` 注入。
 - `Radish.Common.Core.App` 负责缓存 `Configuration/WebHostEnvironment/RootServices`，Program.cs 必须依次执行 `hostingContext.Configuration.ConfigureApplication()`、`builder.ConfigureApplication()`、`app.ConfigureApplication()` 与 `app.UseApplicationSetup()` 才能完成注入；仅在无法通过构造函数注入时，才在静态上下文调用 `App.GetService<T>`、`App.GetOptions<T>`，并优先保证线程安全与生命周期一致。预启动阶段的非强制解析必须允许返回空，`App.CurrentUser` 必须回退匿名上下文；不得依赖其他测试或宿主先行初始化 `InternalApp.InternalServices`，强制解析才报告尚未 Build。
 - 对应扩展支持 `Get<T>()`、`ObjToString()` 等常用方法，可在新增配置时同步补充注释，方便多人协作。
@@ -574,7 +336,7 @@ git push origin v26.1.1.3003
 - `Radish.Api/Controllers/UserController`、`Radish.Service/UserService`、`Radish.Repository/UserRepository` 与对应的接口项目组成“用户列表”示例。该示例演示分层调用方式和 DI 注册写法，亦为 Swagger/.http 文件中的演示请求提供数据。
 - 示例仓储目前返回内存中的 Alice/Bob 两条静态数据，供开发联调、单元测试与文档说明复用；如需扩展，请保持“接口契约 + 数据映射 + 控制器”结构。
 - `Radish.Api.Tests/Controllers/UserControllerTest` 使用 xUnit 校验示例接口返回 `OkObjectResult`，且至少包含两条用户数据；任何对示例链路的改动都必须同步更新该测试。
-- `Radish.Api/Radish.Api.http` 已加入“用户列表”调用示例，可在调试时直接复用；如新增演示接口，应当在 .http 文件中同步记录。
+- `Radish.Api.Tests/HttpTest/Radish.Api.Tenant.http` 已加入“用户列表”调用示例，可在调试时直接复用；如新增演示接口，应当在 .http 文件中同步记录。
 
 ## SignalR 实时交互规范
 
@@ -620,25 +382,17 @@ git push origin v26.1.1.3003
 
 ## 前端桌面化 UI 规范
 
-> 详细的交互、设计 Token、跨端策略以 [前端设计](/frontend/design) 为准，此处保留关键守则，便于与后端规范并列查看。
-
-- radish.client 当前以纯 Web 作为普通浏览器默认入口；WebOS 桌面模式保留在 `/desktop`，只维护既有工作台能力和迁移过渡。
-- 顶部为状态栏，需显示当前登录用户名、IP 地址以及预留系统状态信息区域。
-- 底部为 Dock 栏，用于承载核心功能快捷入口；点击或双击图标都应维持桌面操作逻辑和动效。
-- 左侧屏幕区域展示社区功能图标，用户双击后需弹出大弹窗（模态窗口）显示对应功能内容。
-- 弹窗左上角包含最小化与关闭按钮，交互样式参考 macOS；最小化后回到 Dock 或桌面图标，关闭后释放资源。
-- 状态栏、Dock、桌面图标以及弹窗需要统一的外观主题和响应式策略，优先适配桌面端分辨率，对移动端访问给出限缩体验或引导。
-- 参考实现：`Frontend/radish.client/public/webos.html`（Nebula OS 示例）展示了开机过渡、可拖拽窗口、多任务任务栏、Start 菜单与预置 Terminal/Editor/Browser 等应用图标；任何新页面都应优先在该场景中定义窗口外观与交互再迁移至 React 组件，保持动画节奏、图标尺寸与控件布局一致。
+`/desktop` 保留历史窗口、Dock 和深链兼容。新增页面首先按正式 Web 的 PC 和 mobile 入口设计，接入[壳层策略](../frontend/shell-strategy.md)与[代表页流程](../frontend/pencil-representative-page-workflow.md)。兼容入口按影响面验证。
 
 ## radish.client 前端规范
 
 > 技术栈、目录结构、状态管理、测试策略等完整说明见 [前端设计](/frontend/design)，以下列出与后端协作密切的约束。
 
-1. 前后端传输的敏感字段计划使用 `encryptByPublicKey()` 加密，后端通过 `DecryptByPrivateKey()` 解密；方法虽未实现，但需提前规划调用点，保证接口兼容性。
+1. 敏感字段的传输、存储和校验按上文通信安全要求及[密码传输评审](../guide/password-transport-and-request-signature.md)执行。
 2. 组件统一使用函数式写法，结合 `useState`、`useMemo`、`useEffect` 等 Hook 管理状态与生命周期，避免继续编写 Class 组件。
 3. 使用 `const` 定义组件与内部函数，遵循 React 不可变范式，常规情况下避免 `function` 声明以减少作用域、提升与 `this` 绑定问题。
 4. 禁用 `var`，默认 `const`，仅在确需重新赋值时选用 `let`；在 React 顶层逻辑几乎无需 `let`，如需持久化可变值，优先用 `const + useState` 组合处理。
-5. React Compiler 仍属实验功能，主干暂不启用；若官方 GA 后可在独立分支尝试 `babel-plugin-react-compiler`，确认与 `radish.client` 的桌面化 UI、第三方组件兼容且能明显减少手写 memo，再提交 PR 合入主线。
+5. 编译器、依赖或构建链变更先按范围评审，提交前核对当前工作区配置和受影响应用。
 
 ## Radish.Api 接口规范
 
@@ -754,63 +508,20 @@ public async Task<MessageModel<T>> MyAction(string paramName)
 
 ### 版本迁移指南
 
-**添加新版本：**
-1. 创建新的 Controller 或复制现有 Controller
-2. 修改 `[ApiVersion]` 特性为新版本号（如 "2.0"）
-3. 更新 XML 注释说明版本差异
-4. 确认 API Explorer 自动生成对应文档；只有存在独立产品说明需求时才在 `ScalarSetup.cs` 增加专属描述
-
-**弃用旧版本：**
-
-
-```csharp
-[ApiVersion("1.0", Deprecated = true)]
-```
-
-
-- 添加 `Deprecated = true` 标记
-- OpenAPI 文档会自动显示"已弃用"警告
-- 保留至少一个完整版本周期再移除
-
-**跨版本支持：**
-
-
-```csharp
-[ApiVersion(1)]
-[ApiVersion(2)]
-public class MyController : ControllerBase
-```
-
-
-- Controller 可同时支持多个版本
-- 使用 `[MapToApiVersion("2.0")]` 标记特定 Action 的版本
+1. 新增版本时声明 `ApiVersion`，说明具体契约差异并更新 XML 注释。按真实 Controller 校验 API Explorer、OpenAPI 和 Scalar。
+2. 共用 Controller 可以声明多个版本，特定 Action 通过 `MapToApiVersion` 绑定。
+3. 弃用旧版本时声明 `Deprecated = true` 并核对文档警告，至少保留一个完整版本周期再移除。
 
 ### 版本控制配置（Program.cs）
 
-
-```csharp
-builder.Services.AddApiVersioning(options =>
-{
-    options.ReportApiVersions = true;  // 响应头报告支持的版本
-    options.AssumeDefaultVersionWhenUnspecified = true;  // 未指定版本时使用默认版本
-    options.DefaultApiVersion = new ApiVersion(1);  // 默认版本 1
-})
-.AddMvc()
-.AddApiExplorer(options =>
-{
-    options.GroupNameFormat = "'v'VVV";  // URL 中显示为 v1, v2
-    options.SubstituteApiVersionInUrl = true;  // 自动替换路由中的版本占位符
-});
-```
-
+`Radish.Api/Program.cs` 通过 `AddApiVersioning` 开启版本报告，默认版本 1，API Explorer 按 `'v'VVV` 分组并替换 URL 版本占位符。调用方应显式使用已声明的版本路径。
 
 ### URL 格式示例
 
 **v1 接口：**
 ```
-GET /api/v1/Login/GetJwtToken?name={loginName}&pass={password}
-GET /api/v1/User/GetUserList
-GET /api/v1/User/GetUserById/123456789
+GET /api/v1/Post/GetList?pageIndex=1&pageSize=20
+GET /api/v1/Leaderboard/GetLeaderboard?pageIndex=1&pageSize=50
 ```
 
 当前没有生产 v2 接口，因此不维护空版本 URL 示例；新增 v2 时必须同时补齐产品边界、兼容策略与对应 OpenAPI 契约。

@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 鉴权与授权指南
 
 Radish 采用 **OIDC（OpenID Connect）** 架构实现统一身份认证，基于 **OpenIddict** 构建认证服务器。本文档梳理整体架构、配置要点与扩展方式。
@@ -29,7 +33,7 @@ Radish 采用 **OIDC（OpenID Connect）** 架构实现统一身份认证，基�
 
 ## 2. OIDC 端点
 
-[Auth 配置](../../Radish.Auth/Program.cs)决定协议端点。Gateway 将标准发现和公钥请求通过[两条精确路由](./gateway.md#oidc-discovery)交给 OpenIddict。客户端从预期签发方读取发现文档，核对 `issuer` 后按实际 `jwks_uri` 取公钥。
+[Auth 配置](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/Program.cs)决定协议端点。Gateway 将标准发现和公钥请求通过[两条精确路由](./gateway.md#oidc-discovery)交给 OpenIddict。客户端从预期签发方读取发现文档，核对 `issuer` 后按实际 `jwks_uri` 取公钥。
 
 [原生实例发现](../frontend/client-server-connection-plan.md#discovery)使用独立的 `GET /connect/radish-instance`。它只声明产品、实例 UUID、签发方、兼容版本和能力，默认关闭。Flutter 从已验证的 Gateway 派生授权和令牌地址。
 
@@ -105,7 +109,7 @@ grant_type=refresh_token
 
 ## 4. 客户端注册
 
-[Auth 启动登记](../../Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs)使用 [OidcPublicEndpoints](../../Radish.Common/HttpContextTool/OidcPublicEndpoints.cs) 解析 `OpenIddict:Server:Issuer`。公开 Gateway 默认为 `https://localhost:5000`。部署时使其与 `RADISH_PUBLIC_URL` 一致。登记依据是部署配置，不能从原生客户端输入的服务器地址新增回调。
+[Auth 启动登记](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs)使用 [OidcPublicEndpoints](https://github.com/laugh0608/Radish/blob/dev/Radish.Common/HttpContextTool/OidcPublicEndpoints.cs) 解析 `OpenIddict:Server:Issuer`。公开 Gateway 默认为 `https://localhost:5000`。部署时使其与 `RADISH_PUBLIC_URL` 一致。登记依据是部署配置，不能从原生客户端输入的服务器地址新增回调。
 
 ### 4.1 Scalar API 文档
 
@@ -118,7 +122,7 @@ grant_type=refresh_token
 | `radish-client` | 旧 Web 与 WebOS | 公开入口的 `/oidc/callback`，另保留本地 3000 开发入口 |
 | `radish-client` | Android、iOS、macOS 共用授权码和刷新流程 | `radish://oidc/callback`，实例切换不新增 client ID |
 | `radish-console` | 管理控制台 | 公开入口的 `/console/callback`，另保留本地 3100 开发入口 |
-| [`radish-web`](../../Radish.Auth/OpenIddict/WebAuthClient.cs) | 显式启用普通 Web 同源会话时登记的机密客户端 | `/web/session/callback` 由 Auth 换码 |
+| [`radish-web`](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/OpenIddict/WebAuthClient.cs) | 显式启用普通 Web 同源会话时登记的机密客户端 | `/web/session/callback` 由 Auth 换码 |
 
 ### 4.3 后台服务（Client Credentials）
 
@@ -253,11 +257,11 @@ Authorization: Bearer {admin_token}
 
 ## 5. 资源服务器配置
 
-[API 启动逻辑](../../Radish.Api/Program.cs)根据 [ApiJwtRuntimeProfile](../../Radish.Api/HealthChecks/ApiJwtRuntimeProfile.cs) 选择验签方式。
+[API 启动逻辑](https://github.com/laugh0608/Radish/blob/dev/Radish.Api/Program.cs)根据 [ApiJwtRuntimeProfile](https://github.com/laugh0608/Radish/blob/dev/Radish.Api/HealthChecks/ApiJwtRuntimeProfile.cs) 选择验签方式。
 
 - 未配置 `RADISH_PUBLIC_URL` 时，开发模式通过 `Authority=http://localhost:5200` 从 Auth 读取元数据。发现文档本身可读后，仍须核对其中的 `jwks_uri` 对 API 是否可达。
 - 配置非空的 `RADISH_PUBLIC_URL` 后，API 从只读挂载加载 Auth 的签名证书并本地验签。需要有效的签发方和签名证书，配置见[部署说明](./configuration.md)。部署态验签成功不能证明 Gateway 已提供发现文档或公钥。
-- [验签策略](../../Radish.Api/Security/ApiJwtValidationPolicy.cs)同时核对签名、有效期、签发方和 `aud=radish-api`，时钟容差为零。API 允许配置的签发方带或不带末尾斜线。Android 与 macOS 的登录回调要求 `iss` 逐字匹配原生发现响应中的 `voIssuer`。
+- [验签策略](https://github.com/laugh0608/Radish/blob/dev/Radish.Api/Security/ApiJwtValidationPolicy.cs)同时核对签名、有效期、签发方和 `aud=radish-api`，时钟容差为零。API 允许配置的签发方带或不带末尾斜线。Android 与 macOS 的登录回调要求 `iss` 逐字匹配原生发现响应中的 `voIssuer`。
 - `Client` 策略另需 `scope` 包含 `radish-api`。角色与动态权限由各接口的策略继续裁决。
 
 ## 6. 前端集成
@@ -266,7 +270,7 @@ Authorization: Bearer {admin_token}
 
 ### 6.1 Web 与 Console
 
-[共享 OIDC 接线](../../Frontend/radish.http/src/oidc-callback.ts)从配置的授权服务器基址生成 `/connect/authorize` 和 `/connect/token`。这些固定路径可用时，依赖标准发现的外部客户端仍需单独核对元数据入口。业务 API 统一使用 `@radish/http`。
+[共享 OIDC 接线](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.http/src/oidc-callback.ts)从配置的授权服务器基址生成 `/connect/authorize` 和 `/connect/token`。这些固定路径可用时，依赖标准发现的外部客户端仍需单独核对元数据入口。业务 API 统一使用 `@radish/http`。
 
 ### 6.2 Flutter 原生客户端
 
@@ -275,64 +279,22 @@ Android、iOS 和 macOS 通过系统浏览器发起授权码流程。Flutter 保
 - iOS 继续使用构建站点，支持运行中与冷启动回调。仅在明确启用且目标为回环地址时允许应用内开发证书例外，系统浏览器独立验证 HTTPS。
 - [Android](../frontend/client-server-connection-plan.md#android-auth-binding) 与 [macOS](../frontend/client-server-connection-plan.md#auth-binding) 将授权尝试与会话绑定到当前 Gateway 的 origin、实例 UUID 和签发方。构建站点与用户启用的站点都要先通过原生发现。登录成功和错误回调须匹配唯一的 `state` 与 `iss`，复验原站后才消费授权尝试。退出回调须匹配本次退出的 `state`。
 - 两端升级后均需重新登录，旧版无绑定的登录记录原地保留。登录回跳只随对应授权尝试生效，最近访问按[实例和账户](../frontend/client-server-connection-plan.md#local-privacy)隔离。切站须先退出。Android 重启时只自动复验已启用站点，未启用的候选须主动验证。
-- Android 由 [MainActivity](../../Clients/radish.flutter/android/app/src/main/kotlin/com/radish/client/MainActivity.kt) 接收回调，关闭 Flutter 默认深链分发。冷启动、恢复前台和收到 `callbackAvailable` 通知时经同一通道取回，待取回调只存内存。旧的外部 `forum_post_id` 缺少实例归属，暂停自动跳转。
+- Android 由 [MainActivity](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/android/app/src/main/kotlin/com/radish/client/MainActivity.kt) 接收回调，关闭 Flutter 默认深链分发。冷启动、恢复前台和收到 `callbackAvailable` 通知时经同一通道取回，待取回调只存内存。旧的外部 `forum_post_id` 缺少实例归属，暂停自动跳转。
 - macOS [本机复验候选](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)新增前台回调通知。通知不携带授权内容，Flutter 仍通过原通道取回一次。冷启动、钥匙串等待和刷新失败的处理见[会话恢复](../features/flutter-native-product-ui-design.md#macos-session-recovery)。
 
 <a id="scalar-oauth"></a>
 
 ## 7. Scalar OAuth 配置
 
-Scalar 的授权、兑换、回调及默认 API 服务器均取自 Auth 登记使用的公开 Gateway。[Scalar 配置](../../Radish.Extension/OpenApiExtension/ScalarSetup.cs)
+Scalar 的授权、兑换、回调及默认 API 服务器均取自 Auth 登记使用的公开 Gateway。[Scalar 配置](https://github.com/laugh0608/Radish/blob/dev/Radish.Extension/OpenApiExtension/ScalarSetup.cs)
 
 ### 7.1 OpenAPI Security Scheme
 
-```csharp
-// 在 OpenAPI 文档中定义 OAuth2 Security Scheme
-document.Components ??= new OpenApiComponents();
-document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-document.Components.SecuritySchemes["oauth2"] = new OpenApiSecurityScheme
-{
-    Type = SecuritySchemeType.OAuth2,
-    Description = "通过 OIDC 认证服务器获取 Access Token",
-    Flows = new OpenApiOAuthFlows
-    {
-        AuthorizationCode = new OpenApiOAuthFlow
-        {
-            AuthorizationUrl = endpoints.Authorization,
-            TokenUrl = endpoints.Token,
-            Scopes = new Dictionary<string, string>
-            {
-                ["openid"] = "OpenID Connect 身份认证",
-                ["profile"] = "用户基本信息",
-                ["radish-api"] = "Radish API 访问权限"
-            }
-        }
-    }
-};
-```
+`oauth2` 使用 Authorization Code，授权与兑换地址从已登记的公开端点生成。核对 `openid`、`profile` 和 `radish-api` 与 Auth 的 scope 注册一致。
 
 ### 7.2 Scalar UI 配置
 
-```csharp
-app.MapScalarApiReference(options =>
-{
-    options.WithTitle("Radish API Documentation")
-        .WithTheme(ScalarTheme.BluePlanet)
-        .WithDefaultHttpClient(ScalarTarget.Node, ScalarClient.Axios)
-        // 配置 OAuth2 认证
-        .AddPreferredSecuritySchemes("oauth2")
-        .AddOAuth2Flows("oauth2", flows =>
-        {
-            flows.AuthorizationCode = new AuthorizationCodeFlow
-            {
-                ClientId = "radish-scalar",
-                RedirectUri = endpoints.ScalarCallback.AbsoluteUri,
-                Pkce = Pkce.Sha256
-            };
-        })
-        .AddDefaultScopes("oauth2", ["openid", "profile", "radish-api"]);
-});
-```
+`radish-scalar` 使用 PKCE S256 和已登记的回调。调整公开 Gateway 时一起核对授权 URL、兑换 URL、回调和默认请求服务器。具体使用步骤见第 15 节。
 
 ### 7.3 服务器配置
 
@@ -391,267 +353,35 @@ builder.Services.AddOpenIddict()
 
 ### 8.1 核心 Claim 约定
 
-| Claim 名称     | 说明                 | 对应实体字段           | 备注                                       |
-|----------------|----------------------|------------------------|--------------------------------------------|
-| `sub`          | 用户唯一标识         | `User.Id`              | OIDC 标准 Claim，推荐作为唯一用户 Id       |
-| `name`         | 用户显示名           | `User.UserName`（语义收敛为 `DisplayName`） | B6 后新签发为公开展示名，不是私有登录名 |
-| `preferred_username` | 用户公开展示句柄 | `DisplayName#PublicIndex` | B6 后新签发为 `DisplayHandle`，用于前端展示兜底和 OIDC profile 语义 |
-| `tenant_id`    | 租户 Id              | `User.TenantId`        | 多租户隔离核心字段                         |
-| `TenantId`     | 租户 Id（兼容输入）  | `User.TenantId`        | 仅保留旧 Token / 旧 Cookie 读取兼容，不再作为新 Token 输出承诺 |
-| `role`         | 角色名               | `Role.RoleName`        | 可多值，需与 `Role.RoleName` 完全一致      |
-| `scope`        | 授权范围             | —                      | 如 `openid profile radish-api`             |
-| `iss`/`aud`…   | 标准 Token 元数据    | —                      | 由 OpenIddict 负责                         |
-
-> 兼容说明：历史版本的自建 JWT 仅将用户 Id 写入 `jti`、租户 Id 写入 `TenantId`。当前长期协议承诺已经收敛到 `sub / name / preferred_username / role / scope / tenant_id`；`jti` 与 `TenantId` 只保留输入兼容，不再作为新签发 Token 的输出承诺。B6 后 `name` 不再承载 `LoginName`，`preferred_username` 也不再承载私有登录凭证。
+| 字段 | 语义 |
+| --- | --- |
+| `sub`、`tenant_id` | 用户和租户标识。业务授权使用规范化后的身份 |
+| `name`、`preferred_username` | 公开显示名与 `DisplayName#PublicIndex` 句柄，均不可用作私有登录凭证 |
+| `role`、`scope` | 角色与授权范围分别校验，多角色和多个 scope 分开处理 |
+| `jti`、`TenantId` 等旧输入 | 兼容窗口见[保留矩阵](identity-claim-retention-matrix.md)，新代码不继续双写 |
 
 ### 8.2 运行时解析规则（CurrentUser / ICurrentUserAccessor）
 
-运行时代码不直接到处解析 `ClaimsPrincipal`，而是统一通过 `ICurrentUserAccessor.Current` 获取 `CurrentUser`。标准化组件内部仍保留对旧字段的输入兼容，解析规则约定如下（伪代码，仅示意逻辑）：
-
-```csharp
-// UserId：优先使用 OIDC 标准的 sub，兼容旧版 jti
-long userId =
-    GetLongClaim(UserClaimTypes.Sub) ??
-    GetLongClaim(UserClaimTypes.LegacyJti) ??
-    0;
-
-// TenantId：优先 tenant_id，其次 TenantId
-long tenantId =
-    GetLongClaim(UserClaimTypes.TenantId) ??
-    GetLongClaim(UserClaimTypes.LegacyTenantId) ??
-    0;
-
-// UserName：运行时展示名，优先标准 name，兼容历史 Name / preferred_username
-string userName =
-    GetStringClaim(UserClaimTypes.Name) ??
-    GetStringClaim(UserClaimTypes.PreferredUsername) ??
-    GetStringClaim(UserClaimTypes.LegacyName) ??
-    User.Identity?.Name ??
-    string.Empty;
-
-// Roles：优先标准 role，兼容旧版 ClaimTypes.Role
-var roles = GetClaims(UserClaimTypes.Role)
-    .Concat(GetClaims(UserClaimTypes.LegacyRole))
-    .Distinct()
-    .ToList();
-
-// Scopes：从 scope 拆分空格
-var scopes = GetClaims(UserClaimTypes.Scope)
-    .SelectMany(c => c.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-    .Distinct()
-    .ToList();
-```
-
-在此基础上，`CurrentUser` 对外暴露统一的“当前用户视图”（示意）：
-
-- `UserId: long`
-- `UserName: string`（当前表示展示名，不表示登录名）
-- `TenantId: long`
-- `Roles: IReadOnlyList<string>`
-- `Scopes: IReadOnlyList<string>`
-- `IsAuthenticated: bool`
-- `IsInRole(string role)`
-- `HasScope(string scope)`
-
-多租户、仓储、日志等基础设施应尽量依赖这一视图，而不是自己从 Claims 中取值。`IHttpContextUser` 当前仅用于兼容旧入口，不再作为新代码默认依赖。
+新入口使用 [CurrentUser 与标准化边界](../architecture/identity-claim-convergence.md)。Controller、Hub 与业务服务不分散解析原始 Claim，禁止以显示名判断权限。历史输入按[迁移计划](identity-claim-migration.md)与[协议消费方](identity-claim-protocol-consumers.md)复核。
 
 ### 8.3 与多租户 / 权限体系的关系
 
-- **多租户（Tenant）**
-  - Auth 在签发 Token 时必须写入正确的 `tenant_id`；
-  - Api 通过 `CurrentUser.TenantId` 获取统一租户视图，`RepositorySetting`/`BaseRepository` 会基于该值：
-    - 对实现 `ITenantEntity` 的实体增加 QueryFilter；
-    - 根据租户切换数据库或分表后缀。
-
-- **角色与权限（RBAC）**
-  - Auth 需将用户角色写入标准 `role` Claim，值必须与 `Role.RoleName` 一致；
-  - Api 侧授权策略：
-    - `System` / `SystemOrAdmin` 通过角色 Claim 做静态角色判断；
-    - `RadishAuthPolicy` 通过角色 Claim 与 `ApiModule.LinkUrl`（正则）构建的 `PermissionItem` 集合做 URL 级权限校验。
-
-- **当前用户信息接口**
-  - `UserController.GetUserByHttpContext` 等接口当前已经统一依赖 `CurrentUser` / `ICurrentUserAccessor` 暴露的视图，而不关心 Token 的具体格式；
-  - 旧 JWT 模式与新 OIDC 模式仍可并行一段时间，因为标准化层仍保留输入兼容；但新的协议输出承诺已经不再包含 `TenantId / jti / ClaimTypes.*`。
-
-> 总体原则：
-> - Auth 统一负责 **Claims 的内容与命名**；
-> - Api 统一通过 `CurrentUser` / `ICurrentUserAccessor` 暴露“当前用户视图”，兼容层只保留在标准化组件内部；
-> - 领域层及仓储层只依赖 `UserId`、`TenantId`、`Roles` 等抽象，不直接操作 Token。
+Auth 负责签发，API 按角色、权限、租户与具体对象范围授权。仓储继续施加[租户隔离](../architecture/tenant-isolation.md)，不能仅凭前端选中的实例、角色显示或一个公开 ID 放行。
 
 ### 8.4 基于 Scope 的动态 Claim Destination 分配
 
-为了符合 OIDC 规范并优化 Token 大小，Radish.Auth 实现了基于请求 scope 的动态 claim destination 分配机制。
+以 `Radish.Auth/Controllers/AuthorizationController.cs` 的 `GetClaimDestinations` 为准。这里只描述已提供 Claim 的投放规则，不能据此推断所有用户均具有相应字段。
 
-#### 8.4.1 设计原则
+| 字段 | Access Token | 进入 ID Token 的 scope 条件 |
+| --- | --- | --- |
+| `sub` | 是 | `openid` |
+| `name` | 是 | `openid` 或 `profile` |
+| `email` | 是 | `email` |
+| `role`、`preferred_username` | 是 | `profile` |
+| `tenant_id` | 是 | 不进入 |
+| 已退场的旧双写字段 | 否 | 不进入 |
 
-- **ID Token**：用于身份认证，包含用户身份信息，由客户端消费
-- **Access Token**：用于资源访问授权，包含授权信息，由资源服务器消费
-- **按需分配**：根据客户端请求的 scope 决定哪些 claim 应该包含在哪个 token 中
-
-#### 8.4.2 Claim Destination 规则
-
-| Claim 类型 | Access Token | ID Token | 条件 |
-|-----------|--------------|----------|------|
-| `sub` | ✅ 始终包含 | ✅ 条件包含 | 请求了 `openid` scope |
-| `name` | ✅ 始终包含 | ✅ 条件包含 | 请求了 `openid` 或 `profile` scope |
-| `email` | ✅ 始终包含 | ✅ 条件包含 | 请求了 `email` scope |
-| `role` | ✅ 始终包含 | ✅ 条件包含 | 请求了 `profile` scope |
-| `tenant_id` | ✅ 始终包含 | ❌ 不包含 | 业务相关，仅用于授权 |
-| `preferred_username` | ✅ 始终包含 | ✅ 条件包含 | 请求了 `profile` scope |
-| `given_name` | 当前登录主路径不输出 | 当前登录主路径不输出 | `UserRealName` 已退场；如未来恢复需独立评审 |
-| 其他标准 OIDC claims | ✅ 始终包含 | ✅ 条件包含 | 请求了 `profile` scope |
-
-#### 8.4.3 实现位置
-
-**AuthorizationController.cs** 中的 `GetClaimDestinations` 方法：
-
-```csharp
-private static IEnumerable<string> GetClaimDestinations(Claim claim, ImmutableArray<string> scopes)
-{
-    // Phase 4 首轮窗口显式停止历史双写输出，但继续允许标准化层读取旧字段。
-    if (claim.Type == UserClaimTypes.LegacyNameIdentifier ||
-        claim.Type == UserClaimTypes.LegacyName ||
-        claim.Type == UserClaimTypes.LegacyRole ||
-        claim.Type == UserClaimTypes.LegacyTenantId ||
-        claim.Type == UserClaimTypes.LegacyJti)
-    {
-        yield break;
-    }
-
-    // sub 是必需的标识符
-    if (claim.Type == OpenIddictConstants.Claims.Subject)
-    {
-        yield return OpenIddictConstants.Destinations.AccessToken;
-        if (scopes.Contains(OpenIddictConstants.Scopes.OpenId))
-        {
-            yield return OpenIddictConstants.Destinations.IdentityToken;
-        }
-        yield break;
-    }
-
-    // name claim
-    if (claim.Type == OpenIddictConstants.Claims.Name)
-    {
-        yield return OpenIddictConstants.Destinations.AccessToken;
-        if (scopes.Contains(OpenIddictConstants.Scopes.OpenId) ||
-            scopes.Contains(OpenIddictConstants.Scopes.Profile))
-        {
-            yield return OpenIddictConstants.Destinations.IdentityToken;
-        }
-        yield break;
-    }
-
-    // email claim
-    if (claim.Type == OpenIddictConstants.Claims.Email)
-    {
-        yield return OpenIddictConstants.Destinations.AccessToken;
-        if (scopes.Contains(OpenIddictConstants.Scopes.Email))
-        {
-            yield return OpenIddictConstants.Destinations.IdentityToken;
-        }
-        yield break;
-    }
-
-    // role claim
-    if (claim.Type == OpenIddictConstants.Claims.Role)
-    {
-        yield return OpenIddictConstants.Destinations.AccessToken;
-        if (scopes.Contains(OpenIddictConstants.Scopes.Profile))
-        {
-            yield return OpenIddictConstants.Destinations.IdentityToken;
-        }
-        yield break;
-    }
-
-    // tenant_id: 仅用于授权
-    if (claim.Type == UserClaimTypes.TenantId)
-    {
-        yield return OpenIddictConstants.Destinations.AccessToken;
-        yield break;
-    }
-
-    // 默认：其他所有 claims 只包含在 access_token 中
-    yield return OpenIddictConstants.Destinations.AccessToken;
-}
-```
-
-#### 8.4.4 登录时设置的 Claims
-
-**AccountController.cs** 在用户登录时设置以下 claims：
-
-```csharp
-var claims = new List<Claim>
-{
-    // OIDC 标准 claims
-    new(OpenIddictConstants.Claims.Subject, userId),
-    new(OpenIddictConstants.Claims.Name, displayName),
-    new(OpenIddictConstants.Claims.PreferredUsername, displayHandle),
-
-    // 多租户标识
-    new(UserClaimTypes.TenantId, tenantId)
-};
-
-// Email claim（如果存在）
-if (!string.IsNullOrWhiteSpace(user.VoUserEmail))
-{
-    claims.Add(new Claim(ClaimTypes.Email, user.VoUserEmail));
-    claims.Add(new Claim(OpenIddictConstants.Claims.Email, user.VoUserEmail));
-}
-
-// 角色 claims
-foreach (var role in roleNames)
-{
-    claims.Add(new Claim(OpenIddictConstants.Claims.Role, role));
-}
-```
-
-> 自 Phase 4 首轮窗口完成后，Auth 登录主路径继续保持“只输出标准 Claim + `tenant_id`”的当前边界；`IHttpContextUser`、`UserClaimReader`、`userinfo` 等读取侧仍保留输入兼容，用于承接旧 Token / 旧 Cookie 主体。
-> B6 后登录凭证固定为邮箱 + 密码，`displayName` 来自公开展示名，`displayHandle` 来自 `DisplayName#PublicIndex`。`LoginName` / `UserRealName` 已从当前登录主路径退场，不进入新签发 Token。
-
-#### 8.4.5 支持的 Scopes
-
-Auth Server 注册的 scopes（`Radish.Auth/Program.cs`）：
-
-```csharp
-options.RegisterScopes("openid", "profile", "email", "offline_access", "radish-api");
-```
-
-- **openid**：启用 OIDC 身份认证，`sub` claim 会包含在 id_token 中
-- **profile**：请求用户基本信息（name, preferred_username, given_name, role 等）
-- **email**：请求用户邮箱信息
-- **offline_access**：启用 refresh_token
-- **radish-api**：访问 Radish API 的权限
-
-#### 8.4.6 使用示例
-
-**请求最小权限**（仅访问 API）：
-```
-scope=radish-api
-```
-- Access Token 包含：sub, name, tenant_id, role
-- ID Token：不生成（未请求 openid）
-
-**请求身份认证**：
-```
-scope=openid profile radish-api
-```
-- Access Token 包含：sub, name, preferred_username, tenant_id, role
-- ID Token 包含：sub, name, preferred_username, role
-
-**请求完整信息**：
-```
-scope=openid profile email radish-api offline_access
-```
-- Access Token 包含：sub, name, email, preferred_username, tenant_id, role
-- ID Token 包含：sub, name, email, preferred_username, role
-- 同时获得 refresh_token
-
-#### 8.4.7 优势
-
-1. **符合 OIDC 规范**：ID Token 和 Access Token 职责分离
-2. **优化 Token 大小**：客户端只获取需要的信息
-3. **控制信息分层**：`tenant_id` 仅保留在 Access Token，不写入 ID Token
-4. **灵活性**：支持不同客户端按需请求不同的用户信息
+`offline_access` 用于请求刷新能力，`radish-api` 用于资源访问。授权范围变化时检查客户端注册、签发、userinfo、资源服务器、旧凭据与拒绝路径，执行[身份回归手册](identity-claim-regression-playbook.md)。登录主路径不再签发 `given_name`，历史输入兼容不改变这一结论。
 
 ## 9. 多租户支持
 
@@ -721,7 +451,7 @@ var hasPermission = PermissionItems
 
 ### 11.4 OIDC 证书管理
 
-[Auth 配置](../../Radish.Auth/appsettings.json)中的开发证书仅限本地使用。[Auth 启动时](../../Radish.Auth/Program.cs)按内容根目录解析相对路径，Linux 需注意文件名大小写。部署时配置正式的签名和加密证书，限制私钥与密码的访问范围。原生发现所用 HTTPS 证书与签发令牌用的 OIDC 证书分别核对。
+[Auth 配置](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/appsettings.json)中的开发证书仅限本地使用。[Auth 启动时](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/Program.cs)按内容根目录解析相对路径，Linux 需注意文件名大小写。部署时配置正式的签名和加密证书，限制私钥与密码的访问范围。原生发现所用 HTTPS 证书与签发令牌用的 OIDC 证书分别核对。
 
 #### 证书生成示例
 
@@ -753,7 +483,7 @@ Auth 启动时会在 `Program.cs` 中调用 `LoadOpenIddictCertificate`，相对
 #### 部署与覆盖配置
 
 - Auth 通过 `OpenIddict__Encryption__UseDevelopmentKeys=false` 启用配置的证书。签名使用 `OpenIddict__Encryption__SigningCertificatePath` 和 `OpenIddict__Encryption__SigningCertificatePassword`，加密使用同前缀的 `EncryptionCertificatePath` 和 `EncryptionCertificatePassword`。
-- 启用 `RADISH_AUTH_CERT_AUTO_GENERATE=true` 时，[容器入口](../../Scripts/docker/auth-entrypoint.sh)为缺失的证书生成 PFX，已存在的文件继续复用。证书目录应持久化，同一实例的 Auth 副本共享同一组证书。
+- 启用 `RADISH_AUTH_CERT_AUTO_GENERATE=true` 时，[容器入口](https://github.com/laugh0608/Radish/blob/dev/Scripts/docker/auth-entrypoint.sh)为缺失的证书生成 PFX，已存在的文件继续复用。证书目录应持久化，同一实例的 Auth 副本共享同一组证书。
 - 部署态 API 使用同一份签名证书的只读挂载和对应密码，见[资源服务器配置](#api-jwt-validation)。
 
 #### 签名证书轮换核对
@@ -774,7 +504,7 @@ Auth 启动时会在 `Program.cs` 中调用 `LoadOpenIddictCertificate`，相对
 2. 核对返回的 `jwks_uri` 是同一 HTTPS 公开源下的 `/.well-known/jwks`，再按响应中的完整地址匿名 GET。预期 200、JSON、非空 `keys`，其中包含当前 Auth 签名公钥的 `kid`。只记录公钥标识和核对结果。
 3. 遇到 HTML 首页、重定向、502 或来源不符，检查[路由与代理头](./gateway.md#oidc-discovery)、Auth 可达性和[公开地址](./configuration.md#oidc-public-origin)。Android 或 macOS 登录前的实例复验失败时，另查 `/connect/radish-instance`、实例 UUID 及客户端对 HTTPS 的信任。标准发现可用时，原生发现仍可能未启用。
 
-本机按 [Auth 开发配置](../../Radish.Auth/Properties/launchSettings.json)直接检查宿主元数据时，可在已启动的环境中匿名读取以下地址。
+本机按 [Auth 开发配置](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/Properties/launchSettings.json)直接检查宿主元数据时，可在已启动的环境中匿名读取以下地址。
 
 ```bash
 curl -fsS http://localhost:5200/.well-known/openid-configuration | jq '{issuer, authorization_endpoint, token_endpoint, jwks_uri}'
@@ -848,12 +578,12 @@ OpenIddict 本地默认使用 SQLite，测试 / 生产使用 PostgreSQL；`AuthO
 2. 点击右上角 **Authenticate** 按钮
 3. 选择 **oauth2** 认证方式
 4. 点击 **Authorize** 按钮
-5. 使用当前环境有效账号登录；仅当本地或受控测试环境显式开启开发默认用户种子时，才可使用开发演示账号 `admin / admin123456` 或 `test / test123456`
+5. 使用当前环境有效账号登录；仅当本地或受控测试环境显式开启开发默认用户种子时，才可使用开发演示账号 `admin@radishx.com` 或 `test@radishx.com`，通过邮箱和对应种子密码登录
 6. 回到 Scalar 后，发送受保护账号接口 `GetUserByHttpContext` 请求，确认返回当前账号
 
 ### 15.3 客户端配置
 
-回调、授权类型和作用域以 [Auth 的 Scalar 登记](../../Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs)为准。公开回调由 [OidcPublicEndpoints](../../Radish.Common/HttpContextTool/OidcPublicEndpoints.cs) 生成。
+回调、授权类型和作用域以 [Auth 的 Scalar 登记](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs)为准。公开回调由 [OidcPublicEndpoints](https://github.com/laugh0608/Radish/blob/dev/Radish.Common/HttpContextTool/OidcPublicEndpoints.cs) 生成。
 
 ## 16. 扩展规划
 

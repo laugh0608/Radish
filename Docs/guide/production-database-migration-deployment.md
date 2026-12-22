@@ -1,18 +1,23 @@
+---
+maintenance: living
+---
+
 # 生产数据库迁移与发布编排
 
 > 本页定义 Radish 生产环境数据库结构变更的固定发布入口、执行顺序、失败停止线与恢复边界。
 
 ## 当前结论
 
-- 生产发布统一使用仓库根目录下的 `Deploy/deploy-production.sh`；已有数据库的生产升级不使用 `docker compose up -d` 代替发布编排。首次空环境可按[部署指南](/deployment/guide)直接启动 Compose。
-- 生产镜像必须固定为与仓库发布记录一致的不可变 `v*-release` tag，禁止使用 `release-latest` 或 `latest`。
+- 所有生产部署都必须使用与仓库发布记录一致的不可变 `v*-release` tag，禁止使用 `release-latest` 或 `latest`。
+- 仅首次空环境可按[部署指南](../deployment/guide.md#deployment-paths)直接使用 Compose。一次性任务 `apply` 包含严格检查，Compose 不会另跑独立 `verify`。
+- 已有生产库升级统一从仓库根目录执行 `Deploy/deploy-production.sh`。恢复或搬迁的数据库也按已有库处理，不用 `docker compose up -d` 替代升级编排。
 - 表、字段、索引、约束和必要的数据回填必须先进入有序 Radish migration；生产环境由一次性 `Radish.DbMigrate apply` 任务执行，不允许 Api、Auth 或 Gateway 启动时自行迁移。
-- 每个发布批次即使没有 pending migration，也会显式执行一次 `apply` 和独立 `verify`，以确认数据库 ledger、结构和数据语义与发布镜像一致。
-- 迁移开始前必须停止应用写入并备份六个 PostgreSQL 数据库；迁移或严格校验失败后保持应用停止，由维护者明确决定前滚修复或整批恢复。
+- 每个生产升级批次即使没有 pending migration，也会显式执行一次 `apply` 和独立 `verify`，以确认数据库 ledger、结构和数据语义与发布镜像一致。
+- 已有生产库迁移开始前必须停止应用写入并备份六个 PostgreSQL 数据库；迁移或严格校验失败后保持应用停止，由维护者明确决定前滚修复或整批恢复。
 
 ## 使用入口
 
-首次准备部署目录：
+仅在初次配置且 `Deploy/.env` 尚不存在时创建文件。升级沿用原配置和持久化目录，先核对凭据、路径与版本，避免覆盖。
 
 ```bash
 cp Deploy/.env.example Deploy/.env
@@ -32,7 +37,9 @@ mkdir -p Deploy/data/app Deploy/logs Deploy/backups
 - 六个 PostgreSQL 数据库名
 - `RADISH_BACKUP_PATH=<专用备份目录>`
 
-先执行只读预检：
+### 已有生产库升级
+
+从仓库根目录先执行只读预检。
 
 ```bash
 ./Deploy/deploy-production.sh --preflight-only
@@ -51,7 +58,7 @@ mkdir -p Deploy/data/app Deploy/logs Deploy/backups
 脚本按以下顺序执行：
 
 1. 校验 `.env` 权限、生产阶段、开发种子开关、外部 HTTPS 地址、数据库标识符和备份目录。
-2. 校验 `RADISH_IMAGE_TAG` 为不可变 release tag，并确认 `Docs/records/` 中存在同 tag 的发布记录。
+2. 校验 `RADISH_IMAGE_TAG` 为不可变 release tag，并确认 `Docs/records/*.md` 当前层存在 `releaseTag` 与 `imageTag` 均匹配的发布记录。[版本契约](/guide/version-governance)另要求记录唯一。
 3. 解析 Compose 配置，确认 DbMigrate、Frontend、Api、Auth、Gateway 五个镜像全部精确落到该 tag。
 4. 在维护窗口前拉取五个固定镜像，避免应用停止后才等待大体积下载。
 5. 确认 PostgreSQL 与 Redis 已启动并通过 Compose 健康检查。

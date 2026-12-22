@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 速率限制指南
 
 本文档介绍 Radish 项目中的速率限制（Rate Limiting）功能，包括配置、使用方式和最佳实践。
@@ -468,7 +472,7 @@ services.AddStackExchangeRedisCache(options =>
 
 - [配置指南](./configuration.md) - 配置文件管理
 - [认证指南](./authentication.md) - OIDC 认证流程
-- [开发日志](/changelog/2025-12#2025-12-19) - 速率限制实现详情
+- [开发日志](../changelog/2025-12/week3.md#dec19) - 速率限制实现详情
 
 ## 总结
 

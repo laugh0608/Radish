@@ -1,68 +1,35 @@
+---
+maintenance: living
+---
+
 # Gateway 服务网关
 
 ## 概述
 
-Radish.Gateway 是 Radish 项目的统一服务入口,负责提供服务门户页面、路由转发、健康检查聚合等功能。Gateway 采用 ASP.NET Core + YARP 反向代理实现,与 Radish.Api、Radish.Auth 等服务协同工作,为用户提供统一的访问入口。
+`Radish.Gateway` 是统一入口。这里维护路由、公开地址、代理头和健康检查契约。首次接手先读[本地初始化](./getting-started.md#local-database-init)，故障定位见[运行手册](./operations-runbook.md#gateway-troubleshooting)，发布按[部署场景](../deployment/guide.md#deployment-paths)选择流程。
 
 ### 核心职责
 
-1. **服务门户**:提供欢迎页面,展示服务状态、文档说明、API 可视化工具
-2. **路由转发**:通过 YARP 反向代理,将请求路由到后端服务(API、Auth、Console 等)
-3. **健康检查**:聚合各服务的健康状态,提供统一的监控入口
-4. **统一入口**:为前端、控制台与 API 文档提供统一的访问地址
-
-### 技术栈
-
-- **ASP.NET Core 10**:Web 框架
-- **YARP (Yet Another Reverse Proxy)**:反向代理和路由转发
-- **Razor Pages**:服务门户页面渲染
-- **Serilog**:结构化日志
-- **HealthChecks**:健康检查
+- ASP.NET Core 10 与 YARP 将前端、控制台、API、认证和实时请求分发到各下游。
+- Razor Pages 在 `/server` 提供服务门户。`/` 进入正式 Web，普通浏览器默认打开 `/discover`。
+- HealthChecks 聚合下游状态，Serilog 记录启动摘要及受控事件。
 
 ## 架构设计
 
 ### 服务拓扑
 
 ```text
-开发运行：
-客户端 (浏览器/前端应用)
-    ↓
-Radish.Gateway (https://localhost:5000，可选 http://localhost:5001 -> 5000)
-
-测试部署：
-客户端 (浏览器/前端应用)
-    ↓
-Nginx / Traefik / Caddy (测试域名 HTTPS)
-    ↓
-Radish.Gateway (http://gateway:5000，容器内仅提供 HTTP)
-
-生产部署：
-客户端 (浏览器/前端应用)
-    ↓
-Nginx / Traefik / Caddy (https://radish.example.com)
-    ↓
-Radish.Gateway (http://gateway:5000，容器内仅提供 HTTP)
-
-统一路由：
-    ├─→ /api/** (业务 API → Radish.Api :5100)
-    ├─→ /_assets/attachments/** (附件受控读取 → Radish.Api :5100)
-    ├─→ /uploads/DefaultIco/** (版本内置可信默认图标 → Radish.Api :5100)
-    ├─→ /scalar/** (API 文档 → Radish.Api :5100)
-    ├─→ /openapi/** (OpenAPI 规范 → Radish.Api :5100)
-    ├─→ /hangfire/** (定时任务面板 → Radish.Api :5100)
-    ├─→ /console/** (管理控制台 → radish.console)
-    ├─→ /Account/** (登录页面 → Radish.Auth :5200)
-    ├─→ /connect/** (OIDC 端点 → Radish.Auth :5200)
-    ├─→ GET /.well-known/openid-configuration (发现文档 → Radish.Auth :5200)
-    ├─→ GET /.well-known/jwks (签名公钥 → Radish.Auth :5200)
-    └─→ /** (前端应用 → radish.client，最低优先级)
+本地开发    浏览器 → Gateway (HTTPS :5000)
+测试或生产  浏览器 → 外层 HTTPS 代理 → Gateway (HTTP :5000)
+                                      ├─ Api / Auth
+                                      └─ Client / Console
 ```
 
 ### 端口配置
 
 | 场景 | Gateway 公开入口 | Gateway 监听 | 说明 |
 |------|------------------|--------------|------|
-| **开发运行** | `https://localhost:5000` | `https://localhost:5000`，可选 `http://localhost:5001` 重定向 | IDE / `dotnet run` 默认口径 |
+| **开发运行** | `https://localhost:5000` | `https://localhost:5000`，可选 `http://localhost:5001` 重定向 | 启动脚本或 `--launch-profile https` |
 | **测试部署** | 测试域名的 HTTPS 入口 | `http://+:5000` | 与生产同构，TLS 由外部 `Nginx / Traefik / Caddy` 终止 |
 | **生产部署** | `https://radish.example.com` | `http://+:5000` | TLS 由外部 `Nginx / Traefik / Caddy` 终止，Gateway 容器内仅 HTTP |
 
@@ -73,69 +40,24 @@ Radish.Gateway (http://gateway:5000，容器内仅提供 HTTP)
 
 ## 项目结构
 
-```
-Radish.Gateway/
-├── Pages/                      # Razor Pages 页面
-│   ├── Index.cshtml           # 服务门户首页
-│   └── _ViewImports.cshtml    # 视图导入配置
-├── wwwroot/                   # 静态资源
-│   ├── css/                   # 样式文件
-│   │   └── site.css
-│   └── js/                    # JavaScript 文件
-│       └── health-check.js    # 健康检查脚本
-├── appsettings.json           # 基础配置（包含 YARP 路由）
-├── Program.cs                 # 应用入口
-├── README.md                  # 部署说明
-└── Radish.Gateway.csproj      # 项目文件
-```
+以下路径均相对于 `Radish.Gateway/`。
 
-**注意**：Gateway 项目不需要 `appsettings.Local.json`，因为不包含数据库密码、API 密钥等敏感信息。开发运行直接使用默认配置；测试部署与生产部署优先通过 `Deploy/` 下的 `env-file + compose override` 覆盖配置。
+| 文件 | 职责 |
+| --- | --- |
+| `Program.cs` | 配置加载、中间件顺序、YARP、健康检查与 Razor Pages |
+| `appsettings.json` | 下游地址、默认路由、变换和集群 |
+| `WebSessionProxy.cs` | 补充同源会话及 Hub 路由，过滤会话与登录关联 Cookie |
+| `OidcMetadataPolicy.cs` | 标准发现与 JWKS 的请求校验 |
+| `HealthChecks/GatewayHostHealthChecks.cs` | 健康目标、分组和故障等级 |
+| `Pages/Index.cshtml`、`wwwroot/js/index.js` | 服务门户和页面探测 |
 
 ## 配置说明
 
 ### 核心配置项
 
-Gateway 的配置分为以下几个部分：
-
-1. **CORS 配置** - 允许的前端域名
-2. **GatewayService** - Gateway 公开访问地址
-3. **DownstreamServices** - 下游服务地址（API、Auth）
-4. **FrontendService** - 前端服务地址；公开 head snapshot 细节见 [公开内容 SEO 与分享基线](/frontend/public-seo-sharing)
-5. **ReverseProxy** - YARP 路由和集群配置
-
-### 基础配置 (appsettings.json)
-
-```json
-{
-  "Cors": {
-    "AllowedOrigins": [
-      "http://localhost:3000",
-      "https://localhost:3000",
-      "http://localhost:3100",
-      "https://localhost:3100"
-    ]
-  },
-
-  "GatewayService": {
-    "PublicUrl": "https://localhost:5000"
-  },
-
-  "DownstreamServices": {
-    "ApiService": {
-      "BaseUrl": "http://localhost:5100",
-      "HealthCheckPath": "/health"
-    },
-    "AuthService": {
-      "BaseUrl": "http://localhost:5200",
-      "HealthCheckPath": "/health"
-    }
-  },
-
-  "FrontendService": {
-    "BaseUrl": "http://localhost:3000"
-  }
-}
-```
+- `GatewayService:PublicUrl` 指定公开地址。`FrontendService:BaseUrl` 关联前端入口，公开 head snapshot 见[公开内容 SEO 与分享基线](/frontend/public-seo-sharing)。
+- `DownstreamServices` 的 `BaseUrl` 和 `HealthCheckPath` 决定 API 与 Auth 探活位置。`ReverseProxy:Clusters` 决定实际转发地址。两组地址需要分别核对。
+- `Cors` 和本地覆盖按[配置管理](./configuration.md#config-precedence)加载。部署使用 `Deploy/docker-compose.yaml` 映射环境变量。
 
 ### YARP 路由配置
 
@@ -145,7 +67,8 @@ Gateway 使用 YARP 进行路由转发，配置在 `appsettings.json` 的 `Rever
 
 | 路径模式 | 目标服务 | 说明 | 特殊配置 |
 |---------|---------|------|---------|
-| `/api/**` | Radish.Api (:5100) | 业务 API 接口 | - |
+| `/api/**` | Radish.Api (:5100) | 业务 API 接口 | [API 索引](./api-index.md) |
+| `/sitemap.xml`、`/sitemaps/**` | Radish.Api (:5100) | 公开站点地图 | `Order: -100` |
 | `/_assets/attachments/**` | Radish.Api (:5100) | 附件受控读取 | - |
 | `/uploads/DefaultIco/**` | Radish.Api (:5100) | 版本内置可信默认图标 | - |
 | `/scalar/**` | Radish.Api (:5100) | Scalar API 文档 | - |
@@ -165,17 +88,17 @@ Gateway 使用 YARP 进行路由转发，配置在 `appsettings.json` 的 `Rever
 
 #### 原生实例发现与 OIDC 发现文档
 
-[默认配置](../../Radish.Gateway/appsettings.json)中，`GET /connect/radish-instance` 与授权、换码、退出共用 `auth-connect-route`。Auth 未配置[实例 UUID](./configuration.md#native-discovery)时，原生发现返回 404。
+[默认配置](https://github.com/laugh0608/Radish/blob/dev/Radish.Gateway/appsettings.json)中，`GET /connect/radish-instance` 与授权、换码、退出共用 `auth-connect-route`。Auth 未配置[实例 UUID](./configuration.md#native-discovery)时，原生发现返回 404。
 
 标准发现供需要自动读取协议端点或签名公钥的客户端使用。`auth-oidc-discovery` 和 `auth-oidc-jwks` 以原路径转发到 `authCluster`，由 OpenIddict 生成响应。Gateway 不拼装或缓存文档。其他 `/.well-known/` 路径（包括 `oauth-authorization-server`）保留原有路由。
 
-[入口校验](../../Radish.Gateway/OidcMetadataPolicy.cs)在处理转发头和现有 HTTPS 重定向后执行，仅限制上述两条路径。
+[入口校验](https://github.com/laugh0608/Radish/blob/dev/Radish.Gateway/OidcMetadataPolicy.cs)在处理转发头和现有 HTTPS 重定向后执行，仅限制上述两条路径。
 
 - 非 GET 返回 405 和 `Allow: GET`。路径大小写或尾斜杠不符时返回 404。
 - [公开地址配置](./configuration.md#oidc-public-origin)无效时返回 503。还原后的协议、主机、端口或根路径与配置不符时返回 400。
 - 通过校验后，YARP 按公开地址重建转发头，不复制传入的 Cookie、Authorization 或转发头链。外层代理仍须覆盖客户端传入的主机和协议转发头。
 
-[内存回归](../../Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)覆盖 YARP 和 OpenIddict。[本机 HTTPS 双实例验收](../records/gateway-oidc-https-2026-12-17.md)已核对本站签发方、签名公钥和单站故障隔离。部署时按[发现与公钥验收步骤](./authentication.md#oidc-gateway-check)核对实际公开入口。
+[内存回归](https://github.com/laugh0608/Radish/blob/dev/Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)覆盖 YARP 和 OpenIddict。[本机 HTTPS 双实例验收](../records/gateway-oidc-https-2026-12-17.md)已核对本站签发方、签名公钥和单站故障隔离。部署时按[发现与公钥验收步骤](./authentication.md#oidc-gateway-check)核对实际公开入口。
 
 #### 附件路由
 
@@ -187,10 +110,10 @@ Gateway 使用 YARP 进行路由转发，配置在 `appsettings.json` 的 `Rever
 
 #### 配置真相源
 
-普通 Web 会话 Cookie 只随 `/web/session/**` 发往 Auth。短效登录关联 Cookie 还随 `/Account/Login` 和 `/connect/authorize` 发往 Auth，供交互登录绑定。其他上游只接收原有 Cookie。[同源会话方案](../features/auth-session-overnight-recovery-plan.md#web-session-repair)
+普通 Web 会话 Cookie 只随 `/web/session/**` 发往 Auth。短效登录关联 Cookie 仅随 `/Account/Login`、`/connect/authorize` 和 `/web/session/callback` 发往 Auth。其他上游不接收这两类 Cookie。[同源会话方案](../features/auth-session-overnight-recovery-plan.md#web-session-repair)
 
-- 完整路由、顺序、变换与集群地址只以 `Radish.Gateway/appsettings.json` 为准；本页的路由表用于解释职责，不复制整段易漂移配置。
-- 当前主线不维护独立 Docs 前端或旧 Docs 下游服务；固定项目文档由 `Radish.Api` 同步给 WebOS“文档”应用，Gateway 只保留 `/scalar` 等 API 文档入口。
+- 查找路由时同时核对 `appsettings.json`、`WebSessionProxy.cs` 和部署环境覆盖。`Program.cs` 中的 `/internal` 拦截先于转发执行，日志接收端口不通过公开 Gateway 暴露。
+- 正式 Web 的 `/docs` 由 Client 提供，固定文档由 API 按配置同步。`/desktop` 保留历史兼容。接口文档走 `/scalar` 和 `/openapi/v1.json`。
 
 #### 路由特性说明
 
@@ -230,27 +153,7 @@ Frontend 根路由设置 `Order: 1000`（最低优先级），确保其他具体
 
 ### 部署环境口径
 
-Gateway 当前已经收束为开发、测试、生产三种明确形态：
-
-#### 开发运行
-
-- 默认通过 IDE、`dotnet run` 或启动脚本运行。
-- 使用本地开发证书，主入口为 `https://localhost:5000`。
-- `http://localhost:5001` 仅用于本地 `https` Profile 的重定向辅助端口。
-
-#### 测试部署
-
-- 使用 `Deploy/docker-compose.yaml`。
-- 入口通常写成测试域名的 HTTPS 地址，对应变量见 `Deploy/.env.example`。
-- Gateway 容器内部仅监听 `http://+:5000`，并通过 `GatewayRuntime__EnableHttpsRedirection=false` 避免在反代链路里错误重定向。
-- 外部 `Nginx / Traefik / Caddy` 提供测试域名的 HTTPS 入口；测试部署不再由 Gateway 容器直接终止 TLS。
-
-#### 生产部署
-
-- 使用 `Deploy/docker-compose.yaml`。
-- 外部 `Nginx / Traefik / Caddy` 提供真实域名的 HTTPS 入口。
-- Gateway 容器内部仅监听 `http://+:5000`，并通过 `GatewayRuntime__EnableHttpsRedirection=false` 避免在反代链路里错误重定向。
-- `RADISH_PUBLIC_URL` 必须与真实外部访问域名完全一致，否则 OIDC 回调、CORS 与门户跳转都会漂移。
+本地 `https` 启动配置同时监听 `5000` 与 `5001`，后者用于重定向。测试与生产由外层 Nginx、Traefik 或 Caddy 终止 TLS，Gateway 仅监听内部 HTTP。`RADISH_PUBLIC_URL` 必须与真实外部 HTTPS 入口一致。
 
 #### 关键环境变量
 
@@ -267,119 +170,20 @@ Gateway 当前已经收束为开发、测试、生产三种明确形态：
 
 ### 1. 反向代理路由
 
-Gateway 使用 YARP 实现反向代理，支持以下功能：
-
-**路由匹配**：
-- 基于路径模式匹配（支持通配符 `{**catch-all}`）
-- 路由优先级控制（`Order` 参数）
-- 自动转发请求头和查询参数
-
-**路径转换**：
-- 当前正式路由默认保留原始路径；Console 必须把 `/console/**` 原样交给配置了 `base: '/console/'` 的 Vite 宿主
-- 只有下游明确以根路径承载且契约要求去前缀时才允许 `PathRemovePrefix`，不得把它套用到当前 Console 路由
-
-**请求头转换**：
-- `X-Forwarded-*` 头注入（Host、Proto、For）
-- `RequestHeaderOriginalHost`：保留原始 Host（WebSocket 支持）
-
-**协议支持**：
-- HTTP/HTTPS
-- WebSocket（用于 Vite HMR）
+核对请求路径、方法和 `Order` 后，再看目标集群与请求头变换。只有下游以根路径承载且契约明确要求时才使用 `PathRemovePrefix`。Console 必须保留 `/console` 前缀。
 
 ### 2. 健康检查
 
-Gateway 提供健康检查端点，监控自身和下游服务状态。
+| 入口 | 覆盖范围 | 结果解读 |
+| --- | --- | --- |
+| `/health` | 带 `minimal` 标签的 `api-service` 与 `auth-service` | 纯文本状态。默认任一目标故障记为 `Unhealthy`。 |
+| `/healthz` | 上述两项加 `console-service` | JSON 包括状态、生成时间、总耗时和 `entries` 明细。Console 目标取自 `consoleCluster` 的地址加 `/healthz`，单独失败记为 `Degraded`，不影响最小检查。 |
 
-**端点**：
-- `/health` - 最小后端宿主链健康检查端点
-- `/healthz` - 更完整的下游观测端点，返回结构化 JSON 便于人工排障
-
-**检查项**：
-1. **`/health`**：当前用于最小宿主链检查，默认只看 `api-service` 与 `auth-service`
-2. **`/healthz`**：当前用于更完整的下游观测，除最小宿主链外，还会纳入 `console-service`，并输出整体状态、时间戳、耗时和每个下游条目的明细
-3. **Console 服务**：当前在 `healthz` 中继续观测；探活目标收束为前端健康端点 `/healthz`，本地未启动时默认记为 `Degraded`，不再影响 `health` 的最小可用结论
-
-**配置示例**：
-
-```csharp
-// Program.cs 中的健康检查配置
-var healthChecksBuilder = builder.Services.AddHealthChecks();
-
-// 添加下游 API 服务健康检查
-if (!string.IsNullOrEmpty(apiBaseUrl) && !string.IsNullOrEmpty(apiHealthPath))
-{
-    var apiHealthUrl = $"{apiBaseUrl.TrimEnd('/')}{apiHealthPath}";
-    healthChecksBuilder.AddUrlGroup(
-        new Uri(apiHealthUrl),
-        name: "api-service",
-        tags: ["downstream", "api", "minimal"]);
-}
-```
-
-**响应格式**：
-
-- `/health`：继续保持轻量探活语义，默认返回纯文本 `Healthy / Degraded / Unhealthy`
-- `/healthz`：返回结构化 JSON，适合人工分诊或二次采集
-
-```json
-{
-  "status": "Degraded",
-  "generatedAtUtc": "2026-04-05T03:35:12.3456789+00:00",
-  "totalDuration": "00:00:00.0876543",
-  "totalDurationMs": 87.65,
-  "entries": [
-    {
-      "name": "api-service",
-      "status": "Healthy",
-      "description": null,
-      "duration": "00:00:00.0210000",
-      "durationMs": 21,
-      "tags": ["downstream", "api", "minimal"],
-      "exception": null
-    },
-    {
-      "name": "console-service",
-      "status": "Degraded",
-      "description": null,
-      "duration": "00:00:00.0310000",
-      "durationMs": 31,
-      "tags": ["downstream", "console", "extended"],
-      "exception": "No such host is known."
-    }
-  ]
-}
-```
+这些检查覆盖已配置的下游探活目标。业务 API、OIDC、WebSocket 和前端页面分别验证。
 
 ### 3. CORS 配置
 
-Gateway 是默认公开入口，但 `Api / Auth / Gateway` 三个宿主都会注册同源的 CORS 策略。
-
-- 开发运行：继续读取各自 `appsettings.json` 里的 `Cors:AllowedOrigins`
-- 测试部署 / 生产部署：优先从 `RADISH_PUBLIC_URL` 推导单一公开入口 origin，并让三宿主保持一致
-- 不建议再用 `Cors__AllowedOrigins__0` 这类单索引环境变量覆盖部署态 CORS，否则默认数组项可能残留旧端口
-
-**配置**：
-
-```json
-{
-  "Cors": {
-    "AllowedOrigins": [
-      "http://localhost:3000",
-      "https://localhost:3000",
-      "http://localhost:3100",
-      "https://localhost:3100"
-    ]
-  }
-}
-```
-
-**策略**：
-- 允许指定的源（Origins）
-- 允许所有方法（GET、POST、PUT、DELETE 等）
-- 允许所有请求头
-- 允许携带凭据（Credentials）
-
-部署态下，`Gateway / Auth / Api` 的 CORS 配置应收敛到同一个公开入口，例如 `https://radish.example.com`。启动摘要只记录来源数量，具体来源应核对配置，并在获授权的运行验证中检查 HTTP 响应，不能从数量推断地址正确。
+`GatewayCorsPolicy` 对指定来源允许所有方法、请求头和凭据。主来源与补充来源的合并见[配置管理](./configuration.md)。启动摘要只记录来源数量，具体来源须核对配置和预检响应。
 
 ### 4. 日志记录
 
@@ -413,67 +217,11 @@ startupDelegation=removed
 
 ### 本地启动
 
-**方式 1：使用启动脚本（推荐）**
-
-```bash
-# Windows PowerShell
-pwsh ./start.ps1
-# 选择选项 9: Gateway + Auth + API
-
-# Linux/macOS
-./start.sh
-# 选择选项 9: Gateway + Auth + API
-```
-
-**方式 2：手动启动**
-
-```bash
-# 终端 1：启动 API
-dotnet run --project Radish.Api/Radish.Api.csproj
-
-# 终端 2：启动 Auth
-dotnet run --project Radish.Auth/Radish.Auth.csproj
-
-# 终端 3：启动 Gateway
-dotnet run --project Radish.Gateway/Radish.Gateway.csproj
-
-# 终端 4：启动前端（可选）
-npm run dev --workspace=radish.client
-
-# 终端 5：启动控制台（可选）
-npm run dev --workspace=radish.console
-```
-
-**方式 3：使用 dotnet watch（热重载）**
-
-```bash
-dotnet watch --project Radish.Gateway/Radish.Gateway.csproj
-```
+按[运行手册](./operations-runbook.md)启动各宿主。单独运行 Gateway 时从仓库根目录执行 `dotnet run --project Radish.Gateway --launch-profile https`。手工排查时可以直连本机下游，比对直连和代理结果。
 
 ### 访问地址
 
-启动后，访问以下地址：
-
-| 服务 | 地址 | 说明 |
-|------|------|------|
-| **Gateway 门户** | https://localhost:5000/ | 服务门户首页 |
-| **前端应用** | https://localhost:5000/ | 纯 Web 默认入口（当前进入 `/discover`） |
-| **WebOS 保留入口** | https://localhost:5000/desktop | 工作台保留入口（通过 Gateway） |
-| **API 接口** | https://localhost:5000/api/... | 业务 API（通过 Gateway） |
-| **Scalar 文档** | https://localhost:5000/scalar | API 文档（通过 Gateway） |
-| **Hangfire 面板** | https://localhost:5000/hangfire | 定时任务面板（通过 Gateway） |
-| **管理控制台** | https://localhost:5000/console | 管理后台（通过 Gateway） |
-| **健康检查** | https://localhost:5000/health | 最小后端宿主链健康检查 |
-| **扩展健康检查** | https://localhost:5000/healthz | 更完整的下游观测入口 |
-
-**直连下游服务（仅用于调试）**：
-
-| 服务 | 地址 | 说明 |
-|------|------|------|
-| API 直连 | http://localhost:5100 | 绕过 Gateway 直连 API |
-| Auth 直连 | http://localhost:5200 | 绕过 Gateway 直连 Auth |
-| 前端 dev | http://localhost:3000 | 前端开发服务器 |
-| Console dev | http://localhost:3100 | 控制台开发服务器 |
+开发入口为 `https://localhost:5000`。`/server` 提供门户，`/health` 与 `/healthz` 提供探活，`/scalar` 和 `/openapi/v1.json` 提供 API 定义。匿名业务读取可用 `GET /api/v1/Category/GetTopCategories`。其他页面地址见[快速开始](./getting-started.md)。
 
 ### Android 模拟器访问 Gateway
 
@@ -485,11 +233,7 @@ Android 模拟器里的 `localhost` 默认指向模拟器自身。为了让模�
 adb reverse tcp:5000 tcp:5000
 ```
 
-如果 `adb` 不在 `PATH` 中，可使用 Android SDK 的完整路径执行，例如：
-
-```powershell
-D:\MyKits\android\platform-tools\adb.exe reverse tcp:5000 tcp:5000
-```
+如果 `adb` 不在 `PATH` 中，使用本机 Android SDK 下的 `platform-tools/adb`（Windows 使用 `adb.exe`）。
 
 不建议把 Android 模拟器入口改成 `https://10.0.2.2:5000`。该地址虽然能指向宿主机，但请求主机名会变成 `10.0.2.2`，与 Gateway 本地开发证书默认的 `localhost` 主机名不一致，容易在 TLS 握手阶段出现 `HandshakeException` 或 `Connection terminated during handshake`。
 
@@ -497,392 +241,41 @@ D:\MyKits\android\platform-tools\adb.exe reverse tcp:5000 tcp:5000
 
 ### 添加新路由
 
-如果需要添加新的路由规则，编辑 `Radish.Gateway/appsettings.json`：
-
-```json
-{
-  "ReverseProxy": {
-    "Routes": {
-      "new-service-route": {
-        "ClusterId": "new-service-cluster",
-        "Match": {
-          "Path": "/new-service/{**catch-all}"
-        },
-        "Transforms": [
-          // 可选：添加请求头转换
-          { "RequestHeader": "X-Custom-Header", "Set": "value" }
-        ]
-      }
-    },
-    "Clusters": {
-      "new-service-cluster": {
-        "Destinations": {
-          "new-service": {
-            "Address": "http://localhost:5300"
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-**重启 Gateway** 使配置生效：
-
-```bash
-# 如果使用 dotnet watch，会自动重启
-# 否则手动重启
-dotnet run --project Radish.Gateway/Radish.Gateway.csproj
-```
+先确认下游路径、鉴权与请求头边界。默认路由写在 `ReverseProxy:Routes`，按 `ClusterId` 复用或定义 `ReverseProxy:Clusters`，并核对各部署环境的地址覆盖。会话路由另查 `WebSessionProxy.cs`。重启 Gateway 后分别检查目标请求、错误方法、未授权请求以及前端兜底是否仍符合约定。
 
 ### 调试技巧
 
-**1. 查看 YARP 路由日志**
-
-本地排障先按[日志系统](./logging.md)核对 Serilog 与各输出的级别配置；临时覆盖放入不提交的 `appsettings.Local.json`。降低级别不会恢复已治理来源的原始 URI、请求头或异常文本。候选链仍按公共策略过滤，生产策略不输出 Debug / Trace；提高框架详细度不等于取得真实网络验收。
-
-**2. 测试路由转发**
-
-```bash
-# 测试 API 路由
-curl -X GET https://localhost:5000/api/v2/Test/Hello
-
-# 测试健康检查
-curl https://localhost:5000/health
-
-# 测试 OIDC 登录页面
-curl https://localhost:5000/Account/Login
-
-# 测试固定文档同步与文档应用
-```
-
-**3. 验证 CORS 配置**
-
-```bash
-# 使用浏览器开发者工具查看 CORS 响应头
-# 或使用 curl 测试
-curl -H "Origin: http://localhost:3000" \
-     -H "Access-Control-Request-Method: POST" \
-     -H "Access-Control-Request-Headers: Content-Type" \
-     -X OPTIONS \
-     https://localhost:5000/api/v2/Test/Hello
-```
-
-**4. 检查健康状态**
-
-```bash
-# 查看最小宿主链状态
-curl https://localhost:5000/health
-
-# 查看更完整的下游观测状态
-curl https://localhost:5000/healthz | jq
-
-# 输出示例
-{
-  "status": "Degraded",
-  "generatedAtUtc": "2026-04-05T03:35:12.3456789+00:00",
-  "totalDuration": "00:00:00.0234567",
-  "totalDurationMs": 23.46,
-  "entries": [
-    {
-      "name": "api-service",
-      "status": "Healthy",
-      "tags": ["downstream", "api", "minimal"]
-    },
-    {
-      "name": "auth-service",
-      "status": "Healthy",
-      "tags": ["downstream", "auth", "minimal"]
-    },
-    {
-      "name": "console-service",
-      "status": "Degraded",
-      "tags": ["downstream", "console", "extended"]
-    }
-  ]
-}
-```
+按[Gateway 排障步骤](./operations-runbook.md#gateway-troubleshooting)检查路由、CORS 和健康状态。临时日志级别覆盖放在未提交的 `appsettings.Local.json`。调整级别不会还原已省略的 URI、请求头或异常正文。生产日志策略不输出 Debug / Trace。
 
 ## 部署指南
 
 ### Docker 与 Compose
 
-当前仓库的 Gateway 镜像入口已经与本地容器验证、测试和生产部署策略绑定：
+`Radish.Gateway/Dockerfile` 安装 OpenSSL，并通过 `Scripts/docker/gateway-entrypoint.sh` 启动。仅本地容器验证需要按需构建 Gateway 并使用开发 TLS 证书。测试与生产使用 GHCR 预构建镜像。
 
-- `Radish.Gateway/Dockerfile` 会在运行时镜像中安装 `openssl`
-- 镜像会复制 `Scripts/docker/gateway-entrypoint.sh`
-- 最终入口不是直接 `dotnet Radish.Gateway.dll`，而是先执行入口脚本；本地容器验证可继续生成 / 复用开发 TLS 证书，测试与生产默认走容器内 HTTP
-
-只有在本地容器验证或手动验证镜像入口时，才需要显式构建本地镜像，例如：
-
-```bash
-docker compose -f Deploy/docker-compose.local.yaml build gateway
-```
-
-测试部署与生产部署默认应直接拉取 `GHCR` 中已构建好的镜像，不再推荐在部署机单独 `docker build` 或 `docker run` Gateway 容器，而是直接使用仓库现成编排：
-
-```bash
-# 测试 / 生产部署
-cd Deploy
-docker compose config
-docker compose pull
-docker compose up -d
-```
-
-这样可以保证：
-
-- Gateway 公开地址、CORS、前端运行时回退地址保持一致
-- 测试与生产都由外层反向代理终止 TLS，Gateway 容器内保持 HTTP
-- 生产环境不会误把 Gateway 配成容器内 HTTPS
-- Auth 的 OIDC 证书与 Gateway 的公开入口口径不会分叉
+生产必须固定与发布记录匹配的 `v*-release` 镜像。首次空环境可按[部署指南](../deployment/guide.md#deployment-paths)启动 Compose。已有生产库升级按[生产发布编排](./production-database-migration-deployment.md)执行。
 
 ### 生产环境注意事项
 
-1. **TLS / HTTPS 职责划分**：
-   - 测试与生产部署：TLS 由外部 `Nginx / Traefik / Caddy` 终止，Gateway 容器内仅提供 HTTP
-   - 只有本地容器验证可由 Gateway 使用开发证书直接提供 HTTPS
-   - 若生产反代层已经处理 HTTPS，不要再要求 Gateway 容器额外暴露 `5001` 或自行做 TLS 重定向
-
-2. **性能优化**：
-   - 启用 HTTP/2
-   - 配置响应压缩（Gzip/Brotli）
-   - 静态资源使用 CDN
-
-3. **安全加固**：
-   - 配置 CORS 白名单（通常与 `RADISH_PUBLIC_URL` 保持同源）
-   - 在外部反代层补充速率限制（Rate Limiting）与 WAF 规则
-   - 确保 `X-Forwarded-*` 头与 WebSocket 升级在反代层正确透传
-
-4. **高可用**：
-   - 部署至少 2 个 Gateway 实例
-   - 使用负载均衡器（Nginx/HAProxy/云负载均衡）
-   - 配置健康检查和自动重启
-
-5. **监控告警**：
-   - 集成 Prometheus + Grafana 监控
-   - 日志汇聚按[统一日志专题](../features/unified-logging-governance-design.md)推进，当前尚未切换生产链路
-   - 设置关键指标告警（QPS、错误率、延迟）
+- 外层代理传递正确的公开主机、协议与 WebSocket 升级头。内部 Gateway 不额外暴露 `5001`，Auth 保持内部可达。
+- 核对 OIDC 证书持久化、CORS、公开域名、健康目标和应用重启策略。日志接收与生产切换边界见[统一日志专题](../features/unified-logging-governance-design.md)。
+- 评估多副本时分别验证负载均衡、故障转移和延迟。API 分片上传的单实例约束见[文件上传与附件管理](/features/file-upload-design)。
 
 ## 常见问题
 
-### Q1: Gateway 启动失败，提示端口被占用
+| 现象 | 排查入口 |
+| --- | --- |
+| 监听失败、502、Console 资源或 Hub 连接异常 | [运行手册](./operations-runbook.md#gateway-troubleshooting) |
+| OIDC 回调或 Cookie 异常 | [登录排障](./operations-runbook.md#登录成功后跳转异常) |
+| 发现文档或公钥地址异常 | [标准发现与 JWKS](#oidc-discovery) |
+| Android 模拟器能开页面但无法登录 | [设备端口与客户端信任](#android-模拟器访问-gateway) |
+| 日志级别或文件位置不符 | [日志系统](./logging.md) |
 
-**A**: 检查端口 5000/5001 是否被其他进程占用：
+<a id="q7-signalr-websocket-连接失败"></a>
 
-```bash
-# Windows
-netstat -ano | findstr :5000
+### SignalR WebSocket 连接失败
 
-# Linux/macOS
-lsof -i :5000
-```
-
-**解决方案**：
-1. 关闭占用端口的进程
-2. 或修改 Gateway 监听端口（在 `Program.cs` 或环境变量中配置）
-
-### Q2: 通过 Gateway 访问 API 返回 502 Bad Gateway
-
-**A**: 检查后端服务是否正常运行：
-
-```bash
-# 测试 API 服务
-curl http://localhost:5100/health
-
-# 测试 Auth 服务
-curl http://localhost:5200/health
-```
-
-**常见原因**：
-- 后端服务未启动
-- 后端服务地址配置错误
-- 网络连接问题（防火墙、Docker 网络）
-
-**解决方案**：
-1. 确保后端服务已启动
-2. 检查 `DownstreamServices` 配置是否正确
-3. 检查 `ReverseProxy.Clusters` 配置是否正确
-
-### Q3: OIDC 登录后重定向失败
-
-**A**: 检查以下配置：
-
-1. **Auth 服务的 Client 配置**：确保 `RedirectUris` 包含 Gateway 地址
-2. **前端 OIDC 配置**：确保 `authority` 和 `redirect_uri` 使用 Gateway 地址
-3. **X-Forwarded-* 头**：确保 Auth 路由配置了正确的请求头转换
-
-**示例配置**：
-
-```json
-{
-  "ReverseProxy": {
-    "Routes": {
-      "auth-account-route": {
-        "Transforms": [
-          { "RequestHeader": "X-Forwarded-Host", "Set": "{host}" },
-          { "RequestHeader": "X-Forwarded-Proto", "Set": "{scheme}" },
-          { "RequestHeader": "X-Forwarded-For", "Append": "{RemoteIpAddress}" }
-        ]
-      }
-    }
-  }
-}
-```
-
-### Q4: Console 路由无法正常工作
-
-**A**: 检查以下配置：
-
-1. **路径转发**：确认没有配置 `PathRemovePrefix`，下游仍收到 `/console/**`
-2. **Vite base 配置**：确保 Console 的 `vite.config.ts` 中 `base: '/console/'`
-3. **WebSocket 支持**：确保配置了 `RequestHeaderOriginalHost`
-
-**正确配置**：
-
-```json
-{
-  "console-route": {
-    "ClusterId": "consoleCluster",
-    "Match": { "Path": "/console/{**catch-all}" },
-    "Transforms": [
-      { "RequestHeaderOriginalHost": "true" }
-    ]
-  }
-}
-```
-
-### Q5: 如何在开发时绕过 Gateway 直连 API？
-
-**A**: 修改前端环境变量：
-
-```bash
-# .env.development.local
-VITE_API_BASE_URL=http://localhost:5100
-```
-
-**注意**：直连模式下需要在 API 服务中配置 CORS，允许前端域名访问。
-
-### Q6: Cookie SecurePolicy 配置问题
-
-**A**: 如果遇到 Cookie 无法正确设置的问题（特别是 `SameSite=None` 的 Cookie），需要检查 Cookie SecurePolicy 配置。
-
-**问题原因**：
-- `SameSite=None` 要求 Cookie 必须设置 `Secure=true`
-- 如果 `SecurePolicy` 设置为 `SameAsRequest`，在 HTTP 环境下会导致 Cookie 无法正确设置
-
-**解决方案**：
-
-在 Auth 服务的 `Program.cs` 中，将 Cookie SecurePolicy 设置为 `Always`：
-
-```csharp
-builder.Services.ConfigureApplicationCookie(options =>
-{
-    options.Cookie.SameSite = SameSiteMode.None;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always; // 改为 Always
-});
-```
-
-**相关提交**：参见 commit `b91b035` - fix(auth): 修复 Cookie SecurePolicy 配置
-
-### Q7: SignalR WebSocket 连接失败
-
-**A**: 如果 SignalR 实时通知无法正常工作，检查以下配置：
-
-**1. 检查 WebSocket 支持**
-
-确保 Gateway 路由配置了 `RequestHeaderOriginalHost` 转换：
-
-```json
-{
-  "frontend-route": {
-    "Transforms": [
-      { "RequestHeaderOriginalHost": "true" }
-    ]
-  }
-}
-```
-
-**2. 检查认证状态**
-
-同源 Web 已登录时使用 `/hub/web/{notification,chat,comment}` 和 `radish-web` bearer。令牌到期会触发断开，客户端取得新令牌后重连。旧客户端继续使用 `/hub/{notification,chat,comment}`，游客评论使用 `/hub/comment`。排障时核对当前会话模式、协商请求路径、响应状态及重连结果。[普通 Web Hub](../features/auth-session-overnight-recovery-plan.md#普通-web-前端与实时连接)
-
-**3. 检查 CORS 配置**
-
-确保 Gateway 的 CORS 配置允许前端域名：
-
-```json
-{
-  "Cors": {
-    "AllowedOrigins": [
-      "http://localhost:3000",
-      "https://localhost:3000"
-    ]
-  }
-}
-```
-
-**4. 检查防火墙和代理**
-
-- 确保防火墙允许 WebSocket 连接
-- 如果使用反向代理（如 Nginx），确保配置了 WebSocket 支持
-
-**相关文档**：
-- [认证服务统一指南](./authentication-service.md)
-- [前端设计文档](../frontend/design.md)
-
-### Q6: Gateway 日志在哪里查看？
-
-**A**: 日志输出位置：
-
-- **控制台**：启动 Gateway 的终端窗口
-- **文件**：`Logs/Radish.Gateway/Log.txt`（按天滚动）
-- **后续汇聚**：按[统一日志专题](../features/unified-logging-governance-design.md)接入独立 collector、文件与内网 API 持久化及 Console 查询；尚未完成生产切换
-
-### Q7: 如何添加新的后端服务？
-
-**A**: 按以下步骤操作：
-
-1. 在 `appsettings.json` 的 `ReverseProxy.Routes` 中添加路由规则
-2. 在 `ReverseProxy.Clusters` 中添加目标集群
-3. 重启 Gateway 服务
-
-**示例**：
-
-```json
-{
-  "ReverseProxy": {
-    "Routes": {
-      "new-service-route": {
-        "ClusterId": "new-service-cluster",
-        "Match": { "Path": "/new-service/{**catch-all}" }
-      }
-    },
-    "Clusters": {
-      "new-service-cluster": {
-        "Destinations": {
-          "new-service": { "Address": "http://localhost:5300" }
-        }
-      }
-    }
-  }
-}
-```
-
-### Q8: Gateway 会成为性能瓶颈吗？
-
-**A**: 理论上会增加一跳延迟（通常 <5ms），但通过以下优化可以忽略：
-
-- 使用 Kestrel 高性能服务器
-- 启用 HTTP/2
-- 静态资源直接走 CDN，不经过 Gateway
-- 热点接口可以缓存在 Gateway 层
-
-### Q9: 如何避免 Gateway 单点故障？
-
-**A**：
-- 部署至少 2 个 Gateway 副本
-- 前置 Nginx/HAProxy 做负载均衡和健康检查
-- 使用容器编排（Docker Swarm / Kubernetes）自动重启
+先区分普通 Web 同源会话、旧客户端与游客评论的 Hub 路径，再看协商请求、令牌到期和代理升级。具体步骤见[运行手册](./operations-runbook.md#gateway-troubleshooting)。
 
 ## 参考资料
 

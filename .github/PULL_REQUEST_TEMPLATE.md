@@ -19,7 +19,7 @@
 - [ ] 本次改动符合当前阶段主线，或已明确说明为何属于例外
 - [ ] 已优先从根因、长期维护性和系统一致性出发处理问题，而不是仅做最小修补
 - [ ] 已执行与本次改动匹配的最小验证
-- [ ] 若目标分支为 `master`，本轮已按 [`PR -> master` 最小执行清单](Docs/records/master-pr-minimal-checklist.md) 收口，而不是沿用开发中间态口径
+- [ ] 若目标分支为 `master`，本轮已完成 [`PR -> master` 最小执行清单](../Docs/records/master-pr-minimal-checklist.md)（仓库路径 `Docs/records/master-pr-minimal-checklist.md`）
 - [ ] 如需在本地复现当前 `Repo Quality` 最小门禁，已按需执行 `npm run validate:ci`
 - [ ] 如目标分支为 `master`，合并前已确认聚合 `Candidate Quality` 通过
 - [ ] 如触达后端宿主 / API / 服务 / 模型 / DbMigrate / 后端测试，已补 `npm run validate:backend` 或说明 `Backend Guard` 结果

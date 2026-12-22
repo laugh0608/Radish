@@ -1,7 +1,10 @@
+---
+maintenance: living
+---
+
 # Console 权限 / 菜单 / 按钮管理一期设计方案
 
-> 最后更新：2026-06-06
-> 状态：一期已实现，进入稳定维护与边界补齐
+> 保留 2026-06-06 的一期设计与验收边界。新增权限、菜单与按钮优先对照[现行治理](console-permission-governance.md)和[权限覆盖矩阵](console-permission-coverage-matrix.md)，下文一期拆分不再排期。
 
 关联文档：
 - [开发路线图](/development-plan)

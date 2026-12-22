@@ -1,8 +1,12 @@
 # 2025年12月开发日志
 
+历史记录导航　[M4 收尾](#m4) · [12 月 19 日](#dec19) · [月中记录](#mid-month) · [上旬记录](#early-month) · [12 月 16–20 日](#dec16)
+
 > OIDC 认证中心、前端框架搭建与文件上传功能
 
 ---
+
+<a id="m4"></a>
 
 ## 🎯 第四阶段（M4）完成总结
 
@@ -408,6 +412,8 @@
 
 ---
 
+<a id="dec19"></a>
+
 ## 2025.12.19
 
 ### 🛡️ 安全增强：速率限制中间件实现
@@ -587,6 +593,8 @@
 - 🏗️ 基础设施改进：为项目提供了生产级别的安全防护
 
 ---
+
+<a id="mid-month"></a>
 
 ## 2025.12.15
 
@@ -888,6 +896,8 @@
     - `Radish.Auth/Controllers/AccountController.cs`: 修复 URL 解析逻辑并添加 Serilog 日志
     - `Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs`: 为客户端添加扩展属性
     - `Radish.Auth/Radish.Auth.csproj`: 添加 `OpenIddict.Abstractions` NuGet 包引用
+
+<a id="early-month"></a>
 
 ## 2025.12.09
 
@@ -1332,6 +1342,8 @@
 - [ ] 富文本编辑器集成（Markdown 编辑、实时预览、图片上传）
 - [ ] 个人中心页面（我的帖子、我的点赞、我的收藏）
 - [ ] 安全增强（速率限制、XSS 防护、CSRF 防护）
+
+<a id="dec16"></a>
 
 ## 2025.12.16
 

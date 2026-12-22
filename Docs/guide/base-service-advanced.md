@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # BaseService 扩展方法指南
 
 ## 概述
@@ -422,118 +426,19 @@ var config = await _userConfigService.GetOrCreateAsync(
 
 ### 案例 1：排行榜功能
 
-**需求**：实现用户经验排行榜
-
-**错误实现**（内存排序）：
-```csharp
-// ❌ 查询所有用户，内存排序
-var allUsers = await _userExpService.QueryAsync();
-var topUsers = allUsers
-    .OrderByDescending(u => u.TotalExperience)
-    .Take(100)
-    .ToList();
-```
-
-**正确实现**（数据库排序）：
-```csharp
-// ✅ 使用 QueryWithOrderAsync
-var topUsers = await _userExpService.QueryWithOrderAsync(
-    u => u.IsEnabled,
-    u => u.TotalExperience,
-    OrderByType.Desc,
-    take: 100);
-```
+先按[公开排行榜](../features/leaderboard.md)核对账号资格、指标和隐私。数据库端按稳定全序排序、分页并计算总数。避免全表读入后排序，个人排名与列表应使用相同资格和次序。
 
 ### 案例 2：统计面板
 
-**需求**：显示用户的统计数据
-
-**错误实现**（多次查询 + 内存计算）：
-```csharp
-// ❌ 查询所有订单，内存计算
-var orders = await _orderService.QueryAsync(o => o.UserId == userId);
-var totalSpent = orders.Sum(o => o.TotalAmount);
-var orderCount = orders.Count;
-var avgAmount = orders.Average(o => o.TotalAmount);
-```
-
-**正确实现**（数据库聚合）：
-```csharp
-// ✅ 使用聚合方法
-var totalSpent = await _orderService.QuerySumAsync<decimal>(
-    o => o.TotalAmount,
-    o => o.UserId == userId);
-
-var orderCount = await _orderService.QueryCountAsync(
-    o => o.UserId == userId);
-
-var avgAmount = await _orderService.QueryAverageAsync(
-    o => o.TotalAmount,
-    o => o.UserId == userId);
-```
+总额、数量、平均值分别选用仓储聚合。明确租户、业务状态、退款和时间口径，核对空集和小数精度。先按[时间语义](time-semantics.md)确定自然日边界。
 
 ### 案例 3：商品详情页
 
-**需求**：显示商品详情和相关评论的用户信息
-
-**错误实现**（N+1 查询）：
-```csharp
-// ❌ 循环查询用户信息
-var comments = await _commentService.QueryAsync(c => c.ProductId == productId);
-foreach (var comment in comments)
-{
-    var user = await _userService.QueryByIdAsync(comment.UserId);
-    // 处理用户信息
-}
-```
-
-**正确实现**（批量查询）：
-```csharp
-// ✅ 批量查询用户信息
-var comments = await _commentService.QueryAsync(c => c.ProductId == productId);
-var userIds = comments.Select(c => c.UserId).Distinct().ToList();
-var users = await _userService.QueryByIdsAsync(userIds);
-var userDict = users.ToDictionary(u => u.VoId);
-
-foreach (var comment in comments)
-{
-    if (userDict.TryGetValue(comment.UserId, out var user))
-    {
-        // 处理用户信息
-    }
-}
-```
+先取公开可见的商品评价，再批量查询允许展示的用户信息，按 ID 建立映射。缺失或不可见的用户按[商城契约](shop-system.md)处理。避免每行一次查库，也不要把评价等同于论坛回帖。
 
 ### 案例 4：库存扣减
 
-**需求**：高并发场景下扣减商品库存
-
-**错误实现**（无重试机制）：
-```csharp
-// ❌ 无重试，并发冲突时失败
-var product = await _productRepository.QueryByIdAsync(productId);
-if (product.Stock < quantity) return false;
-
-product.Stock -= quantity;
-return await _productRepository.UpdateAsync(product);
-```
-
-**正确实现**（乐观锁重试）：
-```csharp
-// ✅ 使用 ExecuteWithRetryAsync
-var success = await _productService.ExecuteWithRetryAsync(async () =>
-{
-    var product = await _productRepository.QueryByIdAsync(productId);
-    if (product == null || product.Stock < quantity)
-    {
-        return false;
-    }
-
-    product.Stock -= quantity;
-    product.SalesCount += quantity;
-    return await _productRepository.UpdateAsync(product);
-}, maxRetryCount: 5);
-```
+重试函数本身不提供并发保护。先在仓储层按条件写入并检查受影响行数，再按[订单契约](shop-order.md)核对扣款、库存、发放和失败恢复。超时重试复用同一购买意图的[幂等键](payment-idempotency-governance.md)，不得先读出库存、内存扣减后无条件覆盖。
 
 ## 性能优化建议
 
@@ -681,4 +586,4 @@ A: 在高并发场景下可能出现重复创建。建议：
 
 - [架构规范](../architecture/specifications.md)
 - [排行榜功能文档](../features/leaderboard.md)
-- [软删除规范](../architecture/specifications.md#软删除规范)
+- [软删除规范](../architecture/specifications.md#软删除实体规范)

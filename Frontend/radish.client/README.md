@@ -1,126 +1,26 @@
 # Radish Client
 
-Radish 社区平台的前端应用，基于 WebOS 架构设计，提供类似桌面操作系统的用户体验。
+面向 PC 与移动浏览器的用户侧 Web 应用。普通浏览器访问 `/` 默认进入 `/discover`。论坛入口为 `/forum`，公开文档入口为 `/docs`，功能地图为 `/workbench`。`/desktop` 仅保留旧 WebOS 兼容路径。路由分派见 [entryRoute.ts](src/bootstrap/entryRoute.ts)。
 
-## 🚀 快速开始
+## 开发与验证
 
-```bash
-# 安装依赖
-npm install
-
-# 启动开发服务器
-npm run dev
-
-# 构建生产版本
-npm run build
-```
-
-## ⚙️ 环境配置
-
-项目使用 Vite 环境变量进行配置管理。
-
-### 配置文件
-
-- `.env.development` - 开发环境配置（已提交）
-- `.env.production` - 生产环境配置（已提交）
-- `.env.local` - 本地覆盖配置（不提交，需手动创建）
-- `.env.local.example` - 本地配置示例（已提交）
-
-### 可配置项
+按[快速开始](../../Docs/guide/getting-started.md)准备工作区和后端服务，在仓库根目录执行所需命令。
 
 ```bash
-# API 基础 URL
-VITE_API_BASE_URL=https://localhost:5000
-
-# SignalR Hub URL
-VITE_SIGNALR_HUB_URL=https://localhost:5000
-
-# 是否启用 Mock 数据
-VITE_ENABLE_MOCK=false
-
-# 是否启用调试模式
-VITE_DEBUG=true
-
-# 功能开关
-VITE_FEATURE_DARK_MODE=true
-VITE_FEATURE_I18N=false
+npm run dev --workspace=radish.client
+npm exec --no --workspace=radish.client -- tsc -p tsconfig.app.json --noEmit
+npm exec --no --workspace=radish.client -- tsc -p tsconfig.node.json --noEmit
+npm run lint --workspace=radish.client
+npm run test --workspace=radish.client
+npm run build --workspace=radish.client
 ```
 
-### 本地开发配置
+根 `tsconfig.json` 仅声明项目引用，当前 `type-check` 检查 0 个文件。应用与 Vite 配置需分别检查，详见[验证基线](../../Docs/guide/validation-baseline.md)。
 
-如需自定义本地配置，复制 `.env.local.example` 为 `.env.local`：
+Vite 开发入口为 `http://localhost:3000/`，经 Gateway 联调使用 `https://localhost:5000/`。构建变量采用 `VITE_` 前缀，业务代码通过 [env.ts](src/config/env.ts) 读取配置。部署时的同源与运行时配置见[客户端与服务端连接规划](../../Docs/frontend/client-server-connection-plan.md)。
 
-```bash
-cp .env.local.example .env.local
-# 然后编辑 .env.local 修改配置
-```
+## 开发入口
 
-**注意**：`.env.local` 不会提交到 Git，可以安全地存放个人配置。
-
-### 在代码中使用
-
-```typescript
-// 方式 1: 直接使用
-const apiUrl = import.meta.env.VITE_API_BASE_URL;
-
-// 方式 2: 通过 env 工具（推荐）
-import { env } from '@/config/env';
-const apiUrl = env.apiBaseUrl;
-const isDebug = env.debug;
-```
-
-## 📱 访问地址
-
-- **WebOS Desktop**: `http://localhost:3000/` - 默认桌面系统
-- **组件展示**: `http://localhost:3000/?showcase` - UI 组件库预览
-- **OIDC Demo**: `http://localhost:3000/?demo` - 认证流程演示
-
-## 📚 文档
-
-完整文档请访问：[Docs/](../../Docs/)
-
-- [WebOS 快速开始指南](../../Docs/frontend/webos-quick-start.md) - 详细的使用指南
-- [UI 组件库文档](../../Docs/frontend/ui-library.md) - UI 组件使用文档
-- [前端设计文档](../../Docs/frontend/design.md) - WebOS 架构设计
-- [开发规范](../CLAUDE.md) - 项目开发规范
-
-## 🎨 技术栈
-
-- **框架**: React 19 + TypeScript
-- **构建工具**: Vite (Rolldown)
-- **状态管理**: Zustand
-- **UI 组件**: 自研组件库 (CSS Modules)
-- **图标系统**: @iconify/react
-- **窗口系统**: react-rnd
-- **国际化**: react-i18next
-
-## 📦 项目结构
-
-```
-src/
-├── desktop/              # 桌面系统核心
-├── apps/                # 子应用
-├── widgets/             # 桌面小部件
-├── stores/              # 状态管理
-├── shared/ui/           # 通用 UI 组件
-└── api/                 # API 客户端
-```
-
-## 🔧 开发命令
-
-```bash
-npm run dev              # 启动开发服务器
-npm run build            # 构建生产版本
-npm run preview          # 预览生产构建
-npm run lint             # 代码检查
-```
-
-## 📝 相关项目
-
-- [Radish.Api](../Radish.Api/) - 后端 API 服务
-- [Radish.Auth](../Radish.Auth/) - OIDC 认证服务
-- [Radish.Gateway](../Radish.Gateway/) - API 网关
-
----
-
-更多信息请查看 [完整文档](../../Docs/)
+- [前端设计](../../Docs/frontend/design.md) · [多壳层策略](../../Docs/frontend/shell-strategy.md) · [跨应用导航](../../Docs/frontend/client-console-navigation-contract.md)
+- [开发规范](../../Docs/architecture/specifications.md) · [前端技术栈](../../Docs/frontend/technical-stack.md) · [共享 UI](../../Docs/frontend/ui-library.md) · [HTTP 客户端](../../Docs/frontend/http-client.md)
+- [Radish.Api](../../Radish.Api/) · [Radish.Auth](../../Radish.Auth/) · [Radish.Gateway](../../Radish.Gateway/)

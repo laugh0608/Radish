@@ -4,7 +4,7 @@
 
 ## 子项目
 
-- `radish.client`：WebOS 桌面前端（用户侧）。
+- [radish.client](radish.client/README.md) 面向 PC 与移动浏览器，默认进入 `/discover`，文档走 `/docs`，旧 WebOS 仅在 `/desktop` 保留。
 - `radish.console`：管理控制台前端（管理员侧）。
 - `radish.ui`：共享 UI 组件库。
 - `radish.http`：前端 HTTP 客户端与相关类型封装。

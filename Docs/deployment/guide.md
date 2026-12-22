@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 部署与容器指南
 
 ## 目标
@@ -7,7 +11,7 @@
 
 - [M15 最小交付与部署基线](/guide/m15-delivery-baseline)
 - [生产数据库迁移与发布编排](/guide/production-database-migration-deployment)
-- [M15 v26.7.1.1204-release 生产部署记录](/records/m15-release-record-v26.7.1.1204-2026-07-12)
+- [M15 v26.7.1.1204-release 生产部署记录](../records/m15-release-record-v26.7.1.1204-2026-07-12.md)
 - [M15 发布记录（v26.3.2-release，2026-04-06）](/records/m15-release-record-2026-04-06)
 - [M14 宿主运行与最小可观测性基线（重定义）](/guide/m14-host-runtime-observability-baseline)
 - [M14 宿主运行首轮执行清单](/records/m14-host-runtime-checklist)
@@ -34,6 +38,7 @@
   - `Auth` OIDC 签名 / 加密证书可在首次启动时自动生成并持久化；后续必须复用同一组证书
 - **生产部署**
   - 面向正式外部客户
+  - 所有生产环境必须固定与发布记录匹配的 `v*-release` 镜像，按[数据库是否已有数据](#deployment-paths)选择入口
   - 直接拉取 `GHCR` 中已构建好的发布镜像，不在部署机现场构建
   - 外部 `Nginx / Traefik / Caddy` 终止 TLS 并提供 `HTTPS`
   - 容器内部 `Gateway / Api / Auth` 只提供 `HTTP`
@@ -89,7 +94,7 @@
 - 等待 `Docker Images` 为 DbMigrate、Api、Auth、Gateway、Frontend 产出同一固定 tag 的镜像。
 - 生产部署只消费该固定 tag，不以 `release-latest` 或 `latest` 作为可追溯版本。
 
-发布记录入口见[记录与验收索引](/records/)。
+发布记录入口见[记录与验收索引](../records/index.md)。
 
 ## 先决条件
 - Docker Engine ≥ 24，能够拉取 `mcr.microsoft.com/dotnet/*` 官方镜像。
@@ -149,7 +154,7 @@
 - `v*-test`：`<tag>`、`test-latest`
 - `v*-release`：`<tag>`、`release-latest`、`latest`
 
-其中 `dev-latest`、`test-latest`、`release-latest`、`latest` 都只是对应轨道的浮动别名；需要完全可复现的部署时，建议用固定版本 tag 覆盖浮动别名。
+测试可使用 `test-latest` 或固定 `v*-test`。生产必须设置 `RADISH_IMAGE_TRACK=release` 和与发布记录一致的 `RADISH_IMAGE_TAG`（完整的 `v*-release` tag），禁止用浮动别名。
 
 当前 `frontend` 已接入统一 GHCR 推送规则；之所以可以直接纳入，是因为：
 
@@ -166,7 +171,7 @@
 
 当前仓库已提供首版最小镜像链，对应五个构建入口：
 
-- `Radish.DbMigrate/Dockerfile`：发布数据库初始化入口，默认用于容器部署时的 `apply` 一次性任务，负责按需 `init + seed` 共享业务库。
+- `Radish.DbMigrate/Dockerfile`：发布数据库初始化入口，默认用于容器部署时的 `apply` 一次性任务，处理业务库结构、OpenIddict 迁移、基础数据和严格检查。
 - `Radish.Api/Dockerfile`：发布 API，并把仓库 `Docs/` 一并带入镜像，确保固定文档能力在容器内可用。
 - `Radish.Auth/Dockerfile`：发布 OIDC 服务，并把仓库 `Certs/` 带入镜像，便于本地 / 内部开发版使用默认开发证书。
 - `Radish.Gateway/Dockerfile`：发布网关服务，作为默认对外入口。
@@ -222,7 +227,7 @@ docker build \
 
 ### 开发运行：IDE / 宿主机直跑
 
-日常开发默认直接使用 IDE、`dotnet run`、`npm run dev` 与启动脚本，不使用 Compose。
+新库先按[快速开始](../guide/getting-started.md#local-database-init)初始化。已就绪的库可直接使用 IDE、`dotnet run`、`npm run dev` 或启动脚本。
 
 ### 本地容器验证
 
@@ -242,32 +247,53 @@ docker compose -f Deploy/docker-compose.local.yaml up -d
 
 本地容器验证时，`Gateway` 镜像会内置 `Certs/dev-gateway-cert.pfx` 作为开发证书，使 `https://localhost:5000` 可以直接完成 TLS 握手；若浏览器提示证书不受信任，请先在宿主机信任该开发证书。
 
+<a id="deployment-paths"></a>
+
 ### 测试 / 生产部署
 
-复制 `.env.example` 为 `.env`，设置 `600` 权限，并按真实环境替换镜像、外部 HTTPS 地址、PostgreSQL、Redis、持久化目录与 Auth 证书配置：
+先确认目标环境和数据库状态。新机器挂载了旧数据或恢复了备份时，仍按已有库处理。
+
+| 场景 | 镜像与执行入口 |
+| --- | --- |
+| 测试部署与更新 | `RADISH_IMAGE_TRACK=test`，可用 `test-latest` 或固定 `v*-test`。已有测试库先按[数据库变更要求](../guide/database-schema-change-governance.md)备份并确认可恢复，再使用下方 Compose 流程。 |
+| 生产首次空环境 | 先满足下方全部生产配置要求，再使用 Compose。Api 和 Auth 等待一次性 `dbmigrate apply` 成功，`apply` 自带严格检查。 |
+| 已有生产库升级 | 使用[生产发布脚本](../guide/production-database-migration-deployment.md)。脚本停写、备份六库、执行 `apply` 和独立 `verify`。迁移或校验失败后保持应用停止。 |
+
+**准备配置**
+
+仅在首次准备部署目录且不存在 `Deploy/.env` 时，从仓库根目录执行以下两条命令。已有环境保留原文件和数据路径。
 
 ```bash
-git clone https://github.com/laugh0608/Radish.git
-cd Radish/Deploy
-cp .env.example .env
-chmod 600 .env
-# 编辑 .env：域名、密码、证书口令及镜像版本
-docker compose up -d
+cp Deploy/.env.example Deploy/.env
+chmod 600 Deploy/.env
 ```
 
-测试环境使用 `RADISH_IMAGE_TRACK=test`，可按测试策略选择固定 `v*-test` tag；生产环境必须使用 `release` track、与发布记录一致的不可变 `v*-release` tag、`production` stage、关闭开发种子，并设置专用 `RADISH_BACKUP_PATH`。
+在 `Deploy/.env` 中填入真实的外部 HTTPS 地址、PostgreSQL 与 Redis 凭据、持久化目录和 Auth 证书口令。生产首次部署与升级均须满足以下条件。
+
+- 同时设置 `RADISH_IMAGE_TRACK=release` 与 `RADISH_IMAGE_TAG`。五个镜像固定为同一个不可变 `v*-release` tag，须与[发布记录](/guide/version-governance)匹配。模板中按轨道推导的浮动别名不能用于生产。
+- 设置 `RADISH_DEPLOYMENT_STAGE=production` 与 `RADISH_SEED_DEVELOPER_DEFAULTS_ENABLED=false`，指定专用 `RADISH_BACKUP_PATH`。逐项核对[生产变量清单](/guide/production-database-migration-deployment)。
+
+**测试环境与生产首次空环境**
+
+空库首次启动前，将站点及初始化接口的访问限制在部署人员范围内。已有测试库先完成备份。从仓库根目录进入 `Deploy/`，核对展开后的镜像与挂载路径。配置输出可能包含凭据，勿粘贴到日志或工单。
 
 ```bash
-# 测试环境后续更新（当前位于 Deploy）
+cd Deploy
 docker compose config
+```
+
+确认目标、备份和访问限制后，继续在 `Deploy/` 执行。
+
+```bash
 docker compose pull
 docker compose up -d
-
-# 生产环境（回到仓库根目录）
-cd ..
-./Deploy/deploy-production.sh --preflight-only
-./Deploy/deploy-production.sh --confirm-production
 ```
+
+首次空库在未启用开发账号种子时，打开 `/` 会要求初始化首个管理员。由部署人员完成创建，重新加载并确认 `voRequiresAdminInitialization=false`，验证管理员能登录后再对普通用户开放。
+
+**已有生产库升级**
+
+回到仓库根目录运行 `./Deploy/deploy-production.sh --preflight-only`。预检通过后，按[维护窗口与失败处理流程](/guide/production-database-migration-deployment)执行获批的正式发布。即使没有待执行的迁移，也必须保留独立校验。
 
 部署态由环境变量把 Main、Log、Message、Chat、OpenIddict 与 Hangfire 指向 PostgreSQL，并启用 Redis；公开地址、Gateway、Issuer、CORS 与 OIDC 回调统一服从 `RADISH_PUBLIC_URL`。TLS 在外部反向代理终止，容器内保持 HTTP。持久化目录、证书生成和生产 migration 的完整契约分别见[配置管理](/guide/configuration)、[OpenIddict 数据库与迁移](/guide/authentication-openiddict-database)和[生产数据库迁移与发布编排](/guide/production-database-migration-deployment)。
 
@@ -289,7 +315,7 @@ Deploy/
 └── backups/            # 生产发布脚本的逻辑备份
 ```
 
-首次空环境可以直接使用上述 `docker compose up -d`。已有数据的生产升级继续使用备份、`apply`、独立 `verify` 和发布编排，不能把目录调整解释成取消迁移门禁。
+路径调整不改变[首次空环境和已有生产库的部署流程](#deployment-paths)。
 
 **旧部署迁入新布局**：先保留现有 `.env` 和镜像版本，再在原 Compose 配置下停止全部容器。以下复制示例仅适用于旧版默认路径；自定义路径以当前 `docker compose config` 的挂载源为准，不输出或共享含密码的解析配置。
 
@@ -324,23 +350,10 @@ cp -a ../DataBases data/app
 - 合并到 `master` 前至少盘点历史 `/uploads/**` 直链；阶段验收取得启动授权后，再通过真实 Gateway 验证用户上传静态路径不可达、`DefaultIco` 可达及受控附件状态 / 私有访问规则。
 
 ## Docker Compose 示例
-仓库根目录已提供真实可用的基础编排与环境覆盖文件，推荐按环境组合使用：
-
-```bash
-docker compose -f Deploy/docker-compose.local.yaml config
-docker compose -f Deploy/docker-compose.local.yaml build
-docker compose -f Deploy/docker-compose.local.yaml up -d
-
-cd Deploy
-docker compose config
-docker compose pull
-docker compose up -d
-```
-
-当前 Compose 口径如下：
+本地容器验证可先用 `docker compose -f Deploy/docker-compose.local.yaml config` 核对配置，再按上文执行本机构建和启动。测试与生产按[场景表](#deployment-paths)选择入口。
 
 - 本地容器验证默认使用仓库共享配置中的 SQLite 与内存缓存；测试与生产默认启用 PostgreSQL / Redis。
-- 本地容器验证和测试 Compose 会在依赖健康后执行 `dbmigrate apply`，再启动 `api / auth / gateway`；生产环境改由固定脚本显式执行备份、`apply`、独立 `verify` 和应用发布。
+- 本地容器验证、测试与生产首次空环境由 Compose 安排 `dbmigrate apply`。已有生产库升级由发布脚本编排备份、迁移、独立校验与应用重建。
 - `DataBases/` 与 `Logs/` 会挂载到宿主机，便于保留本地 SQLite、上传文件与运行日志。
 - `Frontend` 运行的是预构建镜像；该镜像在 `CI` 中统一构建，并同时托管 `radish.client` 与 `radish.console`。
 - 部署态 `frontend / api / auth / gateway` 统一使用 `restart: unless-stopped`，用于进程异常退出后的自动恢复；一次性 `dbmigrate` 不配置重启策略，人工 `docker compose stop` 仍保持停止语义。
@@ -364,12 +377,7 @@ dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- apply
 dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- verify
 ```
 
-本地需要单独检查结构初始化时可以显式使用 `init`；生产环境不单独调用 `init / seed`，只通过发布脚本执行 `apply` 与独立 `verify`：
-
-```bash
-./Deploy/deploy-production.sh --preflight-only
-./Deploy/deploy-production.sh --confirm-production
-```
+本地需要单独检查结构初始化时可使用 `init`。生产禁止单独调用 `init / seed`，按[部署场景](#deployment-paths)执行。
 
 新增表、字段、索引、约束与数据回填必须进入有序 migration；开发默认账号只允许在 `local/test` 且显式开启开发种子时创建。完整模型、ledger、双 provider 验证与恢复规则见[数据库结构变更协作口径](/guide/database-schema-change-governance)和[生产数据库迁移与发布编排](/guide/production-database-migration-deployment)。
 
@@ -398,7 +406,7 @@ HTTP (5000/5100) → ASP.NET Core 应用
 #### 当前仓库交付文件
 
 - `Deploy/nginx.prod.conf`：当前仓库随代码交付的生产反向代理样例，默认采用“宿主机 Nginx 终止 HTTPS，再回源 `127.0.0.1:5000`”的口径。
-- `Deploy/.env.example`：当前部署态组合的最小变量样例，至少覆盖 `RADISH_IMAGE_TRACK`、`RADISH_PUBLIC_URL`、PostgreSQL / Redis 密码，以及 Auth 证书密码；如需固定版本再启用 `RADISH_IMAGE_TAG`。
+- `Deploy/.env.example`：当前部署态组合的最小变量样例，至少覆盖 `RADISH_IMAGE_TRACK`、`RADISH_PUBLIC_URL`、PostgreSQL / Redis 密码，以及 Auth 证书密码。用于生产时必须显式设置 `RADISH_IMAGE_TAG` 并完成[生产配置](#deployment-paths)。
 - `Radish.Gateway/Program.cs`：当前已经显式启用 `X-Forwarded-For / X-Forwarded-Proto / X-Forwarded-Host` 识别，能够正确处理反代后的 Scheme、Host 与重定向。
 - `Radish.Auth`：OpenIddict transport security 在非 Development 环境不允许关闭；Gateway 的 `/Account` 与 `/connect` 路由会显式传递 `X-Forwarded-Proto`，Auth 仅处理最近一跳。部署编排必须继续只对 Auth 使用 `expose: 5200`，不得添加宿主 `ports`。
 
@@ -425,25 +433,10 @@ HTTP (5000/5100) → ASP.NET Core 应用
 
 ### OIDC 证书滚动更新流程
 
-1. **准备新证书**：参考《[鉴权与授权指南](/guide/authentication)》的“证书生成示例”生成新 `.pfx`（签名/加密可拆分）。
-2. **上传/挂载**：将新证书放到宿主机（如 `/etc/radish/certs/auth-signing-2025Q1.pfx`），并映射到容器的 `/app/certs`。
-3. **更新部署变量**：修改 `Deploy/.env` 中的 `RADISH_AUTH_SIGNING_CERT_PASSWORD / RADISH_AUTH_ENCRYPTION_CERT_PASSWORD`；如需替换已有证书文件，应先在 `RADISH_AUTH_CERTS_PATH` 指向的宿主目录内完成证书轮换。
-   ```bash
-   cd Deploy
-   docker compose up -d auth
-   ```
-   Kubernetes 集群可在 Helm values 中覆盖对应 `env`，并执行 `helm upgrade`。
-4. **分批重启**：
-   - Compose：进入 `Deploy/` 后执行 `docker compose up -d auth`
-   - Kubernetes：`kubectl rollout restart deploy/radish-auth`
-5. **核验签名公钥。** 按[公开入口检查](../guide/authentication.md#oidc-gateway-check)核对发现文档中的 `issuer` 和 `jwks_uri`。确认后者属于本站 HTTPS 公开源且路径为 `/.well-known/jwks`，再读取该地址。以下示例中的公开源须替换为部署值。
-   ```bash
-   curl -fsS https://radish.com/.well-known/jwks | jq '.keys[].kid'
-   ```
-   确认公钥集中包含本次签名证书的 `kid`，再用新签发的令牌验证本站受保护的 API。
-6. **清理旧证书**：确保所有客户端已换取新 Token 后，删除旧 `.pfx` 并吊销旧密码。
-
-> 建议记录证书轮换日期，并在运维手册中说明下一次到期时间，以避免证书过期导致 Auth 下线。
+1. 按[证书管理与轮换核对](../guide/authentication.md#签名证书轮换核对)准备独立路径与回退材料，记录轮换日期和下次到期时间。
+2. 核对 `RADISH_AUTH_CERTS_PATH` 的挂载与 `RADISH_AUTH_SIGNING_CERT_PASSWORD`、`RADISH_AUTH_ENCRYPTION_CERT_PASSWORD`。默认 Compose 将签名和加密证书分别放在 `/app/certs/auth-signing.pfx` 和 `/app/certs/auth-encryption.pfx`。Api 只读挂载同一目录，验签使用签名证书。
+3. 按获批的轮换方案协调 Auth 与所有 Api 实例加载新配置。单独重启 Auth 无法确认 Api 已同步验签证书。涉及已有生产库升级时，仍走[生产发布编排](/guide/production-database-migration-deployment)。
+4. 按[公开入口检查](../guide/authentication.md#oidc-gateway-check)核对 `issuer` 和实际 `jwks_uri`，确认公钥集中包含新签名证书的 `kid`。分别核对受保护 API 对新旧令牌的处理，切换与回退窗口结束后再按方案处理旧证书。
 
 ## 上线前交付复核清单
 
@@ -469,7 +462,8 @@ HTTP (5000/5100) → ASP.NET Core 应用
 ### 建议执行顺序
 
 1. **先确认生产变量与证书路径**
-   - `RADISH_IMAGE_TRACK` 或固定版本 `RADISH_IMAGE_TAG`
+   - `RADISH_IMAGE_TRACK=release` 且 `RADISH_IMAGE_TAG` 为与发布记录匹配的不可变 `v*-release` tag
+   - `RADISH_DEPLOYMENT_STAGE=production`、`RADISH_SEED_DEVELOPER_DEFAULTS_ENABLED=false`，已配置专用 `RADISH_BACKUP_PATH`
    - `Deploy/.env` 中的 `RADISH_PUBLIC_URL` 必须与真实外部 HTTPS 域名完全一致
    - `RADISH_POSTGRES_USER / RADISH_POSTGRES_PASSWORD / RADISH_REDIS_PASSWORD`
    - `RADISH_AUTH_SIGNING_CERT_PASSWORD / RADISH_AUTH_ENCRYPTION_CERT_PASSWORD` 应分别用 `openssl rand -hex 32` 生成，并在 `RADISH_AUTH_CERTS_PATH` 目录生命周期内保持不变
@@ -481,7 +475,7 @@ HTTP (5000/5100) → ASP.NET Core 应用
      cd Deploy
      docker compose config
      ```
-   - 确认 `gateway / api / auth / frontend` 四个服务都已展开
+   - 确认 `dbmigrate / gateway / api / auth / frontend` 五个镜像均为指定版本
    - 确认 `RADISH_PUBLIC_URL`、镜像 tag、`GatewayRuntime__EnableHttpsRedirection=false` 等关键变量都已落到最终配置
 
 3. **再校验外层反代**
@@ -493,15 +487,12 @@ HTTP (5000/5100) → ASP.NET Core 应用
      - `X-Forwarded-Host`
    - 若使用 Nginx，可基于 `Deploy/nginx.prod.conf` 修改 `server_name` 与证书路径后再上线
 
-4. **执行生产发布编排并做运行态检查**
-   - 推荐命令：
-     ```bash
-     ./Deploy/deploy-production.sh --preflight-only
-     ./Deploy/deploy-production.sh --confirm-production
-     ```
+4. **按数据库状态发布并做运行态检查**
+   - 首次空环境可按[部署场景](#deployment-paths)启动 Compose。
+   - 已有生产库升级回到仓库根目录执行[预检与获批发布](/guide/production-database-migration-deployment)。
    - 启动后至少确认：
      - `/health` 可访问
-     - `/` 可进入纯 Web 默认入口（当前为 `/discover` 公开分发页）
+     - 首次空库已完成首个管理员初始化，`/` 可进入纯 Web 默认入口 `/discover`
      - `/desktop` 可打开 WebOS 保留入口
      - `/console/` 可打开 Console
      - Auth / Gateway / Api 容器日志中没有证书加载失败、Issuer 不匹配或重定向异常
@@ -550,8 +541,8 @@ HTTP (5000/5100) → ASP.NET Core 应用
 ### 当前推荐方案
 
 1. 固定文档直接存放在 `Docs/` 目录，按 `architecture/`、`guide/`、`frontend/`、`features/`、`deployment/`、`changelog/` 等分类维护。
-2. API 启动时自动扫描 `Docs/**/*.md`，同步为只读固定文档，并重写站内链接与资源路径。
-3. WebOS `/desktop` 保留入口中继续可通过“文档”应用展示固定文档与在线文档；在线文档继续存数据库。
+2. 开关启用且所需表已就绪时，API 启动扫描 `Docs/**/*.md`，排除 `README.md`，同步为只读固定文档，并重写站内链接与资源路径。
+3. 正式 Web 的 `/docs` 展示固定文档与在线文档，`/desktop` 仅保留历史兼容入口。在线文档存入数据库。
 4. 通过 `Document.ShowBuiltInDocs` 控制是否展示固定文档，便于其他站点复用时关闭项目内置文档。
 
 补充约束：
@@ -575,6 +566,7 @@ HTTP (5000/5100) → ASP.NET Core 应用
 ### Gateway 常见入口（开发环境）
 
 - `/` → 纯 Web 默认入口（radish.client，普通浏览器当前进入 `/discover`）
+- `/docs` → 文档应用（radish.client）
 - `/desktop` → WebOS 保留入口（radish.client）
 - `/api` → 后端 API（Radish.Api）
 - `/scalar` → Scalar API 文档 UI（转发到 Radish.Api 的 `/scalar`，`/api/docs` 为旧兼容路径）
