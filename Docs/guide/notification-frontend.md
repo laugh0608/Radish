@@ -20,6 +20,6 @@ maintenance: living
 
 内容治理使用 `Governance` 分类的 `ContentReportResolved / UserModerationChanged`。两类通知固定为 `TargetKind=None`：前端保留服务端安全摘要，不渲染 Console 案件链接，也不从模板参数拼接目标；举报结果从 `/me/reports` 读取，当前账号限制从 `GetMyModerationStatus / GetMyPublishPermission` 回源确认。
 
-`GovernanceDecision / GovernanceAppeal` 只跳转到本人 `/me/appeals`，定位参数由服务端目标提供。Flutter 仍用旧列表与单条已读，真实评论回流缺口见[通知专题](../features/notification-center-deepening.md#flutter-forum-target)。
+`GovernanceDecision / GovernanceAppeal` 只跳转到本人 `/me/appeals`，定位参数由服务端目标提供。Flutter 使用收件箱首屏与单组已读，论坛回流和设备复验范围见[通知专题](../features/notification-center-deepening.md#flutter-forum-target)。
 
 跨标签只广播当前账号 revision，SignalR、重新聚焦、恢复在线和 cursor 失效统一回源对账。详细边界与成组验收见 [F4-B 通知中心深化与通知治理](/features/notification-center-deepening)；旧目录、安装步骤和代码草稿见 [通知系统前端集成指南（历史）](/records/notification-legacy/notification-frontend)。

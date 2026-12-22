@@ -84,13 +84,13 @@ maintenance: living
 ### 分享、通知与失效目标
 
 - 列表、标签、作者和详情使用真实公开 `href`。普通点击通过 `history.state` 保留来源。优先 `Post.PublicId`，旧 long ID 保持字符串精度，只用于兼容读取和定位。旧链接解析成功后用公开 ID 更新 canonical、OpenGraph 和 JSON-LD。Web 运行时复制链接和页面元数据可保留有效 `commentId`。分享与 sitemap 排除 `intent`、回答定位、来源和桌面窗口参数，sitemap 只收帖子地址。不可把内部编号当成缺失标题或摘要。
-- 正式 Web 通知按服务端解析的可用 `ForumPost` 目标进入详情，可携带评论 ID。`None` 或不可用目标保留通知阅读，不从正文或业务编号猜链接。旧 Flutter 列表另有兼容限制，见下节。
+- 正式 Web 通知按服务端解析的可用 `ForumPost` 目标进入详情，可携带评论 ID。`None` 或不可用目标保留通知阅读，不从正文或业务编号猜链接。Flutter 共享层采用同一目标规则，设备复验见下节。
 - 普通读者可举报。Console 的 `Moderation` 将同租户、同目标的多份举报归到一个开放案件，举报快照、复核证据和动作结果追加保存。帖子、回帖、回答、轻回应、商品和商品评价在 Main 处理，聊天消息走跨库可靠任务。禁言与封禁读取 `UserModerationState`。
 - 已删除、受限或失权时，旧链接不能绕过详情读取和写入权限。收藏页对不可用内容仅给通用占位，仍可按收藏公开标识移除。历史举报保留安全证据，不能据此恢复目标链接。
 
 ## 已知限制与后续计划
 
-- **Android 通知回流尚未打通。** [双实例实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)中原包受 TLS 信任阻断。含本轮 CA 的专用包在手机、平板 AVD 完成 A → B → A、评论写入与已读隔离。新 `PostCommented` 在旧列表缺少 `voExtData`，能阅读但不能打开帖子。改用 `GetInbox.voTarget` 并按 `voGroupId` 标记单组已读仍在[评估](./notification-center-deepening.md#flutter-forum-target)。
+- **Android 真实评论回流待新包复验。** [双实例实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)中原包受 TLS 信任阻断，专用包的旧列表缺少新评论的导航数据。[Flutter 共享层](./notification-center-deepening.md#flutter-forum-target)已从 `GetInbox` 读取结构化目标，并按 `voGroupId` 标记已读。模拟双站的同编号帖子与评论定位通过自动回归。
 - **自动抽奖时间偏差仍保留。** [SQLite 记录](./forum-lottery-mvp.md#2026-10-02-日志治理复核与已知限制)中，截止时间读回为 `Unspecified`，`ReliableOutboxRepository` 对非 UTC 值执行 `ToUniversalTime`，在 Asia/Shanghai 下信封时间提前 8 小时。日志回归未证明时间一致或真实通知送达。
 - 全文索引、复杂推荐排序、云端多草稿和扩展编辑操作均不作为本页承诺。搜索性能需结合查询与数据规模单独评估，现有索引证据见[论坛计数查询实测](../records/forum-count-index-probe-2026-12-01.md)。
 

@@ -1,22 +1,22 @@
 ---
 maintenance: living
 status: partial
-statusNote: F4-B 已关闭，Flutter 真实评论通知回流仅处于评估阶段
+statusNote: Web F4-B 已关闭，Flutter 评论通知回流共享层已通过自动回归，设备复验待完成
 ---
 
 # F4-B 通知中心深化与通知治理
 
-> **状态**：Web F4-B-A 至 F4-B-D 已完成，F4-B 已关闭。Flutter 真实评论回流仍在[评估](#flutter-forum-target)
+> **状态**：Web F4-B-A 至 F4-B-D 已完成，F4-B 已关闭。[Flutter 评论通知回流](#flutter-forum-target)已完成共享层开发与自动回归，待 Android 双站复验
 >
-> **Web 复核日期**：2026-10-02。Flutter 评估依据见[真实双站记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)
+> **Web 复核日期**：2026-10-02。Flutter 共享层复核于 2026-12-22，原问题见[真实双站记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)
 >
-> **适用主线**：正式 Web `/notifications`；WebOS `/desktop` 仅复用，Flutter 仅做既有 MVP 兼容
+> **适用主线**：正式 Web `/notifications`；WebOS `/desktop` 仅复用，Flutter 维护最近通知、单组已读与论坛回流
 
 ## 摘要
 
 F4-B 已把通知中心收口为“社区事件复访与处理入口”，不是第二套私信箱。当前实现使用稳定通知定义、结构化目标、用户通知分组和权威摘要状态：业务事件经可靠 Outbox 进入 Message 库，数据库事务形成事件、接收关系、分组和摘要；HTTP API 返回可本地化的权威列表，SignalR 只发送带 revision 的变更提示。
 
-正式 Web `/notifications`、Workbench、导航角标和 WebOS 复用面均以服务端 summary / revision 为准；偏好、聚合、容量清理、跨标签、断线和 cursor 恢复围绕同一数据真相源运行。Knowledge 分类已注册 Wiki 协作者邀请与审核结果生产者，并使用 `DocsAuthorDraft` 结构化目标；Governance 分类已注册举报结案与账号限制变化生产者，并使用 `None` 目标保护治理隐私。旧通知 API 暂时保留，删除前需另做消费者和 Flutter 兼容审计。
+正式 Web `/notifications`、Workbench、导航角标和 WebOS 复用面均以服务端 summary / revision 为准；偏好、聚合、容量清理、跨标签、断线和 cursor 恢复围绕同一数据真相源运行。Knowledge 分类已注册 Wiki 协作者邀请与审核结果生产者，并使用 `DocsAuthorDraft` 结构化目标；Governance 分类已注册举报结案与账号限制变化生产者，并使用 `None` 目标保护治理隐私。旧通知 API 暂时保留，删除前需另做存量客户端审计。
 
 ## 目录
 
@@ -72,7 +72,7 @@ F4-B 已把通知中心收口为“社区事件复访与处理入口”，不是
 | HTTP | 当前具有列表、未读总数、单条 / 全部已读和删除接口 |
 | 实时 | `NotificationHub` 支持用户组连接、未读数、新通知、已读和全部已读事件 |
 | Web | `/notifications`、Workbench 摘要和 WebOS 通知应用共享 Store；正式 Web 可打开 forum、聊天、用户和订单等部分目标 |
-| Flutter | 最近通知和单条已读可用，论坛回流依赖旧列表的 `voExtData`。[Android 双站实测](../guide/flutter-mobile-handoff.md#通知列表与-forum-回流)发现新帖子评论通知只能阅读和标记已读，结构化目标兼容待评估 |
+| Flutter | [最近通知](#flutter-forum-target)读取收件箱，按分组标记已读，使用服务端裁决的论坛目标打开帖子与评论。新候选的真实评论仍待设备复验 |
 
 本地只读样本中，Message 库存在 `NotificationSetting`、两个通知月表和 `UserNotification`；设置记录为 `0`，现有两条用户通知均处于 `DeliveryStatus=Created`。该样本只用于核对 schema 和实现事实，不代表生产使用量或用户价值。
 
@@ -359,7 +359,7 @@ Controller 统一使用 `AuthorizationPolicies.Client`，所有对象只允许�
 
 返回的 LongId 一律是字符串。写接口返回受影响行和最新 `NotificationInboxSummaryVo`，客户端不自行增减权威计数。
 
-现有 `GetNotificationList / GetUnreadCount / MarkAsRead / DeleteNotification` 在 F4-B-C 完成 Web 与 Flutter 兼容迁移前保留并标记 deprecated；F4-B-D 验收后再决定删除，不在同一批强切全部消费者。
+旧 `GetNotificationList / GetUnreadCount / MarkAsRead / DeleteNotification` 继续保留给存量客户端。删除前单独核对仍在使用的版本及调用方。
 
 ### 6.2 SignalR
 
@@ -394,22 +394,24 @@ NotificationInboxChanged
 - 断线时明确“实时提示离线，列表仍以最近 HTTP 数据可读”；重连依据 revision 对账。
 - 中英文覆盖分类、聚合模板、偏好、目标失效、cursor 刷新、离线和错误状态。
 
-Workbench 只消费摘要和少量最近分组；WebOS 复用同一 API / Store 并保持历史窗口入口。Flutter 只做新旧 API 兼容、forum 目标和单条已读回归，不新增偏好页面、SignalR 或系统通知栏推送。
+Workbench 只消费摘要和少量最近分组；WebOS 复用同一 API / Store 并保持历史窗口入口。Flutter 只维护最近分组、论坛回流和单组已读，不新增偏好页面、SignalR 或系统通知栏推送。
 
 <a id="flutter-forum-target"></a>
 
-### 6.4 Flutter 论坛通知回流评估（待确认）
+### 6.4 Flutter 论坛通知回流
 
-本节归[关系与消息](../planning/topics.md#relationships)。论坛负责[帖子和评论定位](forum-public-app.md)，[连接规划](../frontend/client-server-connection-plan.md#android-dual-instance)负责站点隔离，Native 按平台记录证据。F4-B 的 Web 结论不变，本节不扩展系统推送或完整通知中心。
+本节归[关系与消息](../planning/topics.md#relationships)。论坛负责[帖子和评论定位](forum-public-app.md)，[连接规划](../frontend/client-server-connection-plan.md#android-dual-instance)负责站点隔离，Native 按平台记录证据。
 
-[Android 双实例验收](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)确认真实 `PostCommented` 在旧列表中缺少导航数据。[离线用例](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/test/runtime_server_cases.dart)直接提供了历史 `voExtData`，只能证明旧格式的站点隔离。建议在共享 Flutter 通知仓库使用现有收件箱契约，范围限于最近列表、论坛回流和单条已读。
+[Android 第五批](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)中，两站新产生的 `PostCommented` 在旧列表缺少 `voExtData`，同一接收者的收件箱已有各站的帖子公开 ID 和评论 ID。共享层改用现有收件箱读写接口，无需修改生产者、后端或实例发现协议。自部署站点须同时提供以下读写能力才能完整使用通知。旧站缺少接口时显示对应操作失败，客户端不会自动切换到旧接口。
 
-**首轮评估结论。** 两站同一接收者的 `GetInbox` 响应已有各自的帖子公开 ID 与评论 ID。现有 `NotificationPage.fromJson` 将 `data` 当作数组，新分页对象会被当成空列表。仅换路径会掩盖解码失败。`radish_flutter_shell.dart` 与 `radish_notification_surface.dart` 还按 `notificationId` 判断可写、控制按钮和更新本地状态，两处都要跟随选定协议。服务端旧 `MarkAsRead` 先把事件 ID 转为分组 ID，现有接口已可完成这条链路，无需给新生产者补写旧导航 JSON。
+1. **读最近分组。** `GET /api/v1/Notification/GetInbox` 默认取首屏 20 组。解析响应数据中的 `voItems` 和 `voSummary`，角标采用全量未读组数，面板同时显示未读组数与事件数。合法空列表、首次加载失败和刷新失败分开显示。刷新失败保留上次列表并提示。
+2. **打开帖子。** 只接受可用的 `voTarget.voKind=ForumPost`，优先使用 `voPostPublicId`，其次使用目标内的 `voPostId`，按需携带 `voCommentId`。无目标、已删除、失权或不支持的目标仅展示通知并允许手动标为已读，不从正文、业务编号或旧字段补导航。详情仍由本站重新校验权限，返回时恢复来源标签页。无实例归属的外部跳转继续停用。
+3. **标记单组已读。** 手动操作或打开未读论坛通知时向 `PUT /api/v1/Notification/MarkInboxGroupsAsRead` 提交 `{"groupIds":["<voGroupId>"]}`。分组、最新事件与目标 ID 分开处理，保留长整型精度。面板和壳层共用写入状态与服务端摘要。一次可读完多个事件，按 `voSummary` 更新计数。影响 0 行、回执版本落后或组内最新事件已变时重读列表核实，不补发写入。写入失败保留状态并提示，目标仍有效且用户未切换页面时继续进入详情。
+4. **会话隔离。** 退出、重登、换账号或切站后关闭原面板，丢弃迟到的列表、已读结果与导航。绑定实例继续使用原站点和会话检查。单站通知在请求和 401 刷新前后复核会话代次与账号，只有归属不变才允许刷新后重试一次。其余业务客户端、刷新服务和证书策略保持原状。
 
-1. 读取 `GET /api/v1/Notification/GetInbox` 首屏数据中的 `voItems`，只接受可用的 `voTarget.voKind=ForumPost`。优先用 `voPostPublicId`，其次用目标内的 `voPostId`，按需携带 `voCommentId`。其他类型、`None` 或不可用目标保持只读。禁止用业务 ID、正文或历史导航字段覆盖服务端裁决。
-2. 单条操作按分组已读。向 `PUT /api/v1/Notification/MarkInboxGroupsAsRead` 提交 JSON 对象 `{"groupIds":["<voGroupId>"]}`，仅包含当前分组。用返回的 `voSummary` 核对未读数，聚合组可能一次读完多个事件。分组、事件和目标 ID 分开处理，均保留字符串精度。保留原站会话复核，写入失败不自动重发。在 Android、iOS、macOS 共用的仓库和通知面板核对失败状态。后端旧接口保留。
-3. 实施前明确最低支持的自部署版本。建议当前站点整套使用收件箱读写。若必须支持旧站点，需有明确的能力依据，并成对使用旧列表与旧已读接口。鉴权失败、超时、格式异常或缺少目标均不能触发旧接口重试。区分空列表与读取失败，保留最近列表的错误、过期提示和会话隔离。
-4. 分开记录原包、临时 CA 专用包和修复候选的摘要及环境。原包 TLS 阻塞不由修复候选代签。用真实生产者响应补齐契约测试，验证同编号跨站、聚合、评论已删除、失权、已读失败、退出后迟到响应和返回原页面。设备复验从实际评论通知进入对应站点的帖子，核对评论定位与已读归属。
+**2026-12-22 共享层回归。** 代码与测试见 `a3b228c6`。在 `Clients/radish.flutter` 使用现有依赖，`node tool/prepare-serif-font.mjs --verify`、`flutter analyze --no-pub` 和 `flutter test --no-pub` 全套 614 项通过。另按[定向命令](../guide/flutter-platform-validation.md#flutter-android-平台测试-jdk-说明)复跑其中 206 项，覆盖收件箱契约、同组新事件、重复点击、失败与过期响应、401 换账号、来源返回以及模拟双站同编号隔离。根目录 `npm run validate:identity` 的身份、协议与外部 LongId 扫描及 62 项后端定向测试通过。
+
+**待设备复验。** 原包证书信任和临时 CA 专用包的结论仅适用于各自的候选。按[人工验收分层](../guide/flutter-platform-validation.md#flutter-android-人工验收分层)记录新包摘要，从另一账号发出真实评论，在手机和平板上核对本站详情、评论定位、分组已读隔离、不可用目标和返回路径。
 
 ## 七、权限、隐私与失败恢复
 

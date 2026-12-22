@@ -5,12 +5,12 @@ status: open
 
 # 当前进行中
 
-**Phase 4 · F4 既有功能持续完成**。当前优先解决 [Flutter 真实评论通知返帖](../features/notification-center-deepening.md#flutter-forum-target)与 [Android 原包双站连接](../frontend/client-server-connection-plan.md#android-dual-instance)。[第五批实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)中，原包受本机证书信任阻塞，临时 CA 专用包可切站，但两站真实新评论都缺少旧跳转字段。Web F4-B 继续关闭。
+**Phase 4 · F4 既有功能持续完成**。[Flutter 评论通知回流](../features/notification-center-deepening.md#flutter-forum-target)共享层已通过自动回归。下一步是[Android 原包双站连接与新候选通知复验](../frontend/client-server-connection-plan.md#android-dual-instance)。Web F4-B 继续关闭。
 
 ## 接下来的事项
 
-1. **先确认 [Flutter 帖子评论通知回流](../features/notification-center-deepening.md#flutter-forum-target)的兼容范围。** 双站实测的 `GetInbox` 已有目标。首轮代码核对发现，旧解码器会把新响应当成空列表，通知面板和壳层仍按事件 ID 更新已读。建议先明确最低支持的自部署版本、共享端影响与失败处理，确认后用契约测试覆盖 `voItems`、`voTarget` 和按 `voGroupId` 标记单组已读。保留不可用目标只读、退出后丢弃迟到响应及无实例归属的外部跳转停用规则。
-2. **复验 [Android 原包的双实例连接](../frontend/client-server-connection-plan.md#android-dual-instance)。** 准备 Flutter 与系统浏览器共同信任的两套 HTTPS 入口。按摘要区分现有原包、临时 CA 专用包和后续修复包。先用原包复验实例发现与切站。修复回流后，再用新候选从真实通知进入两站同编号的帖子，核对评论定位、已读隔离和返回。另核对单站断开时的证书错误提示。启动与清理范围单独确认。
+1. **复验 Android 原包的双实例连接。** 单独确认启动与清理范围后，准备 Flutter 与系统浏览器共同信任的两套 HTTPS 入口。分别记录原包、临时 CA 专用包与修复候选的摘要。先用原包复验发现、登录与切站，另核对单站故障及证书错误提示。
+2. **用修复候选复验真实评论通知。** 按[手机与平板验收步骤](../guide/flutter-platform-validation.md#flutter-android-人工验收分层)，在两站同编号帖子上用另一账号创建真实评论。从接收账号的 `PostCommented` 核对本站帖子、评论定位、单组已读隔离、来源返回和不可用目标。
 
 ## 条件满足后再启动
 
@@ -26,7 +26,7 @@ status: open
 
 ## 客户端交付目标
 
-2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 的游客选择、认证隔离、本地私域隔离和[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已通过[本地双实例主流程联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。[Android 第五批](../frontend/client-server-connection-plan.md#android-dual-instance)在手机和平板 AVD 上用同一专用包完成 A → B → A。原包未通过本机证书校验，帖子评论通知无法跳转。[验收记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)。官方服务暂未开放。
+2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 的游客选择、认证隔离、本地私域隔离和[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已通过[本地双实例主流程联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。[Android 第五批](../frontend/client-server-connection-plan.md#android-dual-instance)在手机和平板 AVD 上用同一专用包完成 A → B → A。当时原包未通过本机证书校验，专用包的旧列表缺少真实评论跳转目标。[验收记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)。官方服务暂未开放。
 
 ## 产品线成熟度
 
@@ -35,8 +35,8 @@ status: open
 | 产品 / 平台 | 已成立的结论 | 仍未关闭的边界 |
 | --- | --- | --- |
 | Web（PC / mobile） | 正式 Web 已发布；F4-B 至 F4-Q、F4-S 与 F4-R Web 页面族 / 主题门禁已关闭 | 后续维护、每批候选回归和独立发布 / 部署复核 |
-| Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛详情页返回保护与回答回执已通过定向测试 | 新改动仍按影响面复核；共享测试不替代平台验收 |
-| Android | P6 的 `Android UI AVD RC Go` 保留。专用包双 AVD 验证登录、评论、退出切站、进程重建及单站恢复 | 原包受信任 HTTPS 复验、帖子评论通知回流、P6-C 真机、正式签名与外部分发 |
+| Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛返回保护、回答回执与评论通知回流已通过自动回归 | 新改动仍按影响面复核；共享测试不替代平台验收 |
+| Android | P6 的 `Android UI AVD RC Go` 保留。专用包双 AVD 验证登录、评论、退出切站、进程重建及单站恢复 | 原包受信任 HTTPS 复验、新候选真实评论通知回流、P6-C 真机、正式签名与外部分发 |
 | iOS | P7-C `Simulator Go`、P7-D1 minimal readiness 已关闭 | 无付费会员与测试真机，P7-D2 / D3 暂缓；External TestFlight / App Store 后置 |
 | macOS | P8-B1 工程与 P8-B2 单实例本地运行态 `Go`。应用下限 13.0，双架构 Release 已在 Apple Silicon 复验本地双实例、论坛详情、会话恢复与登录回调 | 最低系统实机兼容性、正式签名与跨版本登录延续、公证、安装包与分发 |
 | Windows / Linux | 共享 expanded UI 可继承；runtime 仍为显式 `unsupported` 内存 shell | Windows P8-C、Linux P8-D 平台建设及 P8-E 成组门禁 |
@@ -92,6 +92,8 @@ status: open
 - 不为日常单个文档或小提交频繁创建 `dev -> master` PR；完整功能批次形成后统一集成。
 
 ## 最近结论
+
+- 2026-12-22 [Flutter 最近通知](../features/notification-center-deepening.md#flutter-forum-target)改用 `GetInbox` 与单组已读，补齐会话保护和双站同编号自动回归。静态分析与全套 614 项测试通过，尚未做新包设备验收。
 
 - 2026-12-22 [文档整理](../records/document-governance-review-2026-12-22.md)涉及[固定文档同步](../guide/document-system.md)、[文档检查](../guide/validation-baseline.md)和[专题归属](topics.md)。仅调整文档及配套检查、元数据呈现，产品顺位、发布记录和生产开关保持原状。
 - 12 月的[双站与 Gateway 验收](../records/day-end-doc-review-2026-12-17.md)、[macOS 会话与回调](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)、[六项提案的分项证据](community-platform-next-proposals.md)按原候选读取。匿名发现和普通 Web 会话默认关闭。

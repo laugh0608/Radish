@@ -85,7 +85,7 @@ Web 承担浏览器默认入口、公开访问、登录后使用、SEO、分享�
 - 移动原生导航、Android Back 来源返回、系统浏览器 OIDC 回跳和本地会话恢复
 - forum / docs / shop 等公开详情的原生阅读、公开链接展示与复制
 - forum detail 中适合移动原生上下文的评论发布 / 回复、轻回应发布和登录回流
-- 登录后可查看最近站内通知和单条标为已读。仅旧列表 `voExtData` 携带可用论坛目标时才能打开帖子，有 `commentId` 时定位评论。[Android 双实例验收](client-server-connection-plan.md#android-dual-instance)中，真实新发 `PostCommented` 缺少导航数据，仍只能查看和标为已读。`GetInbox.voTarget` 的迁移与分组已读尚待[通知专题](../features/notification-center-deepening.md)评估
+- 登录后可查看收件箱最近分组，手动或打开通知时标记单组已读。只有可用的 `ForumPost` 目标才可打开帖子与评论。[共享层回归](../features/notification-center-deepening.md#flutter-forum-target)已通过，[Android 双站](client-server-connection-plan.md#android-dual-instance)真实评论待新包复验。
 - 发现页、榜单、公开主页、商城列表与详情之间的移动来源返回
 - 登录态“我的”页中的基础个人资料编辑、最近访问、订单 / 背包、胡萝卜资产和经验记录等移动私域复访入口
 - 后续移动底部栏按 `发现 / 论坛 / 聊天 / 更多 / 我的` 收敛：`聊天` 只承接会话、私聊和频道，`通知` 不进入底部主导航而作为右上角动作或通知中心入口，`更多` 承接文档、商城、榜单、规则和兼容入口，`我的` 聚焦个人资料、收藏、订单、背包、钱包和设置

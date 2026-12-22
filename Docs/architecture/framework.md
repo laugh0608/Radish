@@ -63,7 +63,7 @@ maintenance: living
 
 ## 实时交互（SignalR）
 
-[聊天](../features/chat-app-index.md)与[通知](../guide/notification-center.md)按各自契约处理重连、已读和权限。Web 通知依赖服务端摘要与 revision 对账，Flutter 旧列表的[真实回流缺口](../features/notification-center-deepening.md#flutter-forum-target)单列验收。
+[聊天](../features/chat-app-index.md)与[通知](../guide/notification-center.md)按各自契约处理重连、已读和权限。Web 通知依赖服务端摘要与 revision 对账，Flutter 最近通知使用同一收件箱的首屏、论坛目标与单组已读，[真实评论回流](../features/notification-center-deepening.md#flutter-forum-target)按平台验收。
 
 ## DevOps 与运维基线
 

@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # Flutter 移动端 handoff 与回流说明
 
 本文说明 Flutter Native 已成立的原生导航、外部来源、登录回流、公开链接、登录态轻写入与复访承接边界。Android 已有真实 AVD 运行证据；iOS 已完成 P7-B 平台 owner，并通过 P7-C iPhone / iPad Simulator 运行态，当前结论为 `Simulator Go`。P7-D1 已关闭仓库静态门禁，但项目所有者当前没有 Apple Developer Program 付费会员或可测试真机，P7-D2 / D3 暂缓，真机 / TestFlight 仍为 `No-Go`；完整客户端范围仍以 `Clients/radish.flutter/README.md` 为准。
@@ -70,18 +74,13 @@ Flutter 通过 `HttpRadishApiClient` 复用 Radish API 的 `MessageModel` 响应
 
 ## 通知列表与 Forum 回流
 
-已登录壳层会读取当前用户最近站内通知，作为移动端通知列表。
+已登录壳层通过 `GetInbox` 读取本站最近通知分组。角标显示全站当前账号的未读组数，面板同时显示未读事件数。刷新失败保留上次内容并提示。详见[通知专题](../features/notification-center-deepening.md#flutter-forum-target)。
 
-[双实例实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)中，两个站点新产生的 `PostCommented` 均能展示，A 标为已读后 B 仍未读。旧接口 `GetNotificationList` 的 `voNotification.voExtData` 为空，无法打开帖子。`GetInbox` 已返回包含本站帖子公开 ID 和评论 ID 的 `voTarget`。后续按[通知专题](../features/notification-center-deepening.md#flutter-forum-target)评估兼容方案，先覆盖同编号不同站点、目标不可用、已读失败与来源返回。
-
-- 列表展示通知标题、内容、类型、已读状态和时间。
-- 旧列表仅在 `voExtData` 包含 `app=forum` 及可用的 `postPublicId` 或 `postId` 时打开帖子，优先使用公开 ID。
-- 通知携带 `commentId` 时，详情页继续尝试定位目标评论上下文。
-- 系统通知等不可跳通知保持只读展示，不伪造目标详情。
-- 从通知进入详情后，Android Back 返回打开通知前所在 tab，不强制留在 forum tab。
-- 未读通知支持单条显式标记已读，成功后只更新本地该条状态；失败在通知 sheet 内提示并保留原状态。
-- 未读 forum 通知被打开时也会先尝试单条标记已读；标记失败只提示，不阻断帖子 / 评论详情打开。
-- 该入口不代表完整通知中心、系统通知栏推送、批量已读、删除通知或通知设置已纳入 Android MVP。
+- 选择可用的 `ForumPost` 目标时优先按 `voPostPublicId` 打开原生详情，缺少公开 ID 时使用目标内的 `voPostId`。有 `voCommentId` 时尝试定位该评论。Android Back 返回打开通知前所在标签页。
+- 不可用或未支持的目标可阅读、可手动标为已读，不提供详情跳转。
+- 手动或打开未读论坛通知时按 `voGroupId` 标记一组已读，聚合组可以包含多条事件。写入失败保留原状态并提示。目标和会话仍有效时，自动已读失败不阻断打开帖子。
+- 退出、重登或切站会使原面板失效。旧会话回执不能更新当前列表或打开详情。等待期间用户切换标签页时尊重新的选择。
+- [双实例实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)使用迁移前的列表，新评论当时无法打开。共享层已通过自动回归，真实评论仍待新包复验。完整通知中心、推送、批量操作、删除和设置仍在范围外。
 
 ## 最近访问
 
@@ -256,9 +255,9 @@ Flutter 原生 forum detail、docs detail 与 shop detail 使用与 Web 公开�
 - 从 discover 或 forum 作者入口打开公开主页后，Android Back 回原来源 tab。
 - 从公开主页打开帖子 / 评论详情并返回后，再按 Android Back 仍回到公开主页原来源 tab。
 - 从非 forum tab 打开通知列表并选择 forum 通知进入详情后，返回回到原 tab；系统等不可跳通知保持只读展示。
-- 在通知列表中标记单条未读通知为已读后，该条状态应局部更新；失败时应保留原状态并显示错误。
+- 标记一组已读后，按服务端摘要核对未读组数和事件数。失败保留原状态并提示，其他站点同编号分组不受影响。
 - 打开未读 forum 通知时，即使标记已读失败，也应继续进入目标详情并保留来源返回。
-- 通知携带 `commentId` 时，应落到评论上下文或给出可理解的定位失败提示。
+- 目标携带 `voCommentId` 时，应落到评论上下文或给出可理解的定位失败提示。
 - 已登录态从 forum tab 发布纯文本帖子后，应刷新列表并打开新帖子详情；失败时不丢失输入。
 - 匿名态从发帖表单提交并完成登录回调后，应回到发帖表单并保留页面存活期间的草稿。
 - 新帖子详情应使用详情接口返回的 `Post.PublicId` 展示公开链接；失败发帖不应生成公开链接或成功态。

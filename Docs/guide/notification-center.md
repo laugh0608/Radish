@@ -14,7 +14,7 @@ maintenance: living
 | --- | --- | --- |
 | 正式 Web | `/notifications` | PC / mobile 默认入口，承接权威分组、筛选、偏好、写操作和目标回流 |
 | WebOS | `/desktop` 通知应用与 Dock | 复用同一 Store、summary 和结构化目标，只做历史兼容 |
-| Flutter | 既有通知入口 | `GetNotificationList` 和单条 `MarkAsRead`。仅当 `voExtData` 明示论坛目标且帖子标识有效时支持回流 |
+| Flutter | 最近通知 | `GetInbox` 读取首屏，按可用的 `ForumPost` 目标进入帖子与评论。`MarkInboxGroupsAsRead` 每次只提交一个分组 |
 
 匿名访问 `/notifications` 时进入 OIDC 登录，成功后返回原路径。未读角标以 `GetInboxSummary.voUnreadGroupCount` 为准，任何壳层都不得本地模拟增减。
 
@@ -112,7 +112,7 @@ maintenance: living
 - `PUT MarkInboxGroupsAsRead / MarkAllAsRead / UpdatePreferences`
 - `DELETE DeleteInboxGroup/{groupId}`
 
-旧 `GetNotificationList / GetUnreadCount / MarkAsRead / DeleteNotification` 暂时保留给兼容消费者。删除前必须单独审计 Flutter 和其他调用方，不与 F4-C 聊天搜索混合处理。
+旧 `GetNotificationList / GetUnreadCount / MarkAsRead / DeleteNotification` 暂时保留给兼容消费者。删除前必须单独审计存量客户端与其他调用方。
 
 ## 验证结论与剩余风险
 
@@ -123,7 +123,7 @@ maintenance: living
 - 旧 API 尚未完成消费者删除审计。
 - 历史 `ExtData` 不能保证全部转换为可用结构化目标，无法解析时保持 `None`。
 - 多实例实时全覆盖需要依据部署拓扑另立 Backplane 专题。
-- [Android 双站实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)中两站真实新评论都缺少 `voExtData`。旧格式样例不能证明实际返帖，`GetInbox.voTarget` 适配与分组已读见[待评方案](../features/notification-center-deepening.md#flutter-forum-target)。
+- [Android 双站实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)曾发现旧列表缺少新评论的导航字段。[Flutter 共享层](../features/notification-center-deepening.md#flutter-forum-target)已改用收件箱的结构化目标并通过自动回归，真实评论仍待新包复验。
 - Flutter 不具备偏好、聚合管理、全部已读、删除或系统通知栏能力。
 
 旧通知方案、安装步骤和早期代码片段只在 [通知历史方案索引](/records/notification-legacy/) 中保留，不作为当前实现依据。

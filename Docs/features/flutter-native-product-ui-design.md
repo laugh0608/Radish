@@ -1,8 +1,12 @@
+---
+maintenance: living
+---
+
 # Flutter Native 产品化与 UI 重构
 
 > 状态：`P6 Android UI AVD RC Go`、`P7-C iOS Simulator Go`、`P7-D1 Internal TestFlight minimal readiness Go` 与 `P8-B2 macOS local runtime acceptance Go` 已关闭；`P7-D2 / D3` 暂缓。[Android 实例认证与运行时切换](../frontend/client-server-connection-plan.md#android-runtime-switch)已通过离线测试。[双 AVD 专用包](../frontend/client-server-connection-plan.md#android-dual-instance)完成切站，原包受本机证书信任阻塞。macOS 已完成[本机双实例切换](../frontend/client-server-connection-plan.md#dual-instance)、[详情页返回](#forum-detail-leave)与[会话恢复](#macos-session-recovery)复验。P8-C / D / E 排在发布准备期。
 >
-> 最后更新：2026-12-17（Asia/Shanghai，平台运行证据仍按原日期）
+> 最后更新：2026-12-22（Asia/Shanghai，平台运行证据仍按原日期）
 >
 > 关联文档：
 >
@@ -459,7 +463,7 @@ P6-B 已完成真实服务、compact / medium API 35 AVD、系统浏览器 OIDC�
 
 [Android 第四批](../frontend/client-server-connection-plan.md#android-runtime-switch)允许游客从账户菜单或启动恢复页明确切换。已登录时须先退出。启动复验失败只提供重试和重选。发帖草稿须确认放弃，确认前返回或切换失败都保留草稿。切换过程中禁止返回中断，认证或写入未完成时不能切换。手机与平板组件测试及 Debug 构建通过。
 
-[Android 第五批](../frontend/client-server-connection-plan.md#android-dual-instance)在两种屏幕上用专用包验证了浏览器回调、取消保留草稿、确认放弃、最近阅读分区和单站故障恢复。新帖子评论通知在列表中只能阅读与标记已读，未能进入详情。原包仍需在客户端与浏览器共同信任的两站复验。
+[Android 第五批](../frontend/client-server-connection-plan.md#android-dual-instance)在两种屏幕上用专用包验证了浏览器回调、取消保留草稿、确认放弃、最近阅读分区和单站故障恢复。该包的新评论通知无法进入详情。[收件箱目标与单组已读](./notification-center-deepening.md#flutter-forum-target)已通过共享层自动回归，待新包设备复验。原包仍需在客户端与浏览器共同信任的两站复验。
 
 2026-12-12 恢复 macOS 连接专题。[首批发现](../frontend/client-server-connection-plan.md#discovery)已完成独立校验。[第二批服务器选择](../frontend/client-server-connection-plan.md#selection)已通过离线测试，游客可在账户菜单或登录前验证、保存自部署地址，启动时重新校验。[第三批认证](../frontend/client-server-connection-plan.md#auth-binding)绑定当前实例，未开启发现的初始构建服务器只允许游客访问。旧版 macOS 会话保留但须重新登录。[第四批本地私域隔离](../frontend/client-server-connection-plan.md#local-privacy)将游客最近访问限定在内存内，登录后按实例和账户恢复记录。内置主题在本机共用，权益由当前账户重新获取。[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已完成本机双实例主流程联验。已登录须先退出，游客菜单区分保存和启用。确认时提示未发布的论坛发帖草稿，启动复验失败可重试或重选。P6–P8 的既有结论不覆盖运行时选择、旧数据归属或双实例切换。当前顺位见[当前进行中](../planning/current.md)。
 

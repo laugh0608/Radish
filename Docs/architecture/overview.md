@@ -64,7 +64,7 @@ Radish 采用自研分层架构，核心约束如下（更完整规范见 [开�
 ## 5. 实时能力（通知/在线/交互）
 
 - 实时交互统一建议使用 **SignalR**（默认 WebSocket，具备自动降级/重连/分组能力）。
-- Web 以收件箱摘要为准，SignalR 与 revision 触发重新读取。Flutter 旧列表和真实回流缺口见[通知中心](../guide/notification-center.md)。
+- Web 以收件箱摘要为准，SignalR 与 revision 触发重新读取。Flutter 最近分组与论坛回流见[通知中心](../guide/notification-center.md)。
 
 ## 6. 安全与配置（关键约定）
 

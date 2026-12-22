@@ -271,7 +271,7 @@ https://localhost:5000/console/
 - 若导航 JSON 由服务端内部自行 `JsonSerializer` 生成，需额外确认其中的对象 ID 是否已显式写成字符串；不能默认依赖 API / SignalR 的全局 `long -> string` converter
 - forum 当前主线相关入口若命中上述场景，默认按阻断级回归处理，因为仓库里已经发生过 Snowflake 大整数被截断导致“对象存在但打开失败”的真实故障
 
-公开页受影响时，从[公开入口与回跳回归清单](public-navigation-regression.md)选择论坛、个人页、榜单、商城、发现或文档场景，核对登录回流、分享链接、失效目标和返回路径。通知分 Web 结构化目标与 Flutter 历史字段两条链路，见[实际缺口](../features/notification-center-deepening.md#flutter-forum-target)。
+公开页受影响时，从[公开入口与回跳回归清单](public-navigation-regression.md)选择论坛、个人页、榜单、商城、发现或文档场景，核对登录回流、分享链接、失效目标和返回路径。Web 和 Flutter 依据服务端结构化目标跳转，后者还需[复验真实评论回流](../features/notification-center-deepening.md#flutter-forum-target)。
 
 ### 1. 日常提交前
 
@@ -521,7 +521,7 @@ npm run check:host-runtime -- --details --report-file .tmp/host-runtime-report.m
 
 ## Flutter Android 平台测试 JDK 说明
 
-Android JVM 使用 Android Studio 自带的 JBR。实例选择、回调、存储、通知旧格式与 JVM 测试命令见[平台验证](flutter-platform-validation.md#flutter-android-平台测试-jdk-说明)。
+Android JVM 使用 Android Studio 自带的 JBR。实例选择、回调、存储、通知收件箱与会话隔离与 JVM 测试命令见[平台验证](flutter-platform-validation.md#flutter-android-平台测试-jdk-说明)。
 
 ## Flutter iOS 原生构建说明
 
@@ -529,7 +529,7 @@ Android JVM 使用 Android Studio 自带的 JBR。实例选择、回调、存储
 
 ## Flutter Android 人工验收分层
 
-[人工验收分层](flutter-platform-validation.md#flutter-android-人工验收分层)分别记录 APK 摘要、签名、原包与专用包、受信入口和真实评论通知结果。旧格式测试通过无法证明新通知可回流。
+[人工验收分层](flutter-platform-validation.md#flutter-android-人工验收分层)分别记录 APK 摘要、签名、原包与专用包、受信入口和真实评论通知结果。共享层自动回归通过后仍需用新候选实测真实评论回流。
 
 ## Tauri 正式弃用资产验证边界
 
