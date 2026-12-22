@@ -297,6 +297,69 @@ public class WikiDocumentBuiltInSyncTests
         finally { DeleteDirectory(root); }
     }
 
+    [Theory]
+    [InlineData("maintenance: normative\nstatus: open", "\n")]
+    [InlineData("layout: home\ntitle: 内部标题\nhero:\n  name: Radish", "\r\n")]
+    [InlineData("maintenance: living\nlayout: home\nhero:\n  actions:\n    - theme: brand\n      link: /guide/\nfeatures:\n  - icon: 📄\n    title: 文档", "\n")]
+    [InlineData("productVersion: 1.0\nreleaseTag: v1.0\nimageTag: v1.0", "\n")]
+    public async Task SyncBuiltInDocumentsAsync_ShouldUseBodyOnly_WithoutChangingSource(string header, string newline)
+    {
+        var root = CreateTempDocsRoot();
+        try
+        {
+            var path = Path.Combine(root, "guide", "sample.md");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var body = "# 正文标题\n\n可检索的摘要\n\n---\n\n[回到说明](sample.md)".Replace("\n", newline);
+            var source = $"---\n{header}\n---\n\n".Replace("\n", newline) + body;
+            File.WriteAllText(path, source);
+            var context = new WikiDocumentSyncTestContext();
+            var service = context.CreateService(root);
+            await service.SyncBuiltInDocumentsAsync(TestContext.Current.CancellationToken);
+            var first = context.Documents.Single(d => d.Slug == "guide-sample");
+            await service.SyncBuiltInDocumentsAsync(TestContext.Current.CancellationToken);
+
+            var document = context.Documents.Single(d => d.Slug == "guide-sample");
+            document.Id.ShouldBe(first.Id);
+            document.Title.ShouldBe("正文标题");
+            document.Summary.ShouldBe("可检索的摘要");
+            document.MarkdownContent.ShouldStartWith("# 正文标题");
+            document.MarkdownContent.ShouldContain("---");
+            document.MarkdownContent.ShouldContain("guide-sample");
+            context.Documents.Single(d => d.Slug == "guide").MarkdownContent.ShouldContain("可检索的摘要");
+            context.Revisions.Single(r => r.DocumentId == document.Id).MarkdownContent.ShouldBe(document.MarkdownContent);
+            var bodyResults = await service.GetPublicListAsync(keyword: "可检索的摘要");
+            bodyResults.Data.ShouldContain(item => item.VoSlug == "guide-sample");
+            var headerResults = await service.GetPublicListAsync(keyword: header.Split('\n')[0]);
+            headerResults.DataCount.ShouldBe(0);
+            File.ReadAllText(path).ShouldBe(source);
+        }
+        finally { DeleteDirectory(root); }
+    }
+
+    [Theory]
+    [InlineData("---\nmaintenance: living\n# 未闭合")]
+    [InlineData("---\n普通段落\n---\n# 正文")]
+    [InlineData("---\nNote: ordinary text\n---\n# 正文")]
+    [InlineData("---\nmaintenance: living\n# 正文\n---")]
+    [InlineData("---\nmaintenance: living\n\n  # 正文\n  [说明](https://example.org)\n---\n余文")]
+    [InlineData("---\nstatus: open\n - 列表\n---\n余文")]
+    [InlineData("---\nlayout: home\nhero:\n   # 正文\n---\n余文")]
+    [InlineData("---\n# 正文\nmaintenance: living\n---")]
+    [InlineData("# 正文\n---\nmaintenance: living\n---")]
+    [InlineData("```yaml\n---\nmaintenance: living\n---\n```")]
+    public async Task SyncBuiltInDocumentsAsync_ShouldPreserveOrdinaryMarkdown(string source)
+    {
+        var root = CreateTempDocsRoot();
+        try
+        {
+            WriteFile(Path.Combine(root, "sample.md"), source);
+            var context = new WikiDocumentSyncTestContext();
+            await context.CreateService(root).SyncBuiltInDocumentsAsync(TestContext.Current.CancellationToken);
+            context.Documents.Single().MarkdownContent.ShouldBe(source);
+        }
+        finally { DeleteDirectory(root); }
+    }
+
     private static string CreateTempDocsRoot()
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "radish-built-in-docs-tests", Guid.NewGuid().ToString("N"));
@@ -443,7 +506,7 @@ public class WikiDocumentBuiltInSyncTests
                     It.IsAny<int>()))
                 .Returns<Expression<Func<WikiDocument, bool>>?, Expression<Func<WikiDocument, object>>, SqlSugar.OrderByType, int>((whereExpression, _, _, take) =>
                 {
-                    var query = whereExpression == null ? Documents.AsEnumerable() : Documents.Where(whereExpression.Compile());
+                    var query = whereExpression == null ? Documents.AsEnumerable() : Documents.Where(WikiDocumentTestQuery.CompilePredicate(whereExpression));
                     var result = query.ToList();
                     if (take > 0)
                     {
@@ -462,7 +525,7 @@ public class WikiDocumentBuiltInSyncTests
                     It.IsAny<SqlSugar.OrderByType>()))
                 .Returns<Expression<Func<WikiDocument, bool>>?, int, int, Expression<Func<WikiDocument, object>>?, SqlSugar.OrderByType>((whereExpression, pageIndex, pageSize, _, _) =>
                 {
-                    var query = whereExpression == null ? Documents.AsEnumerable() : Documents.Where(whereExpression.Compile());
+                    var query = whereExpression == null ? Documents.AsEnumerable() : Documents.Where(WikiDocumentTestQuery.CompilePredicate(whereExpression));
                     var filtered = query.ToList();
                     var paged = filtered.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
                     return Task.FromResult((paged, filtered.Count));
@@ -479,7 +542,7 @@ public class WikiDocumentBuiltInSyncTests
                     It.IsAny<SqlSugar.OrderByType>()))
                 .Returns<Expression<Func<WikiDocument, bool>>?, int, int, Expression<Func<WikiDocument, object>>?, SqlSugar.OrderByType, Expression<Func<WikiDocument, object>>?, SqlSugar.OrderByType>((whereExpression, pageIndex, pageSize, _, _, _, _) =>
                 {
-                    var query = whereExpression == null ? Documents.AsEnumerable() : Documents.Where(whereExpression.Compile());
+                    var query = whereExpression == null ? Documents.AsEnumerable() : Documents.Where(WikiDocumentTestQuery.CompilePredicate(whereExpression));
                     var filtered = query.ToList();
                     var paged = filtered.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
                     return Task.FromResult((paged, filtered.Count));

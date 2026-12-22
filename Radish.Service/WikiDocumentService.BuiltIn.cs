@@ -38,6 +38,7 @@ public partial class WikiDocumentService
 
     internal const string BuiltInSourceType = "BuiltIn";
     private static readonly Regex MarkdownLinkRegex = new(@"(?<prefix>!?\[[^\]]*\]\()(?<url>[^)]+)(?<suffix>\))", RegexOptions.Compiled);
+    private static readonly Regex FrontmatterKeyRegex = new(@"^[A-Za-z][A-Za-z0-9_-]*:(?:\s|$)");
     private static readonly HashSet<string> MarkdownExtensions = new(StringComparer.OrdinalIgnoreCase) { ".md", ".markdown" };
     public async Task<WikiBuiltInSyncSummary> SyncBuiltInDocumentsAsync(CancellationToken cancellationToken = default)
     {
@@ -247,7 +248,8 @@ public partial class WikiDocumentService
 
             var relativePath = Path.GetRelativePath(docsRoot, filePath).Replace('\\', '/');
             var pathKey = BuildBuiltInPathKey(relativePath);
-            var markdown = await File.ReadAllTextAsync(filePath, cancellationToken);
+            var source = await File.ReadAllTextAsync(filePath, cancellationToken);
+            var markdown = ExtractBuiltInBody(source);
 
             descriptors[pathKey] = new BuiltInDocumentDescriptor
             {
@@ -742,6 +744,54 @@ public partial class WikiDocumentService
         }
 
         return builder.ToString().TrimEnd();
+    }
+
+    // 仅识别仓库约定的文件头。遇到普通分隔线、正文或未闭合的头部时保留原文。
+    private static string ExtractBuiltInBody(string source)
+    {
+        if (!source.StartsWith("---\n", StringComparison.Ordinal) &&
+            !source.StartsWith("---\r\n", StringComparison.Ordinal))
+        {
+            return source;
+        }
+
+        var hasMetadata = false;
+        var inHomeSection = false;
+        var start = source.IndexOf('\n') + 1;
+        while (start < source.Length)
+        {
+            var end = source.IndexOf('\n', start);
+            var line = source.AsSpan(start, (end < 0 ? source.Length : end) - start).TrimEnd('\r');
+            start = end < 0 ? source.Length : end + 1;
+            if (line.SequenceEqual("---"))
+            {
+                return hasMetadata ? source[start..].TrimStart('\r', '\n') : source;
+            }
+
+            if (line.IsWhiteSpace())
+            {
+                continue;
+            }
+
+            // 仅首页的 hero / features 含嵌套键。缩进标题和普通列表可能是缺失结束符后的正文。
+            if (inHomeSection && line.StartsWith("  "))
+            {
+                var child = line.TrimStart();
+                if (child.StartsWith("- ")) child = child[2..];
+                if (FrontmatterKeyRegex.IsMatch(child)) continue;
+            }
+
+            if (!FrontmatterKeyRegex.IsMatch(line))
+            {
+                return source;
+            }
+
+            inHomeSection = line.TrimEnd() is "hero:" or "features:";
+            hasMetadata |= line[..line.IndexOf(':')] is "maintenance" or "status" or "authority" or "layout" or "title"
+                or "productVersion" or "releaseTag" or "imageTag";
+        }
+
+        return source;
     }
 
     private static string ExtractBuiltInTitle(string markdownContent, string relativePath)

@@ -185,7 +185,7 @@ public class WikiDocumentAccessServiceTests
             .ReturnsAsync((long id) => documents.FirstOrDefault(document => document.Id == id));
         wikiDocumentRepository
             .Setup(repository => repository.QueryFirstAsync(It.IsAny<Expression<Func<WikiDocument, bool>>>()))
-            .ReturnsAsync((Expression<Func<WikiDocument, bool>> expression) => documents.FirstOrDefault(CompilePredicate(expression)));
+            .ReturnsAsync((Expression<Func<WikiDocument, bool>> expression) => documents.FirstOrDefault(WikiDocumentTestQuery.CompilePredicate(expression)));
         wikiDocumentRepository
             .Setup(repository => repository.QueryPageAsync(
                 It.IsAny<Expression<Func<WikiDocument, bool>>?>(),
@@ -204,7 +204,7 @@ public class WikiDocumentAccessServiceTests
                 Expression<Func<WikiDocument, object>>? _,
                 OrderByType _) =>
             {
-                var filtered = expression == null ? documents.ToList() : documents.Where(CompilePredicate(expression)).ToList();
+                var filtered = expression == null ? documents.ToList() : documents.Where(WikiDocumentTestQuery.CompilePredicate(expression)).ToList();
                 return (filtered.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList(), filtered.Count);
             });
         wikiDocumentRepository
@@ -217,7 +217,7 @@ public class WikiDocumentAccessServiceTests
                 Expression<Func<WikiDocument, bool>>? expression,
                 Expression<Func<WikiDocument, object>> _,
                 OrderByType _,
-                int _) => expression == null ? documents.ToList() : documents.Where(CompilePredicate(expression)).ToList());
+                int _) => expression == null ? documents.ToList() : documents.Where(WikiDocumentTestQuery.CompilePredicate(expression)).ToList());
 
         var revisionRepository = new Mock<IBaseRepository<WikiDocumentRevision>>();
         var consoleAuthorizationService = new Mock<IConsoleAuthorizationService>();
@@ -271,20 +271,5 @@ public class WikiDocumentAccessServiceTests
             VoIsDeleted = source.IsDeleted,
             VoCreateTime = source.CreateTime,
         };
-    }
-
-    private static Func<WikiDocument, bool> CompilePredicate(Expression<Func<WikiDocument, bool>> expression)
-    {
-        var parameter = Expression.Parameter(typeof(WikiDocument), "document");
-        var body = new WikiDocumentParameterVisitor(parameter).Visit(expression.Body)!;
-        return Expression.Lambda<Func<WikiDocument, bool>>(body, parameter).Compile();
-    }
-
-    private sealed class WikiDocumentParameterVisitor(ParameterExpression replacement) : ExpressionVisitor
-    {
-        protected override Expression VisitParameter(ParameterExpression node)
-        {
-            return node.Type == typeof(WikiDocument) ? replacement : base.VisitParameter(node);
-        }
     }
 }

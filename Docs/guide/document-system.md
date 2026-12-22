@@ -1,10 +1,12 @@
+---
+maintenance: living
+---
+
 # 文档系统设计与实施方案
 
 > 本文定义 Radish 统一文档体系的长期边界，覆盖 **固定文档挂载**、**在线文档管理**、**正式 Web Author 协作**、**Console 审核治理** 与 **Markdown 导入导出**。
 >
-> **状态**：公开阅读、普通作者协作、Wiki 附件与 Console 权威治理均已完成代码和静态门禁，等待 R3-C05 成组运行态验收
->
-> **最后更新**：2026-08-13
+> [R3-C05 成组验收](../records/f4-r-r3-c05-console-dashboard-governance-stage-acceptance-2026-08-13.md)已通过 PC / Mobile 的筛选 URL 恢复、真实分页和治理入口等阅读路径。该记录不证明状态写入。
 >
 > **关联文档**：
 > - [前端设计文档](/frontend/design)
@@ -210,29 +212,21 @@ Docs/
 
 ### 5.1 目录约定
 
-固定文档直接放在 `Docs/` 下，按目录分类：
-
-- `Docs/architecture/`
-- `Docs/guide/`
-- `Docs/frontend/`
-- `Docs/features/`
-- `Docs/deployment/`
-- `Docs/changelog/`
-- `Docs/images/`
+固定文档位于 `Docs/`，目录涵盖架构、指南、功能、前端、部署、规划、记录与历史。可同步的导航使用 `index.md`，仓库专用的 `README.md` 不作为站内链接目标。文件名应能生成非空且唯一的 slug。静态资源另按允许目录处理。
 
 ### 5.2 启动同步
 
 API 启动时执行固定文档同步：
 
-- 扫描 `Docs/**/*.md`；
-- 读取标题、摘要、正文；
+- 递归扫描 `Docs/**/*.md`，跳过各级 `README.md`。目录 `index.md` 对应目录节点，其他缺失的父节点自动生成。
+- 仅识别文件开头以独立 `---` 包围、包含仓库元数据键的文件头。首页 `hero` 和 `features` 支持缩进的键值与对象列表，普通缩进标题或列表保留为正文。标题、摘要、固定页、目录说明和版本 1 都使用该正文，列表搜索按标题、slug、摘要匹配。正文分隔线、未闭合分隔和源文件保留原样，发布脚本仍从原文件读取发布字段。
 - 自动写入 / 更新固定文档索引；
-- 自动补目录节点；
+- 路径归一化后生成最长 80 字符的 slug。移动或改名可能产生新 slug，旧固定页从同步集合消失后会被软删除。保留既有入口并检查碰撞。
 - 将站内链接重写为文档应用可跳转链接；
 - 将图片等资源重写为 `StaticAssetsRequestPath` 可访问路径；
 - 固定文档视为只读内容，编辑请求应被拒绝。
 
-当前又补了一层启动守卫：
+启动前置检查与异常处理如下。
 
 - `WikiBuiltInDocumentStartupSync` 先查询两张表是否存在，再按 `Document.ShowBuiltInDocs` 和表状态决定是否同步；关闭展示仍保留这两次既有查询，跳过原因优先为 `disabled`；
 - `WikiDocument / WikiDocumentRevision` 缺表时记录 `document.builtin_sync_skipped`，原因分别为 `both-tables-missing / document-table-missing / revision-table-missing`；排障动作是先执行 `DbMigrate apply`，再恢复同步；
@@ -471,9 +465,9 @@ WebOS 文档应用当前实现以单应用工作台为主，并转入稳定维�
 - 文档应用浅色 UI 与 Markdown 正文 / 代码样式已完成第二轮收口；
 - 基础前端纯逻辑回归基线。
 
-基于以上结果，当前判断为：
+维护判断如下。
 
-- **文档应用公开阅读、普通作者贡献与协作、Console 审核治理均已完成成组验收并进入稳定维护**；
+- 公开阅读、作者贡献与 Console 治理按已验收场景维护。R3-C05 仅覆盖所列读取路径，发布、下架、回滚等写入须查相应操作记录；
 - **P3-12 的公开阅读、正式 Web 作者入口和 Console 文档治理已完成首批拆分**；
 - 当前没有公开阅读、普通作者协作或既有治理阻断；未审核正文、批准但未发布正文和已驳回草稿均保持公开隔离；
 - 目录治理能力先维持当前父级禁选、回收站与排序建议方案，不继续提前扩成拖拽式重排；
