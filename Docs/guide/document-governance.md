@@ -1,3 +1,7 @@
+---
+maintenance: normative
+---
+
 # 文档篇幅治理
 
 本文定义 `Docs/` 固定文档的篇幅、拆分和索引规则，目标是降低开发者、用户和 AI / Agent 的阅读成本。
@@ -20,7 +24,8 @@
 
 | 文档类型 | 典型位置 | 软上限 | 硬上限 |
 | --- | --- | ---: | ---: |
-| Agent 根入口 | `AGENTS.md`、`CLAUDE.md` | `180` 行 | `250` 行 |
+| Agent 根入口 | `AGENTS.md` | `180` 行 | `300` 行 / `20 KB` |
+| 兼容指针 | `CLAUDE.md` | — | 精确三行模板 |
 | 入口 / 索引 | `Docs/index.md`、`Docs/README.md`、目录 `index.md`、`Docs/planning/current.md` | `300` 行 | `500` 行 |
 | 当前规划 / 当前进度 | `Docs/development-plan.md`、`Docs/planning/current.md` | `300` 行 | `500` 行 |
 | 架构 / 规范 / 设计 | `Docs/architecture/`、`Docs/frontend/`、`Docs/guide/` 中的稳定规则文档 | `600` 行 | `900` 行 |
@@ -47,15 +52,15 @@
 ## 索引要求
 
 - 拆分文档后，应同步更新 `Docs/README.md`、对应目录 `index.md` 或专题入口。
-- 短入口应链接到长文档，而不是复制长文档正文。
+- 短入口用链接指向长文档。固定页以 `index.md` 提供站内入口，仓库目录的 `README.md` 不进入 Wiki 同步。指向仓库源码、站外目录的 README、设计稿或机器证据时，使用仓库浏览链接或标注仓库路径。站内静态资源仅开放 `images/` 下允许的文件。路径或目录名变化要核对旧 slug 及现有引用，见[同步机制](document-system.md)。
 - 同一主题出现多个文件时，应明确哪个文件是当前真相源，哪个文件是历史记录或参考资料。
-- `AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致，并通过 `npm run check:docs` 验证。
+- 启动规则只维护 `AGENTS.md`，`CLAUDE.md` 保持三行 `@AGENTS.md` 指针，并通过 `npm run check:docs` 验证。
 
 <a id="planning-hierarchy"></a>
 
 ## 规划层级与进度来源
 
-- 整体规划由[开发路线图](../development-plan.md)承载目标、范围、优先级和阶段出口；[能力专题地图](../planning/topics.md)是大专题 / 子专题的唯一归属索引。
+- 整体规划由[开发路线图](../development-plan.md)承载目标、范围、产品层次和阶段出口；[能力专题地图](../planning/topics.md)是大专题 / 子专题的唯一归属索引。
 - 大专题维护用户价值、能力边界、设计来源、依赖、子专题和整体完成条件；子专题维护具体场景、输入输出、正常 / 失败 / 恢复路径、任务、分期交付、验收和证据。可以复用 Features、Guide、Frontend 或文档内章节，不按目录强行迁移。
 - 每个子专题及实施任务只有一个主要归属；跨领域协同引用原任务，不新建同名状态副本。F、P、L、平台和阶段是交付维度，既有编号与契约保留。
 - 详细执行状态维护在专题或具名实施切片；current 汇总活跃范围、阻塞、下一步和停止线。records / changelog 记录实际结果，旧记录中的下一步只按记录日期理解。

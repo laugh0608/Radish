@@ -46,11 +46,8 @@ echo "[check-docs] 检查 Docs/ 与根目录治理文档的 UTF-8、BOM、疑似
   printf '%s\0' "${community_documents[@]}"
 } | node Scripts/check-repo-hygiene.mjs --stdin-z --skip-document-length-warnings
 
-echo "[check-docs] 检查 Markdown 本地相对链接。"
-{
-  find Docs -type f -name '*.md' -print0
-  printf '%s\0' README.md SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md AGENTS.md CLAUDE.md
-} | node Scripts/check-markdown-links.mjs --stdin-z
+echo "[check-docs] 检查全仓 Markdown 本地链接和内置文档路径冲突。"
+node Scripts/check-repository-markdown.mjs "${community_documents[@]}"
 
 echo "[check-docs] 检查 Docs/ Markdown Frontmatter 受控值。"
 node Scripts/check-doc-frontmatter.mjs

@@ -1,3 +1,7 @@
+---
+maintenance: normative
+---
+
 # ADR 0001: Branch And PR Governance
 
 更新时间：2026-12-01
@@ -16,7 +20,7 @@ Accepted
 - PR 模板
 - `Repo Quality` GitHub Actions 工作流
 - `Docs/guide/validation-baseline.md` 中统一的最小验证基线
-- `AGENTS.md`、`CLAUDE.md` 两份长期同步的 AI 协作文件
+- AI 协作入口 `AGENTS.md` 和兼容指针 `CLAUDE.md`
 
 如果这些规则只零散存在于脚本、workflow、协作文件和口头约定中，而没有一份正式决策文档统一收口，后续容易出现以下问题：
 
@@ -112,7 +116,7 @@ Accepted
   - 已明确 `validate:baseline:quick`、`validate:baseline`、`validate:baseline:host` 的使用边界
 - 多入口 AI 协作文件
   - `AGENTS.md`、`CLAUDE.md`
-  - 当前已明确要求两份文件保持“基本复制”和长期同步，避免协作规范分叉
+  - 原先的双份同步已由[单一正文约定](../guide/agent-collaboration.md)取代。只维护 `AGENTS.md`，`CLAUDE.md` 固定为三行指针
 
 ## 影响
 

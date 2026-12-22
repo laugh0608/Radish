@@ -44,8 +44,10 @@ statusNote: 等待上游契约确认（仅 partial / blocked 时必填）
 | 分级 | 触发条件 | 必需同步动作 |
 | --- | --- | --- |
 | **A 级** | 改变架构分层、公开契约、安全/隐私边界、数据格式或他人按文档做事的方式 | 同批更新对应专题正文与 `Docs/planning/current.md` |
-| **B 级** | 推进既有计划进度、完成阶段验收或切换活跃阻塞 | 仅更新 `Docs/planning/current.md`（必要时补周志或记录） |
+| **B 级** | 推进既有计划进度、完成阶段验收或切换活跃阻塞 | 按[规划层级与进度来源](guide/document-governance.md#planning-hierarchy)将详细结论归回专题或切片，`Docs/planning/current.md` 摘要同步，必要时补周志或记录 |
 | **C 级** | 纯内部实现微调、局部修缺陷、不影响既有文档口径 | 仅写清晰的 Conventional Commit，不制造冗余文档改动 |
+
+A、B 级如涉及模块、依赖关系、进度或验收结论变化，同批按[架构与进度图同步](guide/agent-collaboration.md#architecture-map-sync)更新相关节点、关系和证据链接。
 
 ## 4. 纯导航索引、`deprecated/` 留档与方案写法
 

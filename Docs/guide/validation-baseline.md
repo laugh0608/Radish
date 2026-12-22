@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 验证基线说明
 
 > 本页说明现有验证入口、实际覆盖范围与使用方式。入口最初由 `M13` 收束；当前阶段以[当前进行中](/planning/current)为准。
@@ -79,9 +83,9 @@ npm run validate:candidate
   - 将 Git `core.hooksPath` 指向仓库内的 `.githooks`
   - 启用 `pre-commit` 与 `commit-msg` 本地拦截
 - `check:docs`
-  - 先校验 `AGENTS.md` 与 `CLAUDE.md` 全文逐字节一致，再通过 `./Scripts/check-docs.sh` 全量扫描 `Docs/` 与根目录 `README.md / SECURITY.md / CONTRIBUTING.md / CODE_OF_CONDUCT.md / AGENTS.md / CLAUDE.md / LICENSE`，包含未跟踪的新文档
+  - `./Scripts/check-docs.sh` 校验 `CLAUDE.md` 三行指针、根治理文件和 `Docs/` 文本卫生、已有 Frontmatter 的受控值，检查全仓 Markdown 相对链接与本机路径，以及固定文档 slug 冲突。包括未跟踪且未忽略的 Markdown 文件，存量无元数据的页面仍可通过。
   - 复用仓库卫生检查器，阻断非法 UTF-8、UTF-8 BOM、`U+FFFD`、常见乱码特征、错误换行和缺失末尾换行；该专用入口不输出篇幅治理提醒
-  - 同时检查 Markdown 中指向仓库文件或目录的本地相对链接；外部 URL、页内 anchor、正式站内绝对路由和 fenced code 示例不按本地文件误判
+  - `npm run check:markdown-links:self-test` 复核链接与 slug 正反例。普通站内路由、外部网址、锚点和代码示例不按仓库文件检查。固定文档检查涵盖真实路径、目录节点和 80 字符截断，未连接数据库，无法证明线上 slug 可用或旧链接没有丢失。
 - `check:repo-hygiene`
   - 全量检查仓库已跟踪文本文件的 UTF-8 / BOM / 换行符 / 末尾换行 / 尾随空格
   - 适合治理历史文本问题时使用
@@ -204,7 +208,7 @@ npm run validate:candidate
   - 身份语义专题聚合入口，不替代默认 baseline
   - 分别执行运行时散点 Claim 读取、协议输出回退风险与外部 LongId 字符串安全扫描；外部 LongId 字符串安全扫描已作为固定子项接入，覆盖 Console / Web / Flutter 高信号外部 ID、ID 集合类型与数值化转换口径，并按 Windows 与 macOS / Linux 分流脚本入口
   - 运行身份语义后端定向测试，覆盖 `ClaimsPrincipalNormalizer`、`HttpContextUser`、`AccountController`、`AuthorizationController`、`UserInfoController`，以及 API JWT audience、Auth transport security、Gateway Forwarded Proto 和 compose 暴露面契约
-  - [Gateway 标准发现与 JWKS 测试](../../Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)在内存中使用实际 YARP 路由配置、OpenIddict 与临时密钥，按 `jwks_uri` 核对签名公钥，同时验证公开源、方法、路径和上游故障。真实 HTTPS 入口的[运行验收](./authentication.md#oidc-gateway-check)单独执行
+  - [Gateway 标准发现与 JWKS 测试](https://github.com/laugh0608/Radish/blob/dev/Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)在内存中使用实际 YARP 路由配置、OpenIddict 与临时密钥，按 `jwks_uri` 核对签名公钥，同时验证公开源、方法、路径和上游故障。真实 HTTPS 入口的[运行验收](./authentication.md#oidc-gateway-check)单独执行
 - `validate:backend`
   - 后端 / API 专题聚合入口，不替代默认 baseline
   - 运行 `dotnet build Radish.slnx -c Debug --warnaserror` 与 `dotnet test Radish.Api.Tests`；远程 `Backend Guard` 固定提供 PostgreSQL 17，不会把环境集成测试静默跳过；所有带 `Database=PostgreSQL` trait 的测试类由约束测试强制进入独占 collection，避免 SqlSugar CodeFirst 进程级状态并发串扰不同 schema
@@ -267,133 +271,7 @@ https://localhost:5000/console/
 - 若导航 JSON 由服务端内部自行 `JsonSerializer` 生成，需额外确认其中的对象 ID 是否已显式写成字符串；不能默认依赖 API / SignalR 的全局 `long -> string` converter
 - forum 当前主线相关入口若命中上述场景，默认按阻断级回归处理，因为仓库里已经发生过 Snowflake 大整数被截断导致“对象存在但打开失败”的真实故障
 
-当前批次与 forum 主线直接相关的人工确认面：
-
-- 公开阅读：`/forum/post/:postId` 直链在移动公开壳层下打开时，帖子 ID 保持原始字符串；该参数可为 `Post.PublicId` 或旧 long 字符串，新增分享 / 回流入口默认优先生成 `PublicId` 路径
-- 通知跳转：通知中心点击 forum 相关通知时，优先消费字符串化 `extData.postPublicId`，缺失时再回退旧 `postId` 字符串；不因大整数 ID 被前端当作 `number` 拒绝
-- 浏览回跳：个人主页浏览记录、桌面最近浏览和 Flutter 最近访问命中 forum / docs 时，`routePath / targetId` 回跳不再经过 `Number(...)` 降精度，且优先使用 `postPublicId / targetSlug / PublicId` 回到详情
-- 我的轻回应回看：WebOS 与 Flutter 从“我的轻回应”回到帖子详情时，优先使用 `VoPostPublicId`，旧 `VoPostId` 只作为字符串 fallback；详情加载成功后再使用真实内部 `VoId` 访问评论、轻回应和定位接口
-- 深链 / 窗口参数：`openOrReuseApp('forum', appParams)` 与 forum 窗口首屏解析对 `postPublicId / postId / commentId` 继续保持字符串口径，先用 `postPublicId` 或旧 `postId` 确定帖子，再用 `commentId` 做评论定位
-- 可见文案：公开分享、通知、最近阅读、我的轻回应、个人公开页回跳和 forum 详情普通文案不应展示长帖子 ID、评论 ID、作者 ID 或分类 ID；旧 long 只承担兼容打开或内部定位
-- 列表补查：公开列表、桌面列表与搜索结果若批量补查 forum 神评预览，返回对象的 `postId` 键不得再经 `Number(...)` 转回前端映射，否则大整数帖子会出现“帖子可读但神评摘要丢失”的隐性回归
-- 通知附加对象：forum 相关通知若在 `extData` 里附带额外业务对象 ID（如 `lotteryId`），这些字段也必须由服务端显式序列化为字符串，不能只保证主 `postId` 正确而让附加 ID 继续落成 JSON number
-
-当前批次与个人公开页首批直接相关的人工确认面：
-
-- 公开个人页：`/u/:id` 直链在公开壳层下打开时，`id` 可以是 `usr_...` PublicId 或旧 LongId 字符串，均不得被前端数值化；旧 LongId 加载成功后应 replace 到 `/u/usr_...`，PublicId 路由刷新仍应正常读取同一用户
-- 分页规范化：`/u/:id` 的 `tab / page` 会稳定回写到 URL；若直接打开越界页码，当前会 replace 收口到最后一页，而不是停留在空页 URL
-- forum 作者跳转：公开 forum 列表、帖子详情与评论作者入口跳到 `/u/:id` 时，优先使用 `User.PublicId`；缺少公开标识时仍不因大整数用户 ID 被前端当作 `number` 而打开失败
-- 公开个人页回跳：从公开个人页点击帖子 / 评论对应入口跳回 `/forum/post/:postId` 时，`postId` 继续保持字符串口径
-- 登录态识别：直接打开 `/u/:id` 时，公开壳层也会完成认证初始化；登录用户查看自己主页时，不会因为 `userStore` 未预热而误显示关注按钮
-- 公开个人页分享：`/u/:id` 顶部复制入口应优先复制 `/u/usr_...` canonical 链接，不包含 `/desktop`、窗口参数或临时来源状态；嵌入浏览器 / 权限受限上下文应走同步 textarea fallback，避免误报复制失败
-
-当前批次与公开榜单首批直接相关的人工确认面：
-
-- 公开榜单：`/leaderboard` 与 `/leaderboard/:type` 直链在公开壳层下打开时，会直接进入榜单阅读页，而不是回到桌面 `Shell`
-- 类型切换：切换不同榜单类型后，URL 会稳定回写到对应规范路径；默认经验榜单收口到 `/leaderboard`，其他榜单继续落到 `/leaderboard/:type`，刷新后仍能恢复当前榜单
-- 经验展示：默认经验榜单页 `/leaderboard` 当前会额外补一块只读的“经验体系公开展示”说明区；兼容直链 `/leaderboard/experience` 会自动收口回 `/leaderboard`，且不会把“我的经验明细 / 经验交易记录”搬进公开壳层
-- 用户跳转：用户类榜单点击排行项时，优先使用 `voUserPublicId` 跳到 `/u/usr_...`；缺少公开标识时才用旧 `voUserId` 字符串兼容，不因大整数用户 ID 被前端当作 `number` 而打开失败
-- 榜单回跳：从 `/discover` 或公开榜单进入 `/u/usr_...` 后，返回动作会优先回到原榜单与公开来源链路，而不是异常跳桌面或退回其他专题默认页
-- 登录增强：直接打开 `/leaderboard` 时，公开壳层也会完成认证初始化；登录用户在用户类榜单下可见“我的排名”，未登录或商品类榜单不会误显示该信息
-- 商品只读边界：热门商品榜单本身只做公开排行阅读；商品行可以进入公开商品详情，但不得直接发起购买或跳到订单、背包、资产和其他账号工作流，购买仍只由商品详情的登录回流入口承接
-
-当前批次与公开商城浏览首批直接相关的人工确认面：
-
-- 公开商城首页：`/shop` 直链在公开壳层下打开时，会直接进入公开商城首页，而不是回到桌面 `Shell`
-- 列表状态：`/shop/products` 的 `category / q / page` 会稳定回写到 URL，刷新后仍能恢复商品列表上下文
-- 详情直链：`/shop/product/:productId` 直链在公开壳层下打开时，会直接进入只读商品详情，而不是要求先登录或回落桌面窗口
-- 来源返回：从 `/discover` 或 `/shop/products` 进入 `/shop/product/:productId` 后，详情页返回动作会优先回到原公开来源，而不是一律退回默认商品列表
-- 来源返回持久化：公开详情来源返回状态保存在 `history.state`，刷新或浏览器历史恢复后仍应保留来源返回语义，但复制链接、canonical、Open Graph 和 sitemap 不应带入该状态
-- 外部 ID：公开商品详情路由与前端读取链路不会把外部 `productId` 强制扩大成前端 `number`，刷新和回跳时保持原始字符串口径
-- 可见文案：公开商品详情 head title / description、最近浏览卡片和回流提示不应直接回显旧 long `productId`；`/shop/product/:productId` 仍作为当前兼容 canonical 与打开路径保留
-- 公开详情购买意图：公开商品详情 canonical 仍为 `/shop/product/:productId`；登录后继续购买使用 `/shop/product/:productId?intent=purchase`，该 intent 不进入 canonical、Open Graph 或 sitemap
-- 登录后购买回流：未登录用户从公开商品详情触发购买时，应保存 `/shop/product/:productId?intent=purchase` 一次性返回路径；OIDC 回调成功后恢复到原商品详情，随后购买按钮继续走登录态购买流程
-- 订单 / 背包正式 Web：`/shop/orders`、`/shop/order/:orderId`、`/shop/inventory` 要求登录后消费，匿名态不应误显空订单或空背包；购买成功和订单通知应优先进入正式 Web 订单详情
-- WebOS 深链兼容：`/desktop?app=shop&productId=...`、`orderId=...`、`view=orders`、`view=inventory` 仍作为历史工作台深链保留，但不作为普通浏览器默认购买回流验收目标
-
-当前批次与公开社区分发页首批直接相关的人工确认面：
-
-- 公开分发页：`/discover` 直链在公开壳层下打开时，会直接进入公开社区分发页，而不是回到桌面 `Shell`
-- 聚合跳转：forum / docs / leaderboard / shop 四个区块里的卡片与“查看全部”入口会继续落在 Public Content Shell，不会跳桌面或带出多窗口语义
-- 来源返回：从 `/discover` 进入 `/forum/post/:postId`、`/docs/:slug` 或 `/shop/product/:productId` 后，详情页返回动作会优先回到 `/discover`，而不是退回各专题默认列表
-- 统一入口：forum / docs / leaderboard / shop / `u/:id` 顶部的“社区发现”轻入口会稳定回到 `/discover`，不会异常跳桌面或丢失公开壳层样式
-- 真实链接：公开内容卡片和用户内容入口保留真实公开 `href`；普通点击可保留来源返回，新标签打开和复制链接不应丢到桌面或带入来源状态
-- 只读边界：公开分发页当前只承载公开内容分发与只读跳转，不扩展登录后工作台动作、桌面治理入口或其他重交互能力
-
-当前批次与 forum 公开详情轻参与直接相关的人工确认面：
-
-- 详情直链：`/forum/post/:publicId` 或旧 long 兼容路径在公开壳层下打开时，会直接进入公开帖子详情，不回退到桌面 `Shell`
-- 匿名阅读：未登录状态可以阅读正文、轻回应墙和评论树
-- 登录回流：匿名用户触发轻回应、根评论、回答、作者编辑或历史查看时，只保存 `/forum/post/:postId?intent=quickReply|comment|answer|edit|history` 一次性返回路径；OIDC 回调后回到同一详情并聚焦对应输入区
-- 发帖入口：`/forum/compose` 未登录访问应保存正式 Web 返回路径，登录后回到发帖现场；发帖成功后进入正式 Web 帖子详情
-- 登录参与：已登录用户可在公开详情直接发布轻回应和两级回帖，并执行帖子 / 回帖点赞与 reaction；成功后按服务端回包和实时事件更新局部状态
-- 分享边界：复制链接、canonical、OpenGraph、JSON-LD 和 sitemap 不携带 `intent`、`commentId`、来源状态或桌面窗口参数
-- 工作台边界：公开详情不新增点赞 / reaction 专属 intent，也不承接投票提交、删除、举报治理和完整通知中心；WebOS 三栏工作台、Dock、窗口参数和 `openApp` 语义不迁入正式 Web 作者态
-
-当前批次与 forum 公开分类首批直接相关的人工确认面：
-
-- 分类直链：`/forum/category/:categoryId` 直链在公开壳层下打开时，会直接进入公开分类阅读页，而不是回到桌面 `Shell`
-- 路由收口：旧 `/forum?category=...` 链接继续兼容，但会稳定收口到 `/forum/category/:categoryId`，刷新后仍能恢复当前分类、排序与分页状态
-- 分类上下文：公开分类页会展示分类标题、简介或兜底描述，以及帖子数等只读上下文；分类资料读取失败时会给出只读降级提示
-- 分类异常态：不存在或不可访问的 `categoryId` 会给出公开壳层状态页，而不是静默回退到全部帖子或空白页
-- 范围边界：公开分类首批当前只承载分类阅读；标签点击会继续回落到公开标签直达，进入公开详情后才允许登录后轻回应、两级回帖、点赞与 reaction；分类页自身不开放发帖、评论回复、点赞或其他桌面互动动作
-
-当前批次与 forum 公开搜索首批直接相关的人工确认面：
-
-- 搜索直链：`/forum/search` 直链在公开壳层下打开时，会直接进入公开搜索页，而不是回到桌面 `Shell`
-- URL 回写：关键词、排序、时间范围与分页会稳定回写到 `q / sort / range / start / end / page`，刷新后仍能恢复当前搜索上下文
-- 返回链路：从公开搜索结果进入 `/forum/post/:postId` 后，返回时会回到原来的搜索结果，而不是丢失到默认列表
-- 外部 ID：公开搜索结果点击帖子、作者与详情内回跳时，`postId / userId` 继续保持字符串口径，不因大整数被前端当作 `number` 而打开失败
-- 列表补查：公开搜索结果读取批量神评预览返回值时，帖子 ID 键不会再经 `Number(...)` 转回前端映射，避免大整数帖子出现“搜索结果可读但神评摘要丢失”
-- 范围边界：公开搜索首批当前只承载关键词检索、时间范围过滤、排序分页与帖子详情阅读；标签点击会继续回落到公开标签直达，进入公开详情后才允许登录后轻回应、两级回帖、点赞与 reaction；搜索页自身不开放发帖、评论回复、点赞或其他桌面互动动作
-
-当前批次与 forum 公开标签首批直接相关的人工确认面：
-
-- 标签直链：`/forum/tag/:tagSlug` 直链在公开壳层下打开时，会直接进入公开标签阅读页，而不是回到桌面 `Shell`
-- 标签 canonical：若通过旧中文标签名或其他非 canonical slug 打开公开标签页，当前会在读取成功后回写到稳定的 ASCII canonical 路径
-- URL 回写：标签页的 `sort / page` 会稳定回写到 URL，刷新后仍能恢复当前标签上下文
-- 返回链路：从公开标签列表进入 `/forum/post/:postId` 后，返回时会回到原来的标签结果，而不是丢失到默认列表
-- 标签异常态：不存在或不可公开访问的 `tagSlug` 会给出只读状态页，而不是静默回退到全部帖子列表
-- 标签跳转：公开列表卡片、帖子详情中的标签点击会统一跳到 `/forum/tag/:tagSlug`，不再停留在纯展示文本
-- 结构化类型直达：公开列表卡片、帖子详情中的“问答 / 投票 / 抽奖”徽标当前会统一跳到 `/forum/question`、`/forum/poll` 与 `/forum/lottery`
-- SQLite 本地稳定性：若本轮同时改到公开标签 slug 解析、仓储通用读查询或后台作业读取链路，宿主重启后需额外确认 `ShopJob / PostLotteryJob` 不再出现 `reader is closed / FieldCount when reader is closed`，并确认公开标签直链不会再触发 `near \"(\": syntax error`
-- 范围边界：公开标签首批当前只承载标签上下文、帖子列表阅读、排序分页与帖子详情阅读，进入公开详情后才允许登录后轻回应、两级回帖、点赞与 reaction；标签页自身不开放标签关注、标签订阅、发帖、评论回复、点赞、投票或其他桌面互动动作
-
-当前批次与 forum 公开结构化类型直达直接相关的人工确认面：
-
-- 类型直链：`/forum/question`、`/forum/poll` 与 `/forum/lottery` 直链在公开壳层下打开时，会直接进入对应公开类型列表，而不是回到桌面 `Shell`
-- 排序规范：类型页 `sort` 参数会按类型约束自动规范化；问答页仅接受 `newest / pending / answers`，投票页仅接受 `newest / hottest / votes / deadline`，抽奖页仅接受 `newest / hottest`，非法排序值会 replace 收口到对应默认值
-- 分页规范化：类型页 `page` 会稳定回写到 URL；若直接打开越界页码，当前会 replace 收口到最后一页，而不是停留在空页 URL
-- 返回链路：从公开类型列表进入 `/forum/post/:postId` 后，返回时会回到原来的类型结果，并保留 `sort / page` 上下文，而不是丢失到默认列表
-- 类型跳转：公开列表卡片、帖子详情中的“问答 / 投票 / 抽奖”徽标会统一跳到对应公开类型列表，不再停留在纯展示徽标
-- 范围边界：公开类型页首批当前只承载结构化帖子列表阅读、排序分页与帖子详情阅读，进入公开详情后才允许登录后轻回应、两级回帖、点赞与 reaction；类型页自身不开放提问、发起投票、参与抽奖、评论回复、点赞、投票提交或其他桌面互动动作
-
-当前批次与 docs 公开阅读首批直接相关的人工确认面：
-
-- 目录直链：`/docs` 直链在公开壳层下打开时，会直接进入公开文档目录，而不是回到桌面 `Shell`
-- 详情直链：`/docs/:slug` 直链在公开壳层下打开时，会直接进入公开文档正文阅读，而不是要求先进入桌面文档应用
-- 目录回跳：从 `/docs` 进入 `/docs/:slug` 后，返回时会回到原目录浏览态，并保持目录滚动位置，而不是回退成桌面窗口或异常丢失浏览态
-- 来源返回：从 `/discover` 进入 `/docs/:slug` 后，详情页返回动作会优先回到 `/discover`，而不是退回 docs 默认目录
-- canonical 与兼容路径：旧 `__documents__` 链接、非 canonical slug 与保留字冲突路径会继续落在公开 docs 壳层；普通文档会收口到 canonical 公共路径，不会误落到错误路由
-- 可见文案：旧 `/wiki/doc/{id}` / `/docs/{id}` long 兼容路径只用于打开能力，公开 docs 详情、Flutter 文档上下文和桌面最近浏览不应把 long 数字路径当作可读标题或说明展示
-- 只读边界：公开 docs 首批当前只承载目录浏览、正文阅读、文档内链跳转与最小分享能力，不开放编辑、发布、回收站、版本历史或其他桌面治理动作
-
-当前批次与 docs 公开搜索首批直接相关的人工确认面：
-
-- 搜索直链：`/docs/search` 直链在公开壳层下打开时，会直接进入公开搜索页，而不是回到桌面 `Shell`
-- URL 回写：关键词与分页会稳定回写到 `q / page`，刷新后仍能恢复当前搜索上下文
-- 返回链路：从公开搜索结果进入 `/docs/:slug` 后，返回时会回到原来的搜索结果，而不是丢失到默认目录
-- 文档详情：搜索结果点击进入详情后，正文、元信息与只读边界保持和公开阅读首批一致，不误出现编辑、发布、回收站或版本历史入口
-- 内链兼容：正文里的 docs 内链继续优先落在公开 docs 壳层；若命中保留字冲突，仍能通过兼容路径进入正确文档
-- 范围边界：docs 公开搜索首批当前只承载关键词检索、结果分页与正文阅读，不开放分享入口、管理态筛选或其他桌面治理动作
-
-当前批次与 docs 公开分享入口首批直接相关的人工确认面：
-
-- 分享入口：打开 `/docs/:slug` 时，公开详情页会展示“复制链接”入口，但不会出现桌面文档应用里的编辑、发布、回收站或版本历史动作
-- 复制结果：点击分享入口后，会复制当前公开文档的 canonical 公共链接，而不是桌面窗口路由、内部 API 地址或兼容重写前的旧地址；若详情由兼容路径或非 canonical slug 打开，当前也会先收口后再复制
-- 反馈提示：复制成功与失败时，都有轻量反馈文案；失败不会打断当前阅读
-- 搜索回跳：从 `/docs/search` 进入详情后执行复制，再返回，仍会回到原搜索结果，不会因为分享动作丢失浏览上下文
-- 范围边界：首批当前只提供复制公开链接，不开放海报生成、社交卡片编辑、分享统计或其他治理能力
+公开页受影响时，从[公开入口与回跳回归清单](public-navigation-regression.md)选择论坛、个人页、榜单、商城、发现或文档场景，核对登录回流、分享链接、失效目标和返回路径。通知分 Web 结构化目标与 Flutter 历史字段两条链路，见[实际缺口](../features/notification-center-deepening.md#flutter-forum-target)。
 
 ### 1. 日常提交前
 
@@ -639,77 +517,19 @@ npm run check:host-runtime -- --details --report-file .tmp/host-runtime-report.m
 
 ## Flutter 构建前字体准备
 
-在干净签出中，先进入 `Clients/radish.flutter` 并运行 `node tool/prepare-serif-font.mjs`，再执行 Flutter 测试或构建。已有字体缓存可用 `--verify` 离线复查。[固定版本与离线导入](../../Clients/radish.flutter/assets/fonts/noto/README.md)
+在 `Clients/radish.flutter` 检查字体缓存，详见[字体与平台步骤](flutter-platform-validation.md#flutter-构建前字体准备)。
 
 ## Flutter Android 平台测试 JDK 说明
 
-`Clients/radish.flutter` 的 Dart 层回归继续使用：
-
-```bash
-flutter test
-```
-
-实例连接改动可在 `Clients/radish.flutter` 使用已有依赖定向回归。下列用例覆盖服务器选择、回调与实例绑定、最近访问、旧通知格式和平台存储。通知替身含历史导航字段，仍需单独核对真实生产者的响应。
-
-```bash
-flutter test --no-pub test/native_instance_discovery_test.dart test/instance_auth_test.dart \
-  test/instance_follow_ups_test.dart test/notification_repository_test.dart \
-  test/platform_persistence_test.dart test/platform_services_test.dart
-```
-
-Android JVM 单测覆盖原生 OIDC 回调解析、待取队列和外部 ID 字符串化。无实例归属的外部论坛自动跳转已停用。使用 Android Studio 自带 JBR，在 macOS 的 `Clients/radish.flutter/android` 目录运行 `./gradlew :app:testDebugUnitTest`。Windows 本机执行这类测试时，不要使用系统默认 `java`。如果默认 JDK 是 `25.x`，当前 Gradle / Kotlin DSL 可能会在脚本解析阶段失败。
-
-Windows 下先把 `JAVA_HOME` 指向 Android Studio 自带 JBR，再运行 Gradle。
-
-```powershell
-cd Clients/radish.flutter/android
-$env:JAVA_HOME='D:\Program Files\JetBrains\Android Studio\jbr'
-.\gradlew.bat :app:testDebugUnitTest
-```
-
-如果 Android Studio 安装路径不同，使用对应安装目录下的 `jbr`。不要为了这条测试链路改用 Oracle / 系统默认 JDK，也不要把该失败误判为 Flutter handoff 或 OIDC 业务代码回归。
+Android JVM 使用 Android Studio 自带的 JBR。实例选择、回调、存储、通知旧格式与 JVM 测试命令见[平台验证](flutter-platform-validation.md#flutter-android-平台测试-jdk-说明)。
 
 ## Flutter iOS 原生构建说明
 
-修改 `Clients/radish.flutter` 下 iOS 壳层、OIDC callback、安全存储、entitlements 或插件接线后，除 Dart 测试与 `flutter analyze` 外，至少执行无签名 Simulator build 与 RunnerTests build-for-testing：
-
-```bash
-cd Clients/radish.flutter
-node tool/prepare-serif-font.mjs
-flutter build ios --simulator --debug --no-codesign
-
-cd ios
-xcodebuild build-for-testing -quiet \
-  -project Runner.xcodeproj \
-  -scheme Runner \
-  -sdk iphonesimulator \
-  -destination 'generic/platform=iOS Simulator' \
-  CODE_SIGNING_ALLOWED=NO
-```
-
-该门禁只验证 iOS 编译、Flutter plugin、Swift / Objective-C 与原生测试接线，不会启动 Gateway / Auth / API 或 Simulator，也不能替代 phone / tablet 真实运行验收。iOS 本地开发证书必须由运行命令显式 opt-in；Apple Team、签名、provisioning、真机和分发继续属于独立后置门禁，不提交到仓库。
+按[iOS 构建步骤](flutter-platform-validation.md#flutter-ios-原生构建说明)区分 Dart、Simulator 构建、RunnerTests 与实际运行。签名、会员和分发条件另验。
 
 ## Flutter Android 人工验收分层
 
-截至 `2026-05-04`，Flutter Android MVP 第一轮 RC 已完成并给出 Go 结论。后续若改动 `Clients/radish.flutter` 下 Android 壳层、`discover / forum / docs / profile` 原生页面、handoff、Android Back、OIDC 回调、本地复访状态、签名配置或 release 构建脚本，仍应按本节补对应开发阶段或 release 前验证。当前人工验收优先覆盖已经具备真实入口、真实数据或可稳定手工触发的链路：登录、退出、会话恢复、`discover / forum / docs / profile` 真实读取、forum feed、forum detail、评论阅读、评论分页、评论发布 / 回复、纯文本发帖与失败草稿保留、detail 原地登录续接、docs 搜索 / 内链、公开商城列表与商品详情、登录态单商品购买、订单 / 背包 / 钱包回流、公开详情链接复制、profile 复访、最近访问公开路由、轻回应发布，以及已登录壳层的通知列表回流和单条已读。
-
-**通知回流。** [双 AVD 实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)已验证列表和单条已读，真实 `PostCommented` 在旧列表中缺少目标，详情跳转尚未通过。复验时用另一账号创建真实评论，再从接收账号的站内通知进入本站帖子。携带评论 ID 时核对定位，返回时核对来源 tab。两站使用相同内部编号时还要核对帖子公开 ID 与已读归属。不可用目标保持只读。[回流方案](../features/notification-center-deepening.md#flutter-forum-target)
-
-单条已读成功后局部更新，失败保留原状态并提示。打开可跳转的未读论坛通知时也会尝试标记已读，失败不阻断详情打开。系统推送、完整通知中心、批量已读、删除通知和通知设置仍在 Android MVP 范围外。
-
-**帖子详情登录回流。** 游客从轻回应区、评论区或发帖入口登录后，应分别回到对应区域或输入表单。轻回应发布只刷新回应墙和成功提示，发布根评论或回复只局部更新评论区。具体步骤见 [Flutter README](../../Clients/radish.flutter/README.md)。
-
-Android MVP 本地 release APK 发布候选当前已完成首轮收口。涉及 Android 包身份、release signing、main manifest 权限、Gateway 基址或 RC 构建脚本时，除 Dart / Android 平台自动化外，还应确认：
-
-- `flutter build apk --release` 可产出 APK
-- release 包包含 main manifest 的 `INTERNET` 权限
-- Android 包身份保持 `com.radish.client`，应用显示名保持 `Radish`
-- 未配置正式签名时仍可回落到 debug signing 完成本地 RC 构建验证
-- 若准备外部分发，`.\gradlew.bat :app:checkReleaseSigningConfig` 应通过；该检查只验证签名材料前置，不提交真实密钥
-- 真实 `android/key.properties`、`.jks` 与 `.keystore` 不进入版本库
-- 真机使用 `localhost` 访问本机 Gateway 时，按实际端口设置 ADB 反向转发，检查基础读取与关键样式。登录另需启用[原生发现](./configuration.md#native-discovery)，确认 Flutter 与系统浏览器均信任站点
-
-**双实例验收。** 用[候选核验脚本](../../Clients/radish.flutter/tool/check-android-candidate.mjs)核对指定 APK 的签名、构建站点标记和 SHA-256，按[实测记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)回读两台设备的安装摘要。分别验证登录与退出、A → B → A、同编号内容、草稿处理、进程重建和单站故障恢复。单独加载临时 CA 的专用包须单列摘要和结果，原包仍需独立通过证书校验与业务流程。
+[人工验收分层](flutter-platform-validation.md#flutter-android-人工验收分层)分别记录 APK 摘要、签名、原包与专用包、受信入口和真实评论通知结果。旧格式测试通过无法证明新通知可回流。
 
 ## Tauri 正式弃用资产验证边界
 
@@ -734,6 +554,6 @@ Tauri 历史目录和专属桥接默认不再修改。若因安全或仓库卫�
 
 ## 二进制资产门禁
 
-本仓采用 [Radish 系列资产规则 v1](https://github.com/RadishIntelligence/.github/tree/main/asset-policy/v1)。单个二进制超过 5 MiB 时须登记例外，新增二进制合计超过 10 MiB 时提示复核。本仓的输出路径和例外以 [policy.tsv](../../.radish-assets/policy.tsv) 为准。
+本仓采用 [Radish 系列资产规则 v1](https://github.com/RadishIntelligence/.github/tree/main/asset-policy/v1)。单个二进制超过 5 MiB 时须登记例外，新增二进制合计超过 10 MiB 时提示复核。本仓的输出路径和例外以 [policy.tsv](https://github.com/laugh0608/Radish/blob/dev/.radish-assets/policy.tsv) 为准。
 
 新克隆在仓库根目录运行 `git config --local core.hooksPath .githooks` 启用本地钩子。PR 检查会核对新增提交中的资产。可用 `bash .radish-assets/check.sh --staged` 检查暂存区。

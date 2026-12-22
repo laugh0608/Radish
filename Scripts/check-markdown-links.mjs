@@ -77,18 +77,97 @@ function isCheckableLocalPath(destination) {
   );
 }
 
+function isMachinePath(destination) {
+  // 在排除站内路由和协议之前检查。保留普通 /guide/...、//host/... 和 https://localhost/...。
+  const value = destination.replaceAll('\\', '/');
+  return /^file:/iu.test(value) ||
+    /^\/?[a-z]:\//iu.test(value) ||
+    destination.startsWith('\\') ||
+    /^(?:~[^/]*|\$HOME|\$\{HOME\}|%USERPROFILE%)(?:\/|$)/iu.test(value) ||
+    /^\/(?:Users|home|root|private|tmp|Volumes|mnt|opt|var|usr|etc)\//u.test(value);
+}
+
+// 仓库卫生检查在安装前端依赖前运行。先去掉引用和列表容器，按容器内的缩进识别代码。
+function proseLines(source) {
+  const listIndents = [];
+  let quoteDepth = 0;
+  let fence = '';
+  return source.split(/\r?\n/u).map((line) => {
+    const quote = line.match(/^(?: {0,3}>[ \t]?)+/u)?.[0] ?? '';
+    const depth = quote.split('>').length - 1;
+    if (depth !== quoteDepth) {
+      listIndents.length = 0;
+      fence = '';
+      quoteDepth = depth;
+    }
+    let content = line.slice(quote.length).replace(/^[ \t]+/u, (spaces) => spaces.replaceAll('\t', '    '));
+    if (!content.trim()) return '';
+    const indent = content.length - content.trimStart().length;
+    while (listIndents.length && indent < listIndents.at(-1)) {
+      listIndents.pop();
+      fence = '';
+    }
+    content = content.slice(listIndents.at(-1) ?? 0);
+    if (!fence) {
+      const item = content.match(/^ {0,3}(?:[-*+]|\d{1,9}[.)])[ \t]{1,4}/u);
+      if (item) {
+        listIndents.push((listIndents.at(-1) ?? 0) + item[0].length);
+        content = content.slice(item[0].length);
+      }
+    }
+    if (content.startsWith('    ')) return '';
+    const marker = content.match(/^ {0,3}(`{3,}|~{3,})(.*)$/u);
+    if (fence) {
+      if (marker?.[1].startsWith(fence) && !marker[2].trim()) fence = '';
+      return '';
+    }
+    if (marker) {
+      fence = marker[1];
+      return '';
+    }
+    // 保留带代码样式的链接文字，仅跳过代码跨度中的示例链接。
+    return content.replace(/(?<![\\`])(`+)(?!`).*?(?<!`)\1(?!`)/gu, ' ');
+  });
+}
+
+function inlineDestination(line, start) {
+  if (line[start] === '<') {
+    const end = line.indexOf('>', start + 1);
+    return end < 0 ? '' : line.slice(start, end + 1);
+  }
+  let depth = 0;
+  for (let i = start; i < line.length; i++) {
+    if (line[i] === '\\') {
+      i++;
+    } else if (line[i] === '(') {
+      depth++;
+    } else if (line[i] === ')' && depth > 0) {
+      depth--;
+    } else if (line[i] === ')' || /\s/u.test(line[i])) {
+      return depth === 0 ? line.slice(start, i) : '';
+    }
+  }
+  return '';
+}
+
 function collectLineDestinations(line) {
   const destinations = [];
-  const inlineLinkPattern = /!?\[[^\]]*\]\(\s*(<[^>\n]+>|[^\s)\n]+)(?:\s+[^)]*)?\)/gu;
+  const inlineLinkPattern = /!?\[[^\]]*\]\(\s*/gu;
   const referenceLinkPattern = /^\s{0,3}\[[^\]]+\]:\s*(<[^>\n]+>|\S+)/u;
 
   for (const match of line.matchAll(inlineLinkPattern)) {
-    destinations.push(match[1]);
+    const destination = inlineDestination(line, match.index + match[0].length);
+    if (destination) destinations.push(destination);
   }
 
   const referenceMatch = line.match(referenceLinkPattern);
   if (referenceMatch) {
     destinations.push(referenceMatch[1]);
+  }
+
+  // 独立的 <file:...> 也会渲染为超链接，避免重复报告 [文本](<file:...>)。
+  for (const [uri] of line.matchAll(/<file:[^<>\s]+>/giu)) {
+    if (!destinations.includes(uri)) destinations.push(uri);
   }
 
   return destinations;
@@ -111,27 +190,20 @@ export function findBrokenMarkdownLinks({ rootDir, filePaths }) {
       continue;
     }
 
-    const lines = fs.readFileSync(sourcePath, 'utf8').split(/\r?\n/u);
-    let activeFence = null;
-
-    for (const [lineIndex, line] of lines.entries()) {
-      const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/u);
-      if (fenceMatch) {
-        const fenceCharacter = fenceMatch[1][0];
-        activeFence = activeFence === null
-          ? fenceCharacter
-          : activeFence === fenceCharacter
-            ? null
-            : activeFence;
-        continue;
+    const lines = proseLines(fs.readFileSync(sourcePath, 'utf8'));
+    for (let index = 0; index < lines.length; index++) {
+      const lineIndex = index;
+      let prose = lines[index];
+      if (/\](?:\(|:)\s*$/u.test(prose) && lines[index + 1]) {
+        prose += lines[++index].trimStart();
+        if (lines[index + 1]?.trim() === ')') prose += lines[++index].trimStart();
       }
-
-      if (activeFence !== null) {
-        continue;
-      }
-
-      for (const rawDestination of collectLineDestinations(line)) {
+      for (const rawDestination of collectLineDestinations(prose)) {
         const destination = normalizeDestination(rawDestination);
+        if (isMachinePath(destination)) {
+          failures.push(`${normalizedFilePath}:${lineIndex + 1}: 链接使用本机路径：${rawDestination}`);
+          continue;
+        }
         if (!isCheckableLocalPath(destination)) {
           continue;
         }
