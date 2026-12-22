@@ -6,7 +6,6 @@ import '../../../core/auth/session_controller.dart';
 import '../../../core/auth/native_auth_controller.dart';
 import '../../../core/config/app_environment.dart';
 import '../../../core/layout/radish_window_class.dart';
-import '../../../core/network/radish_api_client.dart';
 import '../../../core/platform/app_lifecycle_gateway.dart';
 import '../../../core/theme/radish_theme.dart';
 import '../../../core/theme/radish_theme_controller.dart';
@@ -22,6 +21,7 @@ import '../../../features/forum/data/forum_repository.dart';
 import '../../../features/leaderboard/data/leaderboard_repository.dart';
 import '../../../features/leaderboard/presentation/leaderboard_page.dart';
 import '../../../features/notifications/data/notification_repository.dart';
+import '../../../features/notifications/notification_inbox_controller.dart';
 import '../../../features/profile/data/profile_repository.dart';
 import '../../../features/profile/presentation/browse_history_page.dart';
 import '../../../features/discover/presentation/discover_page.dart';
@@ -106,11 +106,9 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   DocsDetailHandoffTarget? _recentDocumentTarget;
   List<DocsDetailHandoffTarget> _recentDocumentTargets =
       const <DocsDetailHandoffTarget>[];
-  List<NotificationListItem> _notificationItems =
-      const <NotificationListItem>[];
-  RadishNotificationLookupState _notificationLookupState =
-      RadishNotificationLookupState.idle;
-  int _notificationLookupRequestId = 0;
+  late NotificationInboxController _inbox;
+  ModalBottomSheetRoute<NotificationListItem>? _notificationSheet;
+  int _notificationSelection = 0;
   ShellPostLoginTarget? _pendingPostLoginTarget;
   VoidCallback? _docsInlineDetailBackHandler;
   int? _tabReturnIndex;
@@ -134,9 +132,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
     unawaited(widget.authController.consumePendingCallback());
     unawaited(_loadFollowUps());
     unawaited(_loadPendingPostLoginTarget());
-    if (_wasAuthenticated) {
-      unawaited(_loadNotificationItems());
-    }
+    _inbox = _createInbox();
   }
 
   @override
@@ -147,6 +143,11 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
       oldWidget.sessionController.removeListener(_handleSessionStateChanged);
       widget.sessionController.addListener(_handleSessionStateChanged);
       _wasAuthenticated = widget.sessionController.state.isAuthenticated;
+    }
+
+    if (oldWidget.sessionController != widget.sessionController ||
+        oldWidget.notificationRepository != widget.notificationRepository) {
+      _replaceInbox();
     }
 
     if (oldWidget.initialForumHandoffTarget !=
@@ -178,11 +179,6 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
     } else if (oldWidget.docsFollowUpStore != widget.docsFollowUpStore) {
       unawaited(_loadDocsFollowUps());
     }
-
-    if (oldWidget.notificationRepository != widget.notificationRepository &&
-        widget.sessionController.state.isAuthenticated) {
-      unawaited(_loadNotificationItems());
-    }
   }
 
   @override
@@ -191,7 +187,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
       unawaited(widget.authController.consumePendingCallback());
       unawaited(_loadPendingHandoff());
       if (widget.sessionController.state.isAuthenticated) {
-        unawaited(_loadNotificationItems());
+        unawaited(_inbox.refresh());
       }
     }
   }
@@ -200,10 +196,12 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.sessionController.removeListener(_handleSessionStateChanged);
+    _closeInbox();
     super.dispose();
   }
 
   void _selectTab(int index) {
+    ++_notificationSelection;
     setState(() {
       _currentIndex = index;
       _tabReturnIndex = null;
@@ -222,6 +220,7 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
   }
 
   Future<void> _handleRootBack() async {
+    ++_notificationSelection;
     final docsInlineDetailBackHandler = _docsInlineDetailBackHandler;
     if (_currentIndex == _docsTabIndex && docsInlineDetailBackHandler != null) {
       docsInlineDetailBackHandler();
@@ -376,14 +375,10 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
       } else if (isCurrent) {
         unawaited(_consumePendingPostLoginTarget());
       }
-      if (isCurrent || _instanceBound) unawaited(_loadNotificationItems());
     }
-    if (_wasAuthenticated && !isAuthenticated) {
-      ++_notificationLookupRequestId;
-      setState(() {
-        _notificationItems = const <NotificationListItem>[];
-        _notificationLookupState = RadishNotificationLookupState.idle;
-      });
+    if (_wasAuthenticated != isAuthenticated ||
+        (isAuthenticated && !_inbox.isCurrent)) {
+      setState(_replaceInbox);
     }
     _wasAuthenticated = isAuthenticated;
   }
@@ -521,94 +516,68 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
     _openForumDetailTarget(target);
   }
 
-  // 已读写入和详情跳转可能跨过退出，不能把原通知交给同编号的新账户。
-  bool _isNotificationSession(int epoch) =>
-      !_instanceBound ||
-      (widget.sessionController.sessionEpoch == epoch &&
-          widget.sessionController.state.isAuthenticated);
-
-  Future<void> _openNotificationList() async {
-    final notifications = _notificationItems;
-    final epoch = widget.sessionController.sessionEpoch;
-    if (notifications.isEmpty || !_isNotificationSession(epoch)) {
-      return;
-    }
-
-    final selectedNotification = await showRadishNotificationList(
-      context: context,
-      notifications: notifications,
-      onMarkAsRead: (notification) =>
-          _markNotificationAsRead(notification, epoch),
+  NotificationInboxController _createInbox() {
+    final inbox = NotificationInboxController(
+      widget.sessionController,
+      widget.notificationRepository,
     );
-    if (!mounted ||
-        !_isNotificationSession(epoch) ||
-        selectedNotification == null) {
-      return;
-    }
-
-    final notification = selectedNotification.notification;
-    final markReadIssueMessage =
-        notification.notificationId?.trim().isNotEmpty == true
-            ? await _markNotificationAsRead(notification, epoch)
-            : null;
-    if (!mounted || !_isNotificationSession(epoch)) {
-      return;
-    }
-
-    if (markReadIssueMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('通知已打开，标记已读失败：$markReadIssueMessage'),
-        ),
-      );
-    }
-
-    _openForumDetailTarget(selectedNotification.target);
+    if (inbox.isCurrent) unawaited(inbox.refresh());
+    return inbox;
   }
 
-  Future<String?> _markNotificationAsRead(
-    NotificationListItem notification,
-    int epoch,
-  ) async {
-    if (!mounted || !_isNotificationSession(epoch) || notification.isRead) {
-      return null;
-    }
+  void _replaceInbox() {
+    _closeInbox();
+    _inbox = _createInbox();
+  }
 
-    final accessToken =
-        widget.sessionController.state.session?.accessToken.trim();
-    if (accessToken == null || accessToken.isEmpty) {
-      return '请先登录后再标记通知已读';
-    }
-
-    final notificationId = notification.notificationId?.trim();
-    if (notificationId == null || notificationId.isEmpty) {
-      return '当前通知缺少可标记的通知 ID';
-    }
-
-    try {
-      await widget.notificationRepository.markAsRead(
-        accessToken: accessToken,
-        notificationId: notificationId,
-      );
-      if (!mounted || !_isNotificationSession(epoch)) {
-        return null;
-      }
-
-      setState(() {
-        _notificationItems = _notificationItems
-            .map(
-              (item) => item.notificationId == notificationId
-                  ? item.copyWith(isRead: true)
-                  : item,
-            )
-            .toList();
+  void _closeInbox() {
+    _inbox.dispose();
+    final route = _notificationSheet;
+    _notificationSheet = null;
+    if (route != null) {
+      // 仅移除原会话的面板，避免关闭新账号或新站点的页面。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive) route.navigator?.removeRoute(route);
       });
-      return null;
-    } on RadishApiClientException catch (error) {
-      return error.message;
-    } on FormatException catch (error) {
-      return '通知已读状态返回格式异常：${error.message}';
     }
+  }
+
+  Future<void> _openNotificationList() async {
+    final inbox = _inbox;
+    if (!inbox.isCurrent || inbox.items.isEmpty || _notificationSheet != null) {
+      return;
+    }
+    final selection = ++_notificationSelection;
+    final route = notificationListRoute(context, inbox);
+    _notificationSheet = route;
+    final item = await Navigator.of(context).push(route);
+    if (!mounted || !inbox.isCurrent) return;
+    _notificationSheet = null;
+    final target = item?.forumTarget;
+    if (item == null || target == null || !inbox.contains(item)) return;
+
+    final sourceTab = _currentIndex;
+    final issue = await inbox.markAsRead(item);
+    if (!mounted ||
+        !inbox.isCurrent ||
+        selection != _notificationSelection ||
+        _currentIndex != sourceTab ||
+        !(ModalRoute.of(context)?.isCurrent ?? false)) {
+      return;
+    }
+    // 已读请求期间可能发生刷新、撤回或同分组的新事件。
+    if (!inbox.items.any((row) =>
+        row.sameEvent(item) &&
+        row.forumTarget?.postId == target.postId &&
+        row.forumTarget?.commentId == target.commentId)) {
+      return;
+    }
+    if (issue != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('通知已打开，标记已读失败：$issue')),
+      );
+    }
+    _openForumDetailTarget(target);
   }
 
   void _openShopFromDiscover() {
@@ -761,58 +730,6 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
     }
 
     _openDocsDetailTarget(target);
-  }
-
-  Future<void> _loadNotificationItems() async {
-    final requestId = ++_notificationLookupRequestId;
-    final epoch = widget.sessionController.sessionEpoch;
-    final accessToken =
-        widget.sessionController.state.session?.accessToken.trim();
-    if (accessToken == null || accessToken.isEmpty) {
-      if (mounted) {
-        setState(() {
-          _notificationItems = const <NotificationListItem>[];
-          _notificationLookupState = RadishNotificationLookupState.idle;
-        });
-      }
-      return;
-    }
-
-    setState(() {
-      _notificationLookupState = RadishNotificationLookupState.loading;
-    });
-
-    try {
-      final page = await widget.notificationRepository.getNotifications(
-        accessToken: accessToken,
-        pageSize: 20,
-      );
-      if (!mounted ||
-          requestId != _notificationLookupRequestId ||
-          !_isNotificationSession(epoch)) {
-        return;
-      }
-
-      final notifications = page.notifications.take(20).toList();
-      setState(() {
-        _notificationItems = notifications;
-        _notificationLookupState = notifications.isEmpty
-            ? RadishNotificationLookupState.empty
-            : RadishNotificationLookupState.available;
-      });
-    } catch (_) {
-      if (!mounted ||
-          requestId != _notificationLookupRequestId ||
-          !_isNotificationSession(epoch)) {
-        return;
-      }
-
-      setState(() {
-        _notificationLookupState = _notificationItems.isEmpty
-            ? RadishNotificationLookupState.error
-            : RadishNotificationLookupState.stale;
-      });
-    }
   }
 
   Future<void> _loadPendingPostLoginTarget() async {
@@ -1136,12 +1053,16 @@ class _RadishFlutterShellState extends State<RadishFlutterShell>
           tooltip: '外观主题',
           onPressed: () => _openThemeSelector(sessionState),
         ),
-      RadishNotificationAction(
-        state: _notificationLookupState,
-        notificationCount: _notificationItems.length,
-        enabled: sessionState.isAuthenticated,
-        onOpen: _openNotificationList,
-        onRefresh: _loadNotificationItems,
+      ListenableBuilder(
+        listenable: _inbox,
+        builder: (context, _) => RadishNotificationAction(
+          state: _inbox.state,
+          notificationCount: _inbox.items.length,
+          unreadGroupCount: _inbox.summary.unreadGroupCount,
+          enabled: sessionState.isAuthenticated,
+          onOpen: _openNotificationList,
+          onRefresh: _inbox.refresh,
+        ),
       ),
       RadishShellAccountAction(
         isAuthenticated: sessionState.isAuthenticated,

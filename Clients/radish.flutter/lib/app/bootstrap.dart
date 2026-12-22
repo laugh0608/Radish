@@ -123,7 +123,14 @@ class RadishBootstrap {
       endpoints: apiEndpoints,
     );
     final notificationRepository = HttpNotificationRepository(
-      apiClient: apiClient,
+      apiClient: discovery != null
+          ? apiClient
+          : HttpRadishApiClient.singleInstanceSession(
+              environment: environment,
+              sessionEpoch: () => sessionController.sessionEpoch,
+              userId: () => sessionController.state.session?.userId,
+              bearerTokenResolver: sessionController.resolveAccessToken,
+            ),
       endpoints: apiEndpoints,
     );
     final shopRepository = HttpShopRepository(

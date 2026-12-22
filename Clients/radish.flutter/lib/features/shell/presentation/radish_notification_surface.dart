@@ -1,24 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/radish_theme.dart';
-import '../../../features/forum/data/forum_models.dart';
+import '../../../features/notifications/notification_inbox_controller.dart';
 import '../../../features/notifications/data/notification_repository.dart';
 import '../../../shared/icons/radish_icons.dart';
 import '../../../shared/widgets/radish_section_surface.dart';
-
-enum RadishNotificationLookupState {
-  idle,
-  loading,
-  available,
-  empty,
-  error,
-  stale,
-}
 
 class RadishNotificationAction extends StatelessWidget {
   const RadishNotificationAction({
     required this.state,
     required this.notificationCount,
+    required this.unreadGroupCount,
     required this.onOpen,
     required this.onRefresh,
     required this.enabled,
@@ -27,6 +19,7 @@ class RadishNotificationAction extends StatelessWidget {
 
   final RadishNotificationLookupState state;
   final int notificationCount;
+  final int unreadGroupCount;
   final VoidCallback onOpen;
   final VoidCallback onRefresh;
   final bool enabled;
@@ -34,7 +27,6 @@ class RadishNotificationAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<RadishThemeTokens>()!;
-    final count = notificationCount > 99 ? 99 : notificationCount;
     final icon = state == RadishNotificationLookupState.loading
         ? const SizedBox.square(
             dimension: 17,
@@ -58,9 +50,10 @@ class RadishNotificationAction extends StatelessWidget {
           child: SizedBox.square(
             dimension: 36,
             child: Center(
-              child: count > 0
+              child: unreadGroupCount > 0
                   ? Badge.count(
-                      count: count,
+                      count: unreadGroupCount,
+                      maxCount: 99,
                       backgroundColor: tokens.action,
                       textColor: tokens.onAction,
                       child: icon,
@@ -126,42 +119,25 @@ class RadishNotificationAction extends StatelessWidget {
 
 enum _NotificationMenuAction { open, refresh }
 
-class RadishNotificationSelection {
-  const RadishNotificationSelection({
-    required this.notification,
-    required this.target,
-  });
-
-  final NotificationListItem notification;
-  final ForumDetailHandoffTarget target;
-}
-
-Future<RadishNotificationSelection?> showRadishNotificationList({
-  required BuildContext context,
-  required List<NotificationListItem> notifications,
-  required Future<String?> Function(NotificationListItem notification)
-      onMarkAsRead,
-}) {
-  return showModalBottomSheet<RadishNotificationSelection>(
-    context: context,
+ModalBottomSheetRoute<NotificationListItem> notificationListRoute(
+  BuildContext context,
+  NotificationInboxController inbox,
+) {
+  return ModalBottomSheetRoute<NotificationListItem>(
+    capturedThemes: InheritedTheme.capture(
+        from: context, to: Navigator.of(context).context),
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (context) => _RadishNotificationListSheet(
-      notifications: notifications,
-      onMarkAsRead: onMarkAsRead,
-    ),
+    builder: (context) => inbox.isCurrent
+        ? _RadishNotificationListSheet(inbox: inbox)
+        : const SizedBox.shrink(),
   );
 }
 
 class _RadishNotificationListSheet extends StatefulWidget {
-  const _RadishNotificationListSheet({
-    required this.notifications,
-    required this.onMarkAsRead,
-  });
-
-  final List<NotificationListItem> notifications;
-  final Future<String?> Function(NotificationListItem notification)
-      onMarkAsRead;
+  const _RadishNotificationListSheet({required this.inbox});
+  final NotificationInboxController inbox;
 
   @override
   State<_RadishNotificationListSheet> createState() =>
@@ -170,61 +146,27 @@ class _RadishNotificationListSheet extends StatefulWidget {
 
 class _RadishNotificationListSheetState
     extends State<_RadishNotificationListSheet> {
-  late List<NotificationListItem> _notifications;
-  final Set<String> _markingReadIds = <String>{};
   String? _markReadIssueMessage;
 
-  @override
-  void initState() {
-    super.initState();
-    _notifications = widget.notifications;
-  }
-
-  @override
-  void didUpdateWidget(covariant _RadishNotificationListSheet oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.notifications != widget.notifications) {
-      _notifications = widget.notifications;
-    }
-  }
-
   Future<void> _markAsRead(NotificationListItem notification) async {
-    final notificationId = notification.notificationId?.trim();
-    if (notificationId == null || notificationId.isEmpty) {
-      setState(() {
-        _markReadIssueMessage = '当前通知缺少可标记的通知 ID';
-      });
-      return;
+    setState(() => _markReadIssueMessage = null);
+    final issue = await widget.inbox.markAsRead(notification);
+    if (mounted && widget.inbox.isCurrent) {
+      setState(() => _markReadIssueMessage = issue);
     }
-
-    setState(() {
-      _markReadIssueMessage = null;
-      _markingReadIds.add(notificationId);
-    });
-    final issueMessage = await widget.onMarkAsRead(notification);
-    if (!mounted) {
-      return;
-    }
-
-    setState(() {
-      _markingReadIds.remove(notificationId);
-      if (issueMessage == null) {
-        _notifications = _notifications
-            .map(
-              (item) => item.notificationId == notificationId
-                  ? item.copyWith(isRead: true)
-                  : item,
-            )
-            .toList();
-      } else {
-        _markReadIssueMessage = issueMessage;
-      }
-    });
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: widget.inbox,
+        builder: (context, _) => widget.inbox.isCurrent
+            ? _buildList(context)
+            : const SizedBox.shrink(),
+      );
+
+  Widget _buildList(BuildContext context) {
     final tokens = Theme.of(context).extension<RadishThemeTokens>()!;
+    final inbox = widget.inbox;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -240,7 +182,7 @@ class _RadishNotificationListSheetState
             Text('通知', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: RadishSpacing.xSmall),
             Text(
-              '最近站内通知，论坛通知可回到帖子或评论。',
+              '最近站内通知 · 未读 ${inbox.summary.unreadGroupCount} 组（${inbox.summary.unreadOccurrenceCount} 条）',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: tokens.textMuted,
                   ),
@@ -263,28 +205,18 @@ class _RadishNotificationListSheetState
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
-                itemCount: _notifications.length,
+                itemCount: inbox.items.length,
                 separatorBuilder: (context, index) => const Divider(height: 1),
                 itemBuilder: (context, index) {
-                  final notification = _notifications[index];
-                  final target = notification.forumTarget;
-                  final notificationId = notification.notificationId?.trim();
-                  final isMarking = notificationId != null &&
-                      _markingReadIds.contains(notificationId);
+                  final item = inbox.items[index];
+                  final writing = inbox.isWriting(item.groupId);
                   return _RadishNotificationListTile(
-                    notification: notification,
-                    isMarkingRead: isMarking,
-                    onOpen: target == null
+                    notification: item,
+                    isMarkingRead: writing,
+                    onOpen: item.forumTarget == null || writing
                         ? null
-                        : () => Navigator.of(context).pop(
-                              RadishNotificationSelection(
-                                notification: notification,
-                                target: target,
-                              ),
-                            ),
-                    onMarkAsRead: notification.isRead || notificationId == null
-                        ? null
-                        : () => _markAsRead(notification),
+                        : () => Navigator.of(context).pop(item),
+                    onMarkAsRead: item.isRead ? null : () => _markAsRead(item),
                   );
                 },
               ),
@@ -395,23 +327,16 @@ String _buildNotificationMetadata(NotificationListItem notification) {
   final parts = <String>[
     notification.typeLabel,
     notification.isRead ? '已读' : '未读',
+    if (notification.occurrenceCount > 1)
+      '合计 ${notification.occurrenceCount} 条',
   ];
-  final createdAt =
-      notification.createdAt ?? notification.notification?.createdAt;
+  final createdAt = notification.createdAt;
   if (createdAt != null) {
     parts.add(createdAt);
   }
   final target = notification.forumTarget;
   if (target != null) {
-    parts.add(_buildForumNotificationTargetLabel(target));
+    parts.add(target.normalizedCommentId == null ? '查看帖子' : '查看评论');
   }
   return parts.join(' · ');
-}
-
-String _buildForumNotificationTargetLabel(ForumDetailHandoffTarget target) {
-  final commentId = target.normalizedCommentId;
-  if (commentId == null) {
-    return '/forum/post/${target.normalizedPostId}';
-  }
-  return '/forum/post/${target.normalizedPostId} · comment $commentId';
 }

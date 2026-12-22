@@ -1,5 +1,44 @@
 part of 'smoke_test.dart';
 
+Future<SessionController> _pumpNotificationShell(
+  WidgetTester tester,
+  NotificationRepository notificationRepository,
+) async {
+  final sessionController = SessionController(
+    sessionStore: InMemorySessionStore(
+      initialSession: AuthSession(
+        accessToken: _buildJwt(
+          userId: 'user-42',
+          expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
+        ),
+        refreshToken: 'refresh-token',
+        userId: 'user-42',
+        expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
+      ),
+    ),
+    refreshService: _FakeSessionRefreshService.missing(),
+  );
+
+  await tester.pumpWidget(
+    RadishApp(
+      environment: const AppEnvironment.development(),
+      sessionController: sessionController,
+      authController: _buildAuthController(sessionController),
+      discoverRepository: _FakeDiscoverRepository(),
+      docsRepository: _FakeDocsRepository(),
+      forumRepository: _SeededBigIdForumRepository(),
+      profileRepository: _FakeProfileRepository(),
+      followUpStore: InMemoryForumFollowUpStore(),
+      notificationRepository: notificationRepository,
+    ),
+  );
+
+  await tester.pump();
+  await tester.pumpAndSettle();
+
+  return sessionController;
+}
+
 void registerSmokeNotificationRecentCases() {
   testWidgets('pending notification handoff opens shared native forum detail',
       (tester) async {
@@ -73,7 +112,30 @@ void registerSmokeNotificationRecentCases() {
         forumRepository: _SeededBigIdForumRepository(),
         profileRepository: _FakeProfileRepository(),
         followUpStore: InMemoryForumFollowUpStore(),
-        notificationRepository: const _FakeForumNotificationRepository(),
+        notificationRepository: _MutableForumNotificationRepository()
+          ..notifications = const [
+            NotificationListItem(
+              groupId: '200',
+              latestNotificationId: '300',
+              title: '系统维护',
+              typeLabel: '系统',
+              occurrenceCount: 1,
+              isRead: false,
+            ),
+            _commentNotification,
+            NotificationListItem(
+              groupId: '202',
+              latestNotificationId: '302',
+              title: '帖子收到轻回应',
+              typeLabel: '轻回应',
+              occurrenceCount: 3,
+              isRead: true,
+              forumTarget: ForumDetailHandoffTarget(
+                postId: '2042219067430928384',
+                source: ForumDetailHandoffSource.notification,
+              ),
+            ),
+          ],
       ),
     );
 
@@ -89,6 +151,8 @@ void registerSmokeNotificationRecentCases() {
     await tester.tap(find.text('查看通知'));
     await tester.pumpAndSettle();
 
+    expect(find.textContaining('未读 2 组（2 条）'), findsOneWidget);
+    expect(find.textContaining('合计 3 条'), findsOneWidget);
     expect(find.text('系统维护'), findsOneWidget);
     expect(find.text('只读'), findsOneWidget);
     expect(find.text('帖子被评论'), findsOneWidget);
@@ -98,6 +162,7 @@ void registerSmokeNotificationRecentCases() {
     await tester.tap(find.widgetWithText(FilledButton, '标记已读').first);
     await tester.pumpAndSettle();
 
+    expect(find.textContaining('未读 1 组（1 条）'), findsOneWidget);
     expect(find.textContaining('系统 · 已读'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '标记已读'), findsOneWidget);
 
@@ -125,57 +190,8 @@ void registerSmokeNotificationRecentCases() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final notificationRepository = _MutableForumNotificationRepository()
-      ..notifications = const [
-        NotificationListItem(
-          id: 'notification-forum-comment',
-          notificationId: 'forum-1',
-          notification: NotificationPayload(
-            title: '帖子被评论',
-            content: '有人评论了你的帖子。',
-            type: 'CommentReplied',
-            businessType: 'Comment',
-            createdAt: null,
-            extData: {
-              'app': 'forum',
-              'postId': '2042219067430928384',
-              'commentId': 'comment-big-1',
-            },
-          ),
-          isRead: false,
-          createdAt: '2026-05-31T08:31:00',
-        ),
-      ];
-    final sessionController = SessionController(
-      sessionStore: InMemorySessionStore(
-        initialSession: AuthSession(
-          accessToken: _buildJwt(
-            userId: 'user-42',
-            expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
-          ),
-          refreshToken: 'refresh-token',
-          userId: 'user-42',
-          expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
-        ),
-      ),
-      refreshService: _FakeSessionRefreshService.missing(),
-    );
-
-    await tester.pumpWidget(
-      RadishApp(
-        environment: const AppEnvironment.development(),
-        sessionController: sessionController,
-        authController: _buildAuthController(sessionController),
-        discoverRepository: _FakeDiscoverRepository(),
-        docsRepository: _FakeDocsRepository(),
-        forumRepository: _SeededBigIdForumRepository(),
-        profileRepository: _FakeProfileRepository(),
-        followUpStore: InMemoryForumFollowUpStore(),
-        notificationRepository: notificationRepository,
-      ),
-    );
-
-    await tester.pump();
-    await tester.pumpAndSettle();
+      ..notifications = const [_commentNotification];
+    await _pumpNotificationShell(tester, notificationRepository);
 
     await tester.tap(find.text('我的').last);
     await tester.pumpAndSettle();
@@ -187,7 +203,7 @@ void registerSmokeNotificationRecentCases() {
     await tester.tap(find.text('帖子被评论'));
     await tester.pumpAndSettle();
 
-    expect(notificationRepository.markedReadNotificationIds, ['forum-1']);
+    expect(notificationRepository.markedReadGroupIds, ['201']);
     expect(find.text('帖子详情'), findsWidgets);
     expect(find.text('通知回流'), findsWidgets);
     expect(find.text('Big id root comment'), findsOneWidget);
@@ -202,57 +218,8 @@ void registerSmokeNotificationRecentCases() {
 
     final notificationRepository = _MutableForumNotificationRepository()
       ..markAsReadError = const RadishApiClientException('已读接口不可用')
-      ..notifications = const [
-        NotificationListItem(
-          id: 'notification-forum-comment',
-          notificationId: 'forum-1',
-          notification: NotificationPayload(
-            title: '帖子被评论',
-            content: '有人评论了你的帖子。',
-            type: 'CommentReplied',
-            businessType: 'Comment',
-            createdAt: null,
-            extData: {
-              'app': 'forum',
-              'postId': '2042219067430928384',
-              'commentId': 'comment-big-1',
-            },
-          ),
-          isRead: false,
-          createdAt: '2026-05-31T08:31:00',
-        ),
-      ];
-    final sessionController = SessionController(
-      sessionStore: InMemorySessionStore(
-        initialSession: AuthSession(
-          accessToken: _buildJwt(
-            userId: 'user-42',
-            expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
-          ),
-          refreshToken: 'refresh-token',
-          userId: 'user-42',
-          expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
-        ),
-      ),
-      refreshService: _FakeSessionRefreshService.missing(),
-    );
-
-    await tester.pumpWidget(
-      RadishApp(
-        environment: const AppEnvironment.development(),
-        sessionController: sessionController,
-        authController: _buildAuthController(sessionController),
-        discoverRepository: _FakeDiscoverRepository(),
-        docsRepository: _FakeDocsRepository(),
-        forumRepository: _SeededBigIdForumRepository(),
-        profileRepository: _FakeProfileRepository(),
-        followUpStore: InMemoryForumFollowUpStore(),
-        notificationRepository: notificationRepository,
-      ),
-    );
-
-    await tester.pump();
-    await tester.pumpAndSettle();
+      ..notifications = const [_commentNotification];
+    await _pumpNotificationShell(tester, notificationRepository);
 
     await tester.tap(find.text('我的').last);
     await tester.pumpAndSettle();
@@ -260,7 +227,7 @@ void registerSmokeNotificationRecentCases() {
     await tester.tap(find.text('帖子被评论'));
     await tester.pumpAndSettle();
 
-    expect(notificationRepository.markedReadNotificationIds, isEmpty);
+    expect(notificationRepository.markedReadGroupIds, ['201']);
     expect(find.text('帖子详情'), findsWidgets);
     expect(find.text('通知回流'), findsWidgets);
     expect(
@@ -278,37 +245,7 @@ void registerSmokeNotificationRecentCases() {
 
     final notificationRepository = _MutableForumNotificationRepository()
       ..error = StateError('notification service unavailable');
-    final sessionController = SessionController(
-      sessionStore: InMemorySessionStore(
-        initialSession: AuthSession(
-          accessToken: _buildJwt(
-            userId: 'user-42',
-            expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
-          ),
-          refreshToken: 'refresh-token',
-          userId: 'user-42',
-          expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
-        ),
-      ),
-      refreshService: _FakeSessionRefreshService.missing(),
-    );
-
-    await tester.pumpWidget(
-      RadishApp(
-        environment: const AppEnvironment.development(),
-        sessionController: sessionController,
-        authController: _buildAuthController(sessionController),
-        discoverRepository: _FakeDiscoverRepository(),
-        docsRepository: _FakeDocsRepository(),
-        forumRepository: _SeededBigIdForumRepository(),
-        profileRepository: _FakeProfileRepository(),
-        followUpStore: InMemoryForumFollowUpStore(),
-        notificationRepository: notificationRepository,
-      ),
-    );
-
-    await tester.pump();
-    await tester.pumpAndSettle();
+    await _pumpNotificationShell(tester, notificationRepository);
 
     await _openNotificationMenu(tester);
     expect(find.text('通知刷新失败'), findsOneWidget);
@@ -325,12 +262,7 @@ void registerSmokeNotificationRecentCases() {
     expect(find.text('刷新通知'), findsOneWidget);
     expect(notificationRepository.callCount, 2);
 
-    notificationRepository.target = const ForumDetailHandoffTarget(
-      postId: '2042219067430928384',
-      source: ForumDetailHandoffSource.notification,
-      initialTitle: '帖子被评论',
-      commentId: 'comment-big-1',
-    );
+    notificationRepository.notifications = const [_commentNotification];
     await tester.tap(find.text('刷新通知'));
     await tester.pump();
     await tester.pumpAndSettle();
@@ -350,6 +282,123 @@ void registerSmokeNotificationRecentCases() {
     expect(find.text('帖子详情'), findsWidgets);
     expect(find.text('/forum/post/2042219067430928384'), findsOneWidget);
     expect(find.text('通知回流'), findsWidgets);
+  });
+
+  testWidgets(
+      'manual notification read blocks duplicate opens and allows an explicit retry',
+      (tester) async {
+    final pending = Completer<void>();
+    final repository = _MutableForumNotificationRepository()
+      ..notifications = const [_commentNotification]
+      ..pendingWrite = pending
+      ..markAsReadError = const RadishApiClientException('已读失败');
+    await _pumpNotificationShell(tester, repository);
+    await _openNotificationList(tester);
+    await tester.tap(find.text('标记已读'));
+    await tester.pump();
+    expect(find.text('正在标记'), findsOneWidget);
+    await tester.tap(find.text('帖子被评论'));
+    await tester.pump();
+    expect(repository.markedReadGroupIds, ['201']);
+    expect(find.text('帖子详情'), findsNothing);
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('已读失败'), findsOneWidget);
+    expect(find.textContaining('评论 · 未读'), findsOneWidget);
+    repository.markAsReadError = null;
+    await tester.tap(find.text('标记已读'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('评论 · 已读'), findsOneWidget);
+    expect(find.text('标记已读'), findsNothing);
+    expect(find.textContaining('未读 0 组'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await _openNotificationList(tester);
+    await tester.tap(find.text('帖子被评论'));
+    await tester.pumpAndSettle();
+    expect(find.text('通知回流'), findsWidgets);
+    expect(repository.markedReadGroupIds, ['201', '201']);
+  });
+
+  testWidgets(
+      'a retired unbound session closes its notification sheet and drops the late write',
+      (tester) async {
+    final pending = Completer<void>();
+    final repository = _MutableForumNotificationRepository()
+      ..notifications = const [_commentNotification]
+      ..pendingWrite = pending;
+    final session = await _pumpNotificationShell(tester, repository);
+    await _openNotificationList(tester);
+    await tester.tap(find.text('标记已读'));
+    await tester.pump();
+    await session.clearSession();
+    await tester.pumpAndSettle();
+    expect(find.text('帖子被评论'), findsNothing);
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('通知回流'), findsNothing);
+    expect(repository.markedReadGroupIds, ['201']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'a late notification receipt cannot replace a later tab selection',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final pending = Completer<void>();
+    final repository = _MutableForumNotificationRepository()
+      ..notifications = const [_commentNotification]
+      ..pendingWrite = pending;
+    await _pumpNotificationShell(tester, repository);
+    await _openNotificationList(tester);
+    await tester.tap(find.text('帖子被评论'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我的').last);
+    await tester.pumpAndSettle();
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('已登录用户 user-42'), findsOneWidget);
+    expect(find.text('通知回流'), findsNothing);
+    expect(repository.markedReadGroupIds, ['201']);
+  });
+
+  testWidgets(
+      'unavailable notification targets remain in the stale list without opening a post',
+      (tester) async {
+    final repository = _MutableForumNotificationRepository()
+      ..notifications = [
+        NotificationListItem.fromJson({
+          'voKind': 'PostCommented',
+          'voTitle': '原评论已删除',
+          'voGroupId': '201',
+          'voLatestNotificationId': '301',
+          'voIsRead': false,
+          'voOccurrenceCount': '1',
+          'voUnreadOccurrenceCount': '1',
+          'voTarget': {
+            'voKind': 'None',
+            'voUnavailableReason': 'Notification.Target.Deleted'
+          },
+          'voExtData': {'app': 'forum', 'postId': '123'},
+        }),
+      ];
+    await _pumpNotificationShell(tester, repository);
+    repository.error = const FormatException('旧站点');
+    await _openNotificationMenu(tester);
+    await tester.tap(find.text('刷新通知'));
+    await tester.pumpAndSettle();
+    await _openNotificationMenu(tester);
+    expect(find.text('通知 1 条（上次）'), findsOneWidget);
+    await tester.tap(find.text('查看通知'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('原评论已删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('只读'), findsOneWidget);
+    expect(find.text('帖子详情'), findsNothing);
+    expect(repository.markedReadGroupIds, isEmpty);
   });
 
   testWidgets('recent browse handoff resumes forum detail from shell chip',

@@ -169,6 +169,57 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
       await tap(tester, find.text('查看通知'));
     }
 
+    void expectGroupWrite(ServerIdentity site) {
+      final write =
+          traffic.requests.where((r) => r.$1.path == _markInboxPath).single;
+      expect(write.$1.origin, site.origin);
+      expect(write.$2.headers.values['authorization'],
+          ['Bearer ${traffic.accessToken}']);
+      expect(jsonDecode((write.$2 as _InboxWrite).body.toString()), {
+        'groupIds': [_inboxGroupId],
+      });
+    }
+
+    Future<void> openComment(WidgetTester tester, ServerIdentity site,
+        {bool alreadyRead = false}) async {
+      final name = site == _serverA ? 'A' : 'B';
+      final target = site == _serverA ? _targetA : _targetB;
+      await notifications(tester);
+      expect(find.text('站点 ${name == 'A' ? 'B' : 'A'} 的留言'), findsNothing);
+      await tap(tester, find.text('站点 $name 的留言'));
+      expect(find.text('站点 $name 的评论'), findsOneWidget);
+      expect(find.textContaining('标记已读失败'), findsNothing);
+      final inbox = traffic.requests
+          .where((r) => r.$1.path.startsWith('/api/v1/Notification/'));
+      expect(inbox.map((r) => r.$1.path).toSet(), {
+        _inboxPath,
+        if (!alreadyRead) _markInboxPath,
+      });
+      for (final entry in inbox.where((r) => r.$1.path == _inboxPath)) {
+        expect(entry.$1.origin, site.origin);
+        expect(entry.$1.queryParameters, {'pageSize': '20'});
+        expect(entry.$2.headers.values['authorization'],
+            ['Bearer ${traffic.accessToken}']);
+      }
+      if (!alreadyRead) expectGroupWrite(site);
+      final detail = traffic.business
+          .where((uri) => uri.path.startsWith('/api/v1/Post/GetById/'))
+          .single;
+      expect(detail.origin, site.origin);
+      expect(detail.path, '/api/v1/Post/GetById/${target.publicId}');
+      final navigation = traffic.business
+          .where((uri) => uri.path == '/api/v1/Comment/GetNavigation')
+          .single;
+      expect(navigation.origin, site.origin);
+      expect(navigation.queryParameters['postId'], _inboxPostId);
+      expect(navigation.queryParameters['commentId'], target.commentId);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('帖子详情'), findsNothing);
+      expect(
+          find.byKey(const Key('radish-notification-action')), findsOneWidget);
+    }
+
     testWidgets(
         'activation waits for outstanding built-in theme writes before rebuilding',
         (tester) => traffic.run(() async {
@@ -245,10 +296,8 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               final original = app(tester);
               final accountA = original.instanceFollowUps!.forum;
               await accountA.writeRecentProfileUserId('A-only');
-              await notifications(tester);
-              expect(find.text('站点 A 的留言'), findsOneWidget);
-              await tester.binding.handlePopRoute();
-              await tester.pumpAndSettle();
+              await openComment(tester, _serverA);
+              expect(traffic.readInboxes, {_serverA.origin});
               await expectLater(
                   original.serverSelector!.controller.onActivate!(_serverB),
                   throwsA(ServerSwitchFailure.busy));
@@ -300,11 +349,9 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
                   isNull);
               await second.instanceFollowUps!.forum
                   .writeRecentProfileUserId('B-only');
-              await notifications(tester);
-              expect(find.text('站点 B 的留言'), findsOneWidget);
-              expect(find.text('站点 A 的留言'), findsNothing);
-              await tester.binding.handlePopRoute();
-              await tester.pumpAndSettle();
+              await openComment(tester, _serverB);
+              expect(find.text('站点 B 的置顶帖'), findsOneWidget);
+              expect(traffic.readInboxes, {_serverA.origin, _serverB.origin});
               await launch(tester);
               expect(app(tester).sessionController.state.session?.instance,
                   _serverB);
@@ -336,6 +383,7 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               expect(
                   traffic.requests.first.$1.path, '/connect/radish-instance');
               await signIn(tester, _serverA);
+              await openComment(tester, _serverA, alreadyRead: true);
               expect(
                   traffic.requests.every((r) => r.$1.origin == _serverA.origin),
                   isTrue);
@@ -359,10 +407,7 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               await notifications(tester);
               await tap(tester, find.text('站点 A 的留言'));
               final current = app(tester);
-              final mark = traffic.requests
-                  .where((r) => r.$1.path.endsWith('/MarkAsRead'))
-                  .single;
-              expect(mark.$1.origin, _serverA.origin);
+              expectGroupWrite(_serverA);
               await current.sessionController.clearSession();
               await tester.pumpAndSettle();
               final activate = current.serverSelector!.controller.onActivate!;
@@ -376,10 +421,12 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               await activate(_serverB);
               await tester.pumpAndSettle();
               expect(app(tester).serverSelector!.controller.active, _serverB);
+              expectGroupWrite(_serverA);
               expect(
-                  traffic.requests
-                      .where((r) => r.$1.path.endsWith('/MarkAsRead')),
-                  hasLength(1));
+                  traffic.business.where((uri) =>
+                      uri.path.startsWith('/api/v1/Post/GetById/') ||
+                      uri.path == '/api/v1/Comment/GetNavigation'),
+                  isEmpty);
             }));
 
     testWidgets(

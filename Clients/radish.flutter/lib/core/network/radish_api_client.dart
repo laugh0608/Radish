@@ -92,7 +92,24 @@ class HttpRadishApiClient implements RadishApiClient {
     this.bearerTokenResolver,
     this.sessionEpoch,
     this.requestScope,
-  });
+  }) : _singleInstanceUserId = null;
+
+  // 单站会话也要阻止旧请求跨账号重放，保留该宿主原有的连接与证书策略。
+  const HttpRadishApiClient.singleInstanceSession({
+    required this.environment,
+    required BearerTokenResolver this.bearerTokenResolver,
+    required int Function() this.sessionEpoch,
+    required String? Function() userId,
+  })  : requestScope = null,
+        _singleInstanceUserId = userId;
+
+  final String? Function()? _singleInstanceUserId;
+  bool get _singleInstanceSession => _singleInstanceUserId != null;
+
+  (int, String?)? get _currentOwner {
+    final epoch = sessionEpoch?.call();
+    return epoch == null ? null : (epoch, _singleInstanceUserId?.call());
+  }
 
   final AppEnvironment environment;
   final BearerTokenResolver? bearerTokenResolver;
@@ -174,8 +191,9 @@ class HttpRadishApiClient implements RadishApiClient {
     Object? body,
   }) async {
     final requestedBearerToken = _normalizeBearerToken(bearerToken);
-    final epoch = requestedBearerToken == null ? null : sessionEpoch?.call();
-    if ((epoch != null || requestScope != null) &&
+    final owner = requestedBearerToken == null ? null : _currentOwner;
+    if (!_singleInstanceSession &&
+        (owner != null || requestScope != null) &&
         ((requestedBearerToken != null && uri.scheme != 'https') ||
             uri.userInfo.isNotEmpty ||
             uri.origin != Uri.parse(environment.gatewayBaseUrl).origin)) {
@@ -188,7 +206,7 @@ class HttpRadishApiClient implements RadishApiClient {
 
     try {
       return await _sendOnce(
-        epoch: epoch,
+        owner: owner,
         method: method,
         uri: uri,
         decode: decode,
@@ -202,13 +220,13 @@ class HttpRadishApiClient implements RadishApiClient {
         rethrow;
       }
 
-      _checkEpoch(epoch);
+      _checkOwner(owner);
       final refreshedBearerToken = await _resolveBearerToken(
         effectiveBearerToken,
         forceRefresh: true,
       );
       return _sendOnce(
-        epoch: epoch,
+        owner: owner,
         method: method,
         uri: uri,
         decode: decode,
@@ -218,25 +236,26 @@ class HttpRadishApiClient implements RadishApiClient {
     }
   }
 
-  void _checkEpoch(int? epoch) {
+  void _checkOwner((int, String?)? owner) {
     requestScope?._checkActive();
-    if (epoch != null && epoch != sessionEpoch?.call()) {
+    if (owner != null && owner != _currentOwner) {
       throw const RadishApiClientException('登录会话已变更，请重试。');
     }
   }
 
   Future<T> _sendOnce<T>({
-    required int? epoch,
+    required (int, String?)? owner,
     required String method,
     required Uri uri,
     required JsonFactory<T> decode,
     String? bearerToken,
     Object? body,
   }) async {
-    _checkEpoch(epoch);
+    _checkOwner(owner);
     final client = HttpClient();
     requestScope?._clients.add(client);
-    if (epoch == null && environment.allowLocalDevelopmentCertificates) {
+    if ((owner == null || _singleInstanceSession) &&
+        environment.allowLocalDevelopmentCertificates) {
       client.badCertificateCallback = (certificate, host, port) {
         return environment.allowsBadCertificate(host, port);
       };
@@ -248,8 +267,8 @@ class HttpRadishApiClient implements RadishApiClient {
         'PUT' => await client.putUrl(uri),
         _ => await client.getUrl(uri),
       };
-      _checkEpoch(epoch);
-      if (epoch != null || requestScope != null) {
+      _checkOwner(owner);
+      if (!_singleInstanceSession && (owner != null || requestScope != null)) {
         request.followRedirects = false;
       }
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
@@ -265,9 +284,9 @@ class HttpRadishApiClient implements RadishApiClient {
       }
 
       final response = await request.close();
-      _checkEpoch(epoch);
+      _checkOwner(owner);
       final responseBody = await response.transform(utf8.decoder).join();
-      _checkEpoch(epoch);
+      _checkOwner(owner);
       final statusCode = response.statusCode;
       if (responseBody.isEmpty) {
         throw RadishApiClientException(
@@ -377,12 +396,12 @@ class HttpRadishApiClient implements RadishApiClient {
         ]),
       );
     } on SocketException catch (error) {
-      _checkEpoch(epoch);
+      _checkOwner(owner);
       throw RadishApiClientException(
         '网络连接失败：${error.message}',
       );
     } on IOException {
-      _checkEpoch(epoch);
+      _checkOwner(owner);
       rethrow;
     } on FormatException catch (error) {
       throw RadishApiClientException(

@@ -19,8 +19,7 @@ void registerInstanceRefreshCases(Map<String, dynamic> document) {
       'access_token': token,
       'refresh_token': 'next-refresh',
     }));
-    final uri =
-        Uri.parse('${_serverA.origin}/api/v1/Notification/GetNotificationList');
+    final uri = Uri.parse('${_serverA.origin}$_inboxPath?pageSize=20');
     final discovery = NativeInstanceDiscovery(
       _development.environment,
       expected: _serverA,
@@ -132,20 +131,16 @@ void registerInstanceRefreshCases(Map<String, dynamic> document) {
       final discoveryClient = verifyServer();
       final refresh = _Client(_Response(Stream.value(reply)));
       final retried = List.generate(
-          2,
-          (_) => _Client(_Response.json({
-                'isSuccess': true,
-                'data': 'ok',
-              })));
-      Future<String> read() => client.get(
-          uri: uri,
-          bearerToken: stored.accessToken,
-          decode: (value) => value as String);
+          2, (_) => _Client(_Response.json(_emptyInboxResponse())));
+      Future<Object?> read() => client.get(
+          uri: uri, bearerToken: stored.accessToken, decode: (value) => value);
       final results = await send(
         [...denied, discoveryClient, refresh, ...retried],
         () => Future.wait([read(), read()]),
       );
-      expect(results, ['ok', 'ok']);
+      expect(results, hasLength(2));
+      expect(
+          results, everyElement(equals(_emptyInboxResponse()['responseData'])));
       for (final request in [...denied, ...retried]) {
         expect(request.requests, [uri]);
         expect(request.request.headers.values['authorization'], [

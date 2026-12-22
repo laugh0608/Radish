@@ -128,180 +128,68 @@ class _SeededLeaderboardRepository implements LeaderboardRepository {
   }
 }
 
-class _FakeForumNotificationRepository implements NotificationRepository {
-  const _FakeForumNotificationRepository();
-
-  @override
-  Future<NotificationPage> getNotifications({
-    required String accessToken,
-    int pageSize = 20,
-  }) async {
-    return const NotificationPage(
-      notifications: [
-        NotificationListItem(
-          id: 'notification-system',
-          notificationId: 'system-1',
-          notification: NotificationPayload(
-            title: '系统维护',
-            content: '今晚 23:00 进行维护。',
-            type: 'System',
-            businessType: 'System',
-            createdAt: null,
-            extData: {'app': 'system'},
-          ),
-          isRead: false,
-          createdAt: '2026-05-31T08:30:00',
-        ),
-        NotificationListItem(
-          id: 'notification-forum-comment',
-          notificationId: 'forum-1',
-          notification: NotificationPayload(
-            title: '帖子被评论',
-            content: '有人评论了你的帖子。',
-            type: 'CommentReplied',
-            businessType: 'Comment',
-            createdAt: null,
-            extData: {
-              'app': 'forum',
-              'postId': '2042219067430928384',
-              'commentId': 'comment-big-1',
-            },
-          ),
-          isRead: false,
-          createdAt: '2026-05-31T08:31:00',
-        ),
-        NotificationListItem(
-          id: 'notification-forum-like',
-          notificationId: 'forum-2',
-          notification: NotificationPayload(
-            title: '帖子收到轻回应',
-            content: '你的帖子收到新的轻回应。',
-            type: 'PostLiked',
-            businessType: 'Post',
-            createdAt: null,
-            extData: {
-              'app': 'forum',
-              'postId': '2042219067430928384',
-            },
-          ),
-          isRead: true,
-          createdAt: '2026-05-31T08:32:00',
-        ),
-      ],
-    );
-  }
-
-  @override
-  Future<ForumDetailHandoffTarget?> getLatestForumTarget({
-    required String accessToken,
-    int pageSize = 20,
-  }) async {
-    final targets = await getForumTargets(
-      accessToken: accessToken,
-      pageSize: pageSize,
-    );
-    return targets.first;
-  }
-
-  @override
-  Future<List<ForumDetailHandoffTarget>> getForumTargets({
-    required String accessToken,
-    int pageSize = 20,
-  }) async {
-    return const [
-      ForumDetailHandoffTarget(
-        postId: '2042219067430928384',
-        source: ForumDetailHandoffSource.notification,
-        initialTitle: '帖子被评论',
-        commentId: 'comment-big-1',
-      ),
-      ForumDetailHandoffTarget(
-        postId: '2042219067430928384',
-        source: ForumDetailHandoffSource.notification,
-        initialTitle: '帖子收到轻回应',
-      ),
-    ];
-  }
-
-  @override
-  Future<int> markAsRead({
-    required String accessToken,
-    required String notificationId,
-  }) async {
-    return 1;
-  }
-}
+const _commentNotification = NotificationListItem(
+  groupId: '201',
+  latestNotificationId: '301',
+  title: '帖子被评论',
+  typeLabel: '帖子评论',
+  content: '有人评论了你的帖子。',
+  createdAt: '2026-05-31T08:31:00Z',
+  occurrenceCount: 1,
+  isRead: false,
+  forumTarget: ForumDetailHandoffTarget(
+    postId: '2042219067430928384',
+    source: ForumDetailHandoffSource.notification,
+    initialTitle: '帖子被评论',
+    commentId: 'comment-big-1',
+  ),
+);
 
 class _MutableForumNotificationRepository implements NotificationRepository {
-  ForumDetailHandoffTarget? target;
-  List<NotificationListItem>? notifications;
+  List<NotificationListItem> notifications = const [];
   Object? error;
   Object? markAsReadError;
   int callCount = 0;
-  final List<String> markedReadNotificationIds = <String>[];
+  final List<String> markedReadGroupIds = [];
+  int revision = 1;
+  Completer<void>? pendingWrite;
+
+  NotificationSummary get _summary {
+    final unread = notifications.where((row) => !row.isRead);
+    return NotificationSummary(
+      revision: revision,
+      unreadGroupCount: unread.length,
+      unreadOccurrenceCount:
+          unread.fold(0, (total, row) => total + row.occurrenceCount),
+    );
+  }
 
   @override
   Future<NotificationPage> getNotifications({
     required String accessToken,
     int pageSize = 20,
   }) async {
-    final notifications = this.notifications;
-    if (notifications != null) {
-      callCount += 1;
-      final error = this.error;
-      if (error != null) {
-        throw error;
-      }
-
-      return NotificationPage(notifications: notifications);
-    }
-
-    final targets = await getForumTargets(
-      accessToken: accessToken,
-      pageSize: pageSize,
-    );
-    return NotificationPage.fromForumTargets(targets);
+    callCount++;
+    if (error != null) throw error!;
+    return NotificationPage(notifications: notifications, summary: _summary);
   }
 
   @override
-  Future<ForumDetailHandoffTarget?> getLatestForumTarget({
+  Future<NotificationReadResult> markGroupAsRead({
     required String accessToken,
-    int pageSize = 20,
+    required String groupId,
   }) async {
-    final targets = await getForumTargets(
-      accessToken: accessToken,
-      pageSize: pageSize,
-    );
-    return targets.isEmpty ? null : targets.first;
-  }
-
-  @override
-  Future<List<ForumDetailHandoffTarget>> getForumTargets({
-    required String accessToken,
-    int pageSize = 20,
-  }) async {
-    callCount += 1;
-    final error = this.error;
-    if (error != null) {
-      throw error;
-    }
-
-    final target = this.target;
-    return target == null ? const <ForumDetailHandoffTarget>[] : [target];
-  }
-
-  @override
-  Future<int> markAsRead({
-    required String accessToken,
-    required String notificationId,
-  }) async {
-    final error = markAsReadError;
-    if (error != null) {
-      throw error;
-    }
-
-    markedReadNotificationIds.add(notificationId);
-    return 1;
+    markedReadGroupIds.add(groupId);
+    await pendingWrite?.future;
+    if (markAsReadError != null) throw markAsReadError!;
+    final item = notifications.singleWhere((row) => row.groupId == groupId);
+    notifications = [
+      for (final row in notifications)
+        if (row.groupId == groupId) row.asRead() else row,
+    ];
+    revision++;
+    return NotificationReadResult(
+        affectedRows: item.occurrenceCount, summary: _summary);
   }
 }
 

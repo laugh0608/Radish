@@ -11,6 +11,33 @@ const _serverB = (
   issuer: 'https://community.radishx.com/',
 );
 
+const _inboxPath = '/api/v1/Notification/GetInbox';
+const _markInboxPath = '/api/v1/Notification/MarkInboxGroupsAsRead';
+// 两站的分组与帖子内部编号刻意相同，公开 ID 和定位评论按站点区分。
+const _inboxGroupId = '2042219067430928385';
+const _inboxPostId = '900000000000000001';
+const _targetA = (
+  publicId: 'pst_019b46f987d47a529cc991b8fef98834',
+  commentId: '2042219067430928997',
+);
+const _targetB = (
+  publicId: 'pst_019b46f987d47a529cc991b877dec837',
+  commentId: '2042219067430928999',
+);
+
+Map<String, Object> _inboxSummary(bool read) => {
+      'voRevision': read ? '102' : '101',
+      'voUnreadGroupCount': read ? '0' : '1',
+      'voUnreadOccurrenceCount': read ? '0' : '1',
+      'voUnreadGroupCountByCategory': {'Discussion': read ? '0' : '1'},
+      'voLastChangedAtUtc': '2026-12-17T08:30:00Z',
+    };
+
+Map<String, Object> _emptyInboxResponse() => {
+      'isSuccess': true,
+      'responseData': {'voItems': [], 'voSummary': _inboxSummary(true)},
+    };
+
 /// 只用内存 HTTP 替身跑真实的启动装配、路由和业务仓库。
 class _ServerTraffic {
   _ServerTraffic(this.document);
@@ -23,6 +50,7 @@ class _ServerTraffic {
   int callbackReads = 0;
   String? accessToken;
   bool showNotifications = false;
+  final readInboxes = <String>{};
   Completer<void>? markRead;
   Iterable<Uri> get business => requests
       .map((entry) => entry.$1)
@@ -61,6 +89,31 @@ class _ServerTraffic {
   }
 }
 
+class _InboxWrite extends _Request {
+  _InboxWrite(this.traffic, this.origin)
+      : super(_Response.json({
+          'isSuccess': true,
+          'responseData': {
+            'voAffectedRows': 1,
+            'voSummary': _inboxSummary(true),
+          },
+        }));
+
+  final _ServerTraffic traffic;
+  final String origin;
+  final body = StringBuffer();
+
+  @override
+  void write(Object? object) => body.write(object);
+
+  @override
+  Future<HttpClientResponse> close() async {
+    await traffic.markRead?.future;
+    traffic.readInboxes.add(origin);
+    return super.close();
+  }
+}
+
 class _RuntimeClient extends _Client {
   _RuntimeClient(this.traffic) : super(_Response.text('{}', status: 503));
   final _ServerTraffic traffic;
@@ -68,6 +121,8 @@ class _RuntimeClient extends _Client {
   @override
   Future<HttpClientRequest> getUrl(Uri url) async {
     final identity = traffic.identities[url.origin];
+    final target = identity == _serverA ? _targetA : _targetB;
+    final read = traffic.readInboxes.contains(url.origin);
     final result = switch (url.path) {
       '/connect/radish-instance' when identity != null =>
         _Request(_Response.json({
@@ -75,32 +130,87 @@ class _RuntimeClient extends _Client {
           'voInstanceId': identity.instanceId,
           'voIssuer': identity.issuer,
         })),
-      '/api/v1/Notification/GetNotificationList'
-          when traffic.showNotifications && identity != null =>
-        _Request(_Response.json({
+      _inboxPath when identity != null && !traffic.showNotifications =>
+        _Request(_Response.json(_emptyInboxResponse())),
+      _inboxPath when identity != null => _Request(_Response.json({
           'isSuccess': true,
-          'data': {
-            'data': [
+          'responseData': {
+            'voSummary': _inboxSummary(read),
+            'voItems': [
               {
-                'voId': '10',
-                'voNotificationId': '17',
-                'voIsRead': false,
-                'voNotification': {
-                  'voTitle': identity == _serverA ? '站点 A 的留言' : '站点 B 的留言',
-                  'voType': 'Forum',
-                  'voBusinessType': 'Post',
-                  'voExtData': {'app': 'forum', 'postId': '900000000000000001'},
+                'voGroupId': _inboxGroupId,
+                'voLatestNotificationId': '2042219067430928387',
+                'voTitle': identity == _serverA ? '站点 A 的留言' : '站点 B 的留言',
+                'voContent': '有人评论了你的帖子',
+                'voCategory': 'Discussion',
+                'voKind': 'PostCommented',
+                'voOccurrenceCount': '1',
+                'voUnreadOccurrenceCount': read ? '0' : '1',
+                'voIsRead': read,
+                'voLastOccurredAtUtc': '2026-12-17T08:30:00Z',
+                'voTarget': {
+                  'voKind': 'ForumPost',
+                  'voPostPublicId': target.publicId,
+                  'voPostId': _inboxPostId,
+                  'voCommentId': target.commentId,
                 },
               }
             ],
           },
+        })),
+      _
+          when traffic.showNotifications &&
+              identity != null &&
+              url.path == '/api/v1/Post/GetById/${target.publicId}' =>
+        _Request(_Response.json({
+          'isSuccess': true,
+          'responseData': {
+            'voId': _inboxPostId,
+            'voPublicId': target.publicId,
+            'voTitle': identity == _serverA ? '站点 A 的帖子' : '站点 B 的帖子',
+            'voCategoryId': '17',
+            'voAuthorId': '42',
+          },
+        })),
+      '/api/v1/Comment/GetNavigation'
+          when traffic.showNotifications && identity != null =>
+        _Request(_Response.json({
+          'isSuccess': true,
+          'responseData': {
+            'voCommentId': target.commentId,
+            'voPostId': _inboxPostId,
+            'voRootCommentId': target.commentId,
+            'voIsRootComment': true,
+            'voRootPageIndex': 1,
+          },
+        })),
+      '/api/v1/Comment/GetRootComments'
+          when traffic.showNotifications && identity != null =>
+        _Request(_Response.json({
+          'isSuccess': true,
+          'responseData': {
+            'voItems': [
+              {
+                'voId': target.commentId,
+                'voPostId': _inboxPostId,
+                'voContent': identity == _serverA ? '站点 A 的评论' : '站点 B 的评论',
+                'voAuthorId': '43',
+              },
+            ],
+          },
+        })),
+      '/api/v1/PostQuickReply/GetRecentByPostId'
+          when traffic.showNotifications && identity != null =>
+        _Request(_Response.json({
+          'isSuccess': true,
+          'responseData': {'voItems': [], 'voTotal': 0},
         })),
       '/api/v1/Post/GetList' when identity != null => _Request(_Response.json({
           'isSuccess': true,
           'data': {
             'data': [
               {
-                'voId': '900000000000000001',
+                'voId': _inboxPostId,
                 'voTitle': identity == _serverA ? '站点 A 的置顶帖' : '站点 B 的置顶帖',
                 'voCategoryId': '17',
                 'voAuthorId': '42',
@@ -116,10 +226,9 @@ class _RuntimeClient extends _Client {
 
   @override
   Future<HttpClientRequest> putUrl(Uri url) async {
-    if (url.path != '/api/v1/Notification/MarkAsRead') return request;
-    final result = _Request(_Response.json({'isSuccess': true, 'data': 1}));
+    final result =
+        url.path == _markInboxPath ? _InboxWrite(traffic, url.origin) : request;
     traffic.requests.add((url, result));
-    await traffic.markRead?.future;
     return result;
   }
 

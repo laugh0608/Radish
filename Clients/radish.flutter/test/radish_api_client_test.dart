@@ -2,8 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:radish_flutter/core/auth/session_controller.dart';
+import 'package:radish_flutter/core/auth/session_refresh_service.dart';
+import 'package:radish_flutter/core/auth/session_store.dart';
 import 'package:radish_flutter/core/config/app_environment.dart';
+import 'package:radish_flutter/core/network/radish_api_endpoints.dart';
 import 'package:radish_flutter/core/network/radish_api_client.dart';
+import 'package:radish_flutter/features/notifications/data/notification_repository.dart';
+import 'package:radish_flutter/features/notifications/notification_inbox_controller.dart';
 
 void main() {
   test('http api client decodes backend MessageModel envelope', () async {
@@ -152,6 +158,122 @@ void main() {
 
     expect(requestCount, 2);
     expect(forceRefreshCalls, [false, true]);
+  });
+
+  for (final switchedLogin in [true, false]) {
+    test(
+        switchedLogin
+            ? 'a single-site inbox PUT cannot follow a 401 into another login'
+            : 'a refresh changing the subject within an epoch retires the inbox and prevents replay',
+        () async {
+      final tokens = <String?>[];
+      late SessionController session;
+      AuthSession account(String user) => AuthSession(
+            accessToken: 'access-$user',
+            refreshToken: 'refresh-$user',
+            userId: user,
+            expiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
+          );
+      await _withHttpServer(
+        handler: (request) async {
+          if (request.uri.path == '/connect/token') {
+            expect(switchedLogin, isFalse);
+            final payload = base64Url.encode(utf8.encode(jsonEncode({
+              'sub': 'b',
+              'exp': account('b').expiresAt.millisecondsSinceEpoch ~/ 1000,
+            })));
+            request.response
+                .write(jsonEncode({'access_token': 'test.$payload.token'}));
+            await request.response.close();
+            return;
+          }
+          expect(request.method, 'PUT');
+          expect(
+              request.uri.path, '/api/v1/Notification/MarkInboxGroupsAsRead');
+          tokens.add(request.headers.value(HttpHeaders.authorizationHeader));
+          expect(jsonDecode(await utf8.decoder.bind(request).join()), {
+            'groupIds': ['123']
+          });
+          if (switchedLogin) await session.setSession(account('b'));
+          request.response.statusCode = HttpStatus.unauthorized;
+          await request.response.close();
+        },
+        run: (uri) async {
+          final environment = _localHttpEnvironment(uri);
+          session = SessionController(
+              sessionStore: InMemorySessionStore(),
+              refreshService: SessionRefreshService(environment: environment));
+          addTearDown(session.dispose);
+          await session.setSession(account('a'));
+          final repository = HttpNotificationRepository(
+            apiClient: HttpRadishApiClient.singleInstanceSession(
+              environment: environment,
+              sessionEpoch: () => session.sessionEpoch,
+              userId: () => session.state.session?.userId,
+              bearerTokenResolver: session.resolveAccessToken,
+            ),
+            endpoints: RadishApiEndpoints(environment),
+          );
+          final epoch = session.sessionEpoch;
+          final inbox = NotificationInboxController(session, repository);
+          addTearDown(inbox.dispose);
+          expect(inbox.isCurrent, isTrue);
+          await expectLater(
+            repository.markGroupAsRead(accessToken: 'access-a', groupId: '123'),
+            throwsA(isA<RadishApiClientException>()
+                .having((e) => e.message, 'message', contains('会话已变更'))),
+          );
+          expect(session.state.session?.userId, 'b');
+          expect(session.sessionEpoch == epoch, !switchedLogin);
+          expect(inbox.isCurrent, isFalse);
+          expect(tokens, ['Bearer access-a']);
+        },
+      );
+    });
+  }
+
+  test('a 401 still refreshes once when the notification owner is unchanged',
+      () async {
+    final tokens = <String?>[];
+    await _withHttpServer(
+      handler: (request) async {
+        tokens.add(request.headers.value(HttpHeaders.authorizationHeader));
+        if (tokens.length == 1) {
+          request.response.statusCode = HttpStatus.unauthorized;
+        } else {
+          request.response.write(jsonEncode({
+            'isSuccess': true,
+            'responseData': {
+              'voAffectedRows': 2,
+              'voSummary': {
+                'voRevision': '2',
+                'voUnreadGroupCount': '0',
+                'voUnreadOccurrenceCount': '0'
+              },
+            }
+          }));
+        }
+        await request.response.close();
+      },
+      run: (uri) async {
+        final environment = _localHttpEnvironment(uri);
+        final repository = HttpNotificationRepository(
+          apiClient: HttpRadishApiClient.singleInstanceSession(
+            environment: environment,
+            sessionEpoch: () => 7,
+            userId: () => 'a',
+            bearerTokenResolver: (
+                    {rejectedAccessToken, required forceRefresh}) async =>
+                forceRefresh ? 'fresh' : rejectedAccessToken,
+          ),
+          endpoints: RadishApiEndpoints(environment),
+        );
+        final receipt = await repository.markGroupAsRead(
+            accessToken: 'old', groupId: '123');
+        expect(receipt.affectedRows, 2);
+        expect(tokens, ['Bearer old', 'Bearer fresh']);
+      },
+    );
   });
 }
 
