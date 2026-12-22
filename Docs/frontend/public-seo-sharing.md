@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 公开内容 SEO 与分享基线
 
 > 本文从 [前端设计文档](/frontend/design) 拆出，承载专题细节；设计入口只保留当前结论、边界和导航。
@@ -81,7 +85,7 @@ API 侧根据 `GatewayService:PublicUrl` / `RADISH_PUBLIC_URL` 生成公开 cano
 - 旧 long 版 forum detail 如果加载成功并拿到 `PostVo.VoPublicId`，运行时 canonical、Open Graph URL 与 JSON-LD 也必须刷新到 `/forum/post/:postPublicId`，避免同一帖子同时暴露两套分享预览主口径。
 - 公开壳层内部生成 forum detail 链接时也应优先使用 `PostVo.VoPublicId`，包括 `/discover` 摘要卡、forum 列表 / 搜索 / 标签页、类型流、个人公开页内容入口和圈子内容跳转；只有缺少 PublicId 时才回退旧 long 字符串。
 - 公开内容卡片必须输出真实公开 `href`。普通点击可用 `history.state` 或当前标签页一次性转移状态保留来源返回；右键打开新标签、复制链接、canonical、OpenGraph、JSON-LD、sitemap 和 Gateway 首包 head snapshot 只基于真实公开路径。
-- forum detail 登录参与参数只允许用于认证回流，例如 `/forum/post/:postId?intent=comment` 或 `/forum/post/:postId?commentId=:commentId&intent=quickReply`；这些参数不属于 canonical、分享链接、OpenGraph、JSON-LD 或 sitemap。
+- 论坛登录回流可用 `/forum/post/:postId?commentId=:commentId&intent=quickReply` 等受控地址。`intent` 只用于认证回流，复制链接和公开元数据均去掉它。`commentId` 表示评论定位，Web 运行时的复制链接、canonical、`og:url` 和 JSON-LD 可保留有效值。Gateway 首包与 sitemap 按帖子地址单独核对，Flutter 分享另按平台验证。
 - 公开个人页在 `UserPublicProfileVo.VoPublicId` 可用时使用 `/u/:publicId` 作为 canonical 和复制链接；旧 LongId 版 `/u/:userId` 继续兼容读取，加载成功后运行时应规范化到 `/u/usr_...`。
 - 公开个人页的可见名称、title、description、Open Graph 和 JSON-LD 优先使用 `UserPublicProfileVo.VoDisplayHandle`，缺失时再由 `VoDisplayName + VoPublicIndex` 派生；不得使用 `LoginName`、`Email`、内部 `VoUserId` 或旧 LongId 路径作为普通用户可见名称。
 - shop detail 当前仍以 `/shop/product/:productId` 作为 canonical 兼容路径，但运行时 title、description 与页面说明不应直接回显 `productId`；docs detail 同理优先展示 slug、标题或正文摘要，旧 long 兼容路径只承担打开能力，不作为普通用户可读文案。

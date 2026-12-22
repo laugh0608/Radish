@@ -1,9 +1,9 @@
+---
+maintenance: living
+---
+
 # 通知中心使用说明
 
-> **文档版本**：v1.11
->
-> **最后更新**：2026-07-25
->
 > **当前状态**：F4-B 权威收件箱已完成并关闭；后续 F4-G / J / K 的文档协作、治理申诉和用户屏蔽通知契约已并入同一注册表。正式 Web、Workbench、导航角标与 WebOS 复用面均使用服务端摘要、结构化目标和 revision 对账；Flutter 继续只维护既有 MVP。
 
 ## 架构定位
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | 正式 Web | `/notifications` | PC / mobile 默认入口，承接权威分组、筛选、偏好、写操作和目标回流 |
 | WebOS | `/desktop` 通知应用与 Dock | 复用同一 Store、summary 和结构化目标，只做历史兼容 |
-| Flutter | 既有通知入口 | 继续使用旧兼容 API 提供最近通知、单条已读和 forum 回流，不扩完整通知页 |
+| Flutter | 既有通知入口 | `GetNotificationList` 和单条 `MarkAsRead`。仅当 `voExtData` 明示论坛目标且帖子标识有效时支持回流 |
 
 匿名访问 `/notifications` 时进入 OIDC 登录，成功后返回原路径。未读角标以 `GetInboxSummary.voUnreadGroupCount` 为准，任何壳层都不得本地模拟增减。
 
@@ -123,6 +123,7 @@
 - 旧 API 尚未完成消费者删除审计。
 - 历史 `ExtData` 不能保证全部转换为可用结构化目标，无法解析时保持 `None`。
 - 多实例实时全覆盖需要依据部署拓扑另立 Backplane 专题。
+- [Android 双站实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)中两站真实新评论都缺少 `voExtData`。旧格式样例不能证明实际返帖，`GetInbox.voTarget` 适配与分组已读见[待评方案](../features/notification-center-deepening.md#flutter-forum-target)。
 - Flutter 不具备偏好、聚合管理、全部已读、删除或系统通知栏能力。
 
 旧通知方案、安装步骤和早期代码片段只在 [通知历史方案索引](/records/notification-legacy/) 中保留，不作为当前实现依据。

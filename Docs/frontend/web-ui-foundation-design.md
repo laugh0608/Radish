@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # Web UI 共享基座设计说明
 
 > 日期：2026-06-25（Asia/Shanghai）
@@ -18,11 +22,13 @@
 >
 > 更新：2026-07-08（Asia/Shanghai）：E8 首日已将 `radish.client` Public / Private 主导航收敛为 PC `发现 / 论坛 / 聊天 / 更多` + 右侧 `通知 / 账号`，移动底栏为 `发现 / 论坛 / 聊天 / 更多 / 我的`；`/workbench` 是“更多”功能地图，`/desktop` 只保留历史入口。
 >
-> 更新：2026-08-19（Asia/Shanghai）：`radish-web-family-ui-v1.pen` 继续作为 Web / Console 唯一活动设计源；Flutter Native 已建立独立 `radish-flutter-native-ui-v1.pen`，两者只共享家族语义，不跨文件复制组件或页面。
+> 更新：2026-08-19（Asia/Shanghai）：当时以 `radish-web-family-ui-v1.pen` 作为 Web / Console 设计源；Flutter Native 已建立独立 `radish-flutter-native-ui-v1.pen`，两者只共享家族语义，不跨文件复制组件或页面。
 >
 > 状态：Web `R1-F01`、六个 R1、四个 R2、六组 R3 继承与四主题退出门禁均已关闭；本页继续作为 Web 共享基座说明，不承载 Flutter 原生组件。
 
 ## 历史设计源
+
+2026-11-14 起 Pencil 文件均只读留档。新设计按[代表页协作流程](pencil-representative-page-workflow.md)使用 Penpot 或可编辑代码原型。
 
 ```text
 Docs/frontend/design-sources/radish-web-family-ui-v1.pen
@@ -138,7 +144,7 @@ Docs/frontend/design-sources/radish-web-family-ui-v1.pen
 - 新增 `ConsolePageHeader`、`ConsoleStatusChip`、`ConsoleMetricGrid`、`ConsoleMetricCard`、`ConsoleToolbar`，用于承接 Console 页头、指标和筛选工具条。
 - 系统设置、订单、用户、商品、文档治理首屏、标签 / 分类、贴纸类、角色权限、内容 / 经验治理、系统工具、深层表单、详情 / 抽屉和表格交互已完成首轮迁移或代码侧治理；迁移不改变 API、权限、表单字段或业务动作。
 
-后续代码实现继续优先复用这些结构；如发现新共享变体，先回到本说明和设计源确认边界。D36+ 需要补齐设计源与代码实现的差距矩阵后，再判断是否进入成组实现或运行态验收。
+后续代码优先复用既有结构。遇到新的共享变体时，先核对本说明与[代表页继承矩阵](f4-r-representative-page-audit.md)，再按受影响范围更新共享层和评审记录。
 
 `P3-12-D61-D62` 已继续收紧 client 共享壳层使用边界，`P3-12-E8` 后进一步统一 public / private 产品级主导航：
 
@@ -218,4 +224,4 @@ loading / empty / error / notFound / permission / auth / info
 - 不把 D8 首批实现扩大为 Console 或全量页面重写。
 - 不把 Console 语义组件反向套到公开 / 私域 Web；Console 仍按治理和表格密度独立承接。
 - 不借共享基座重做 public / private / console 全量画板。
-- 不把 `F02` 当作业务页面；public / private 仍需在各自业务设计源补齐具体页面族和移动任务流。
+- 不把 `F02` 当作业务页面；具体页面族和移动任务流见[公开 Web](public-web-unified-experience-design.md)与[私域及作者态](private-web-workflows-design.md)。

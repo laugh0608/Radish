@@ -1,10 +1,10 @@
+---
+maintenance: frozen
+---
+
 # 聊天室 App 实施路线图
 
-> Radish Chat App 分阶段交付与验收基线
->
-> **版本**: v26.7.2
->
-> **最后更新**: 2026.07.19
+> 早期路线仅供追溯。当前私聊、搜索、Reaction、置顶和回执以[聊天总入口](chat-app-index.md)与对应子专题为准。
 >
 > **关联文档**：
 > [聊天室 App 文档总览](./chat-app-index.md) ·

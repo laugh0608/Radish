@@ -88,22 +88,11 @@ Clients/radish.flutter/
 └── .gitignore
 ```
 
-## 后续接线顺序
+## 平台验收入口
 
-1. `P1` 全页面事实审计已完成：页面唯一归属、状态与错误边界、compact / medium / expanded 结构和 R1 / R2 / R3 继承见[审计记录](../../Docs/records/f4-flutter-native-p1-full-page-fact-audit-2026-08-19.md)
-2. `P2` 技术基座已完成：四主题、权益 owner、偏好持久化、Adaptive Shell 与两个代表页见 [P2 实现记录](../../Docs/records/f4-flutter-native-p2-theme-adaptive-foundation-2026-08-19.md)
-3. `P3` 代表设计已确认：独立 Flutter 设计源已冻结 typography、共享组件密度、四主题视觉和 Discover / Forum Detail compact / expanded 代表稿
-4. `P4-A / P4-B1–B5` 已完成 readiness、Theme / Shared、Web-Family Adaptive Shell、统一公开 Discover cursor 流、Forum Detail 代表页与成组静态门禁
-5. `P5-A / P5-B1 / P5-B2 / P5-C1 / P5-C2 / P5-C3 / P5-D1 / P5-D2 / P5-D3 / P5-E` 已完成拆批、页面族与成组静态门禁
-6. `P6 Android UI RC readiness / P6-A 本地候选装配 / P6-B AVD 运行态` 已完成；最终 APK SHA-256 为 `b08d0f5e0aea5d873bf61018e1ba8c1b654971fa94567e40343c9396fb2cc174`，项目所有者已裁决双 AVD 足以进入下一阶段，P6-C 真机转为 Android 分发前门禁
-7. `P7-A iOS platform readiness` 与 `P7-B iOS platform foundation` 已完成；`ios/`、安全认证存储、非敏感跨平台偏好、Android 幂等迁移、iOS OIDC callback 与显式平台选择均已落地，Android JVM / Debug APK、iOS 无签名 Simulator build 与 RunnerTests build-for-testing 已通过
-8. `P7-C Simulator runtime acceptance` 已关闭；同一 source `ff54b12d`、`26.8.2+1`、Runner SHA-256 `2fd300a8…3fce52356` 的 ad-hoc 候选已通过 iPhone compact 与 iPad medium / expanded 的 OIDC 冷回调、Keychain / preferences、TLS、旋转、真实输入、四主题和 fail-closed 矩阵，详见 [P7-C 关闭记录](../../Docs/records/f4-flutter-native-p7c-ios-simulator-runtime-acceptance-closure-2026-08-31.md)
-9. `P7-D iOS 真机、签名与分发 readiness` 已完成；项目所有者随后确认近期只使用 Internal TestFlight，不开放 external tester、public link、App Review 或 App Store
-10. `P7-D1 Internal TestFlight minimal readiness` 已实施关闭：生产 `https://radishx.com` 经批准临时作为唯一 Gateway，版本控制 define、distribution fail-closed、repository preflight、privacy inventory 与 iOS Release `--no-codesign` 通过
-11. 项目所有者当前没有 Apple Developer Program 付费会员或可测试真机，P7-D2 development-signed 真机与 P7-D3 TestFlight Internal Only 暂缓；项目所有者随后确认转入 P8 desktop readiness，账号删除、完整 Flutter UGC、StoreKit 与商店 metadata 继续后置 D4
-12. `P8-A desktop platform readiness` 已关闭：macOS 本机工具链完整，Windows11 ARM64 日常 VM 尚缺 Flutter / Dart、CMake / Ninja / clang-cl 与 Visual Studio C++ Desktop workload，CleanBase 未启动；Debian VM 待实时工具链审计。当前 desktop 仍为 `unsupported` 内存壳
-13. `P8-B macOS local platform foundation readiness` 已关闭：冻结 `com.radish.client`、当时的 macOS 工程下限、品牌 AppIcon、单窗口、MethodChannel OIDC、Keychain / preferences、App Sandbox entitlement 与 B1 无服务构建 / B2 本地运行边界
-14. `P8-B1 macOS platform foundation` 已关闭：`macos/`、显式平台选择、真实持久化 / auth owner、原生 OIDC callback、品牌身份、窗口和 Debug / Release 构建已落地；P8-B2 已完成单实例本机运行验收
+- [当前任务与停止线](../../Docs/planning/current.md) · [平台工程与各批验收记录](../../Docs/features/flutter-native-product-ui-design.md)
+- [Android 双实例](../../Docs/frontend/client-server-connection-plan.md#android-dual-instance) · [macOS 双实例](../../Docs/frontend/client-server-connection-plan.md#dual-instance) · [iOS 构建端点与后续复核条件](../../Docs/frontend/client-server-connection-plan.md#ios-scope)
+- Windows / Linux 仍为 `unsupported` 内存壳。发布准备期按 [P8-C Windows](../../Docs/features/flutter-native-p8c-windows-plan.md)、P8-D Linux、P8-E 成组验收，届时在实际设备重新盘点。
 
 ## 首次构建前准备
 
@@ -315,8 +304,8 @@ $env:JAVA_HOME='D:\Program Files\JetBrains\Android Studio\jbr'
 21. 在 profile 中确认“最近公开评论”可继续加载更多；点击任意评论应回到对应帖子，并自动定位到目标根评论或子评论位置，而不是停在帖子顶部
 22. 在我的 profile 中确认“我的轻回应”只在已登录我的主页展示，公开主页不展示；若有多页轻回应，可继续加载更多；点击任意条目应回到对应帖子详情
 23. 已登录态执行退出，确认浏览器登出回调后回到匿名态，后续重新进入 profile 或 detail 登录入口仍可用
-24. 接收账号登录 Flutter 后，确认壳层出现通知入口；点击后应展示最近站内通知，选择 forum 通知可打开对应帖子，并在通知包含 `commentId` 时落到目标评论上下文；系统等不可跳通知保持只读展示
-25. 在通知列表中标记单条未读通知为已读，确认该条状态局部更新；失败时保留未读状态并显示错误；打开未读 forum 通知时，标记已读失败也不应阻断详情打开
+24. 接收账号登录 Flutter 后，确认壳层出现通知入口；点击后应展示最近站内通知，仅在旧列表 `voExtData` 携带可用论坛目标时打开帖子，有 `commentId` 时定位评论。真实 `PostCommented` 缺少导航数据时应能查看和标为已读，单独记录跳转未通过
+25. 在通知列表中标记单条未读通知为已读，确认该条状态局部更新；失败时保留未读状态并显示错误；打开目标有效的未读 forum 通知时，标记已读失败也不应阻断详情打开
 26. 在我的 profile 中打开“查看最近访问”，确认公开帖子 / 文档 / 商品记录可打开对应详情，forum / docs 优先展示公开路径，空态 / 错误态 / 刷新 / 加载更多和返回 profile 正常
 27. 在 forum 页发布一条纯文本帖子，确认分类、标题、正文和标签校验生效，成功后刷新列表并打开新帖子详情；详情公开链接应使用 `Post.PublicId`，发布失败应保留当前输入
 28. 在商品详情购买 `1` 件商品，确认匿名态会登录回流，登录态会展示当前余额、先检查购买资格、要求支付口令，成功后刷新余额并进入订单详情；余额读取失败、余额不足、支付口令失败或接口失败应展示明确错误
@@ -335,7 +324,7 @@ MVP 历史结果（P1–P5 前证据，不直接继承为新版 UI RC）：
 - 第六批“forum detail 轻回应发布后局部体验补强”已完成代码、自动化验证与 Android 真机复核：发布成功后不整页刷新，新轻回应即时前插并显示局部成功反馈；发布失败只在轻回应区提示
 - P3-8-D “forum detail 轻回应登录回流”已完成代码与自动化验证：匿名态从轻回应区发起登录后，会回到当前帖子轻回应区并提示可继续发布；本轮不扩展完整评论、发帖、点赞或投票能力
 - P3-8-D “Flutter 公开商品详情”当前已从只读浏览推进到登录态单商品购买：匿名态购买会登录回流，登录态可检查购买资格、输入支付口令并购买 `1` 件商品，成功后进入订单详情；本轮不扩展完整商城、购物车、退款或权益激活
-- P3-8-D “Flutter 登录态通知列表”已完成代码与自动化验证：已登录壳层展示最近站内通知，forum 通知可打开对应帖子 / 评论并返回打开前 tab，系统等不可跳通知只读展示，单条未读通知可显式标记已读，未读 forum 通知打开详情前也会尝试标记已读；本轮不扩展完整通知中心、批量已读、删除、系统推送、聊天通知或商城通知
+- P3-8-D “Flutter 登录态通知列表”已完成代码与自动化验证：已登录壳层展示最近站内通知，具有有效旧导航数据的 forum 通知可打开对应帖子 / 评论并返回打开前 tab，系统等不可跳通知只读展示，单条未读通知可显式标记已读，未读 forum 通知打开详情前也会尝试标记已读；本轮不扩展完整通知中心、批量已读、删除、系统推送、聊天通知或商城通知
 - P3-8-D “Flutter 登录态商城订单 / 背包入口”已完成代码与自动化验证：我的页可打开订单列表、订单详情和背包，背包来源订单 / 商品可返回原上下文；本轮不扩展取消订单、退款、权益激活或道具使用
 - P3-8-D “Flutter 登录态胡萝卜资产只读入口”已完成代码与自动化验证：我的页可查看可用余额、冻结余额、累计统计和最近流水；本轮不扩展转账、打赏、调账或支付
 - P3-8-D “Flutter 登录态经验记录只读入口”已完成代码与自动化验证：我的页可查看等级、经验进度、冻结状态和最近经验流水；本轮不扩展经验调整、冻结治理或管理员复核
@@ -357,7 +346,7 @@ MVP 历史结果（P1–P5 前证据，不直接继承为新版 UI RC）：
 - 第七批“docs 搜索体验增强”已完成代码、自动化验证与 Android 真机复核：搜索词会 trim 归一化，搜索 / 清除 / 翻页会回到结果顶部，从搜索结果打开内联详情后返回会恢复搜索列表上下文；真机复核发现的 Android Back 退桌面问题已修复并补 `docs_page_test.dart` 与 `smoke_test.dart` 覆盖；批次记录见 [Flutter Android MVP 第七批变更回归记录](../../Docs/records/flutter-android-mvp-regression-record-2026-05-01.md)
 - 第四批 discover 论坛精选直达已完成代码与定向测试补齐：发现页论坛精选帖子可直接打开原生 forum detail，并以 `discover` 来源返回发现页；discover 的“进入论坛 / 进入文档”快捷入口也已补齐 Android Back 返回 discover 的轻量来源上下文；仍不开放发帖、评论提交、点赞、投票或编辑治理
 - 第十五批至第十七批刷新体验一致性已完成代码与自动化验证：`discover / forum / docs / profile` 在已有内容刷新时保留上次可用内容，刷新失败只显示局部提示，刷新成功后清理旧提示；模拟器验证清单见 [Flutter Android MVP 刷新体验开发阶段验证清单](../../Docs/records/flutter-android-mvp-refresh-experience-checklist-2026-05-02.md)
-- 通知入口只验证站内最近通知读取、单条标记已读、未读 forum 通知打开前已读回流和 forum 来源回流，不代表完整通知中心、批量已读、删除或系统通知栏推送已纳入 Android MVP
+- 通知入口只验证站内最近通知读取、单条标记已读、有效目标的未读 forum 通知打开前已读回流和 forum 来源回流，不代表完整通知中心、批量已读、删除或系统通知栏推送已纳入 Android MVP
 
 暂不作为当前阻断项：
 

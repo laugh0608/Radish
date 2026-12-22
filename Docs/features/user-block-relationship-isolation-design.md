@@ -1,6 +1,11 @@
+---
+maintenance: living
+status: done
+---
+
 # F4-K 用户屏蔽与关系交互隔离
 
-> **状态**：F4-K-D 已完成，专题关闭；下一顺位进入 F4-L-A 候选复核与权威设计
+> **状态**：F4-K-D 已完成，专题关闭。现行顺位见[当前进行中](../planning/current.md)。
 >
 > **复核日期**：2026-07-25（Asia/Shanghai）
 >

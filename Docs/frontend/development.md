@@ -80,7 +80,7 @@ npm run dev
 
 ## 5. UI 设计源协作
 
-正式 Web 的跨页面视觉改造按[代表页设计流程](./pencil-representative-page-workflow.md)进行。共享 header、按钮、pill、卡片、状态槽和移动 tab 见[Web UI 共享基座设计说明](./web-ui-foundation-design.md)。Public、Private / Author 和 Console 的业务范围由各自专题维护。Flutter 的响应式和原生组件见[原生重构专题](/features/flutter-native-product-ui-design)，旧稿索引见[设计源目录](./design-sources/README.md)。
+正式 Web 的跨页面视觉改造按[代表页设计流程](./pencil-representative-page-workflow.md)进行。共享 header、按钮、pill、卡片、状态槽和移动 tab 见[Web UI 共享基座设计说明](./web-ui-foundation-design.md)。Public、Private / Author 和 Console 的业务范围由各自专题维护。Flutter 的响应式和原生组件见[原生重构专题](/features/flutter-native-product-ui-design)，旧稿索引见[设计源目录](./design-sources/index.md)。
 
 当前 `radish.client` 已落地的共享 Web shell 代码入口：
 

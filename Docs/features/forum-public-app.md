@@ -1,8 +1,8 @@
-# 公开 forum 应用结构
+---
+maintenance: living
+---
 
-> Radish 公开内容壳层中的 forum 阅读入口说明。
->
-> **最后更新**: 2026.08.10
+# 公开 forum 应用结构
 
 ## 定位
 
@@ -12,12 +12,14 @@
 
 公开 forum 仍不复刻 WebOS 三栏工作台、Dock、窗口参数或 `openApp` 语义。普通登录读者可在正式详情执行帖子 / 回帖点赞与 reaction，并对根回帖或既有子回帖发起固定两级回复；作者删除、投票提交、抽奖执行、通知中心和 Console 治理动作不进入普通读者代表状态。
 
-`2026-07-04` D61 后，公开 forum 已按 Public Web Pencil `P03 / P04 / P10 / P11` 完成当前发布前首轮 UI 对齐：列表页强调标题、摘要、分类 / 标签、作者、赞评阅、最近互动和登录发帖入口；详情页强调来源返回、帖子级轻回应、神评 / 沙发 badge、表情 reaction、评论树父子层级和登录后参与入口。
+2026-07-04 的 D61 首轮设计对齐采用 Public Web Pencil `P03 / P04 / P10 / P11`。后续列表、详情与发帖界面的落地范围分别见[浏览页记录](../records/f4-r-r3-p04-public-forum-browse-implementation-2026-08-11.md)、[详情记录](../records/f4-r-r1-p02-public-detail-implementation-2026-08-08.md)和[创作器记录](../records/f4-r-r2-a02-author-list-revisions-forum-compose-implementation-2026-08-11.md)。
 
 ## 路由范围
 
-- `/forum`：公开帖子列表。
-- `/forum/type/:type`：公开类型流，当前用于 `recommend`、`hot`、`newest`。
+公开路径由 `Frontend/radish.client/src/public/forumRouteState.ts` 的 `parsePublicForumRoute` 与 `buildPublicForumPath` 成对解析和生成。
+
+- `/forum` 与 `/forum/category/:categoryId` 打开全部帖子或指定分类，列表排序支持 `newest` 和 `hottest`。
+- `/forum/question`、`/forum/poll`、`/forum/lottery` 分别打开问答、投票和抽奖类型流。类型流与社区推荐、热门、最新分发流分开维护。
 - `/forum/search`：公开搜索结果，支持关键词、时间范围、排序与分页。
 - `/forum/tag/:tagSlug`：公开标签聚合阅读；使用 canonical slug，提供权威公开数量、相关主题、排序与分页。
 - `/forum/compose`：登录态发帖入口；未登录时保存该路径登录回流，可携带合法 `category` query。
@@ -32,7 +34,7 @@ Frontend/radish.client/src/public/forum/
 ├── PublicForumList.tsx      # 公开帖子列表页
 ├── PublicForumSearch.tsx    # 公开搜索结果页
 ├── PublicForumTag.tsx       # 公开标签聚合页
-├── PublicForumTypeFeed.tsx  # recommend / hot / newest 类型流
+├── PublicForumTypeFeed.tsx  # 问答、投票、抽奖类型流
 ├── PublicForumDetail.tsx    # 详情数据、写入协调与身份边界
 ├── PublicForumDetailView.tsx # PC / mobile 正式详情结构
 ├── usePublicForumAnswerPage.ts
@@ -43,7 +45,8 @@ Frontend/radish.client/src/public/forum/
 ├── PublicStatusCard.tsx     # 公开页通用加载 / 空态 / 错误状态
 ├── publicForumUtils.ts      # 公开 forum URL、统计与展示辅助逻辑
 ├── publicForumViewState.ts  # 公开 forum 视图状态解析
-└── PublicForumApp.module.css
+├── PublicForumBrowse.module.css # 列表、搜索、标签与类型流样式
+└── PublicForumApp.module.css    # 应用、详情与创作器样式
 ```
 
 ## 维护约束
@@ -76,7 +79,7 @@ Frontend/radish.client/src/public/forum/
 - 登录后可在公开详情发布轻回应和两级回帖，并执行帖子 / 回帖点赞与 reaction；问题帖可通过受控 `answer` intent 进入回答现场，帖子 / 回帖 / 回答作者按各自专题取得编辑、历史或恢复能力，问题作者可采纳或撤销回答。
 - 工作区 intent 链接支持新标签打开和复制链接；普通点击仍应保留当前页来源返回、轻回应 / 评论区聚焦和作者态现场恢复。
 - 当前 Public 详情不开放超过两级的嵌套回复、投票提交、抽奖执行、帖子 / 回帖删除和通知中心；内容举报只进入既有举报链路，不在 Public 页面执行治理。
-- 公开详情复制链接、canonical、OpenGraph、JSON-LD 和 sitemap 不携带 `intent`、`commentId`、来源状态或桌面窗口参数。
+- 公开详情排除 `intent`、来源状态和桌面窗口参数。Web 运行时复制链接、canonical、`og:url` 与 JSON-LD 可保留有效 `commentId`。首包与 sitemap 按[公开分享基线](../frontend/public-seo-sharing.md)分别核对。
 - 公开标签页相关主题使用真实 `/forum/tag/:canonicalSlug` 链接；普通点击切换 SPA 标签路由，辅助点击、新标签和复制链接保持浏览器原生语义。
 - `/forum/compose` 发帖成功后回到正式 Web 帖子详情；未登录登录回流后仍留在发帖现场。
 

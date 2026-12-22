@@ -1,3 +1,7 @@
+---
+maintenance: normative
+---
+
 # 支付与转账幂等治理
 
 > 状态：`首批已随 v26.7.1.1204-release 完成候选验证与生产发布`
@@ -41,7 +45,7 @@
 - 新增 `OperationIdempotencyRecord` 实体、通用幂等记录服务和 `Radish.DbMigrate` 结构入口；2026-06-22 后按上线前数据库口径不再维护历史发布脚本。
 - `CreateOrderDto` 与 `TransferDto` 已增加 `IdempotencyKey`，未传 key 时仍保留现有行为。
 - `OrderService.PurchaseAsync` 与 `CoinService.TransferAsync` 已在支付口令验证通过后接入请求摘要、幂等记录创建 / 读取、冲突拒绝、处理中提示和终态响应重放。
-- Web 官方商城购买与萝卜坑转账流程已生成并传入 `shop:{uuid}` / `coin-transfer:{uuid}`。
+- Web 官方商城购买与萝卜坑转账流程分别传入以 `shop:` 和 `coin-transfer:` 开头的键。
 
 实现口径：
 
@@ -108,7 +112,9 @@ shop:{uuid}
 coin-transfer:{uuid}
 ```
 
-其中 `uuid` 使用客户端可用的随机 UUID。服务端只校验长度、字符集和业务上下文绑定，不信任 key 中携带的业务含义。
+设计目标是使用客户端可用的随机 UUID。当前商城 Web 的 `PurchaseModal.tsx` 优先使用 `crypto.randomUUID()`，不可用时回退到时间与随机数。Flutter 的 `shop_purchase_controller.dart` 使用十六进制时间与随机数。两端尚未统一为 UUID。
+
+`OperationIdempotencyService` 限制键长不超过 80 个字符并校验字符集，按业务上下文和请求摘要判定重放或冲突。不得从键值提取身份，也不能用 UUID 格式判断一次购买是否成功。
 
 首批限制：
 
@@ -193,7 +199,7 @@ TenantId + UserId + OperationType + IdempotencyKey
 
 ### 商城
 
-购买弹窗在用户确认购买时生成 `shop:{uuid}`，同一次请求重试使用同一个 key；购买成功、关闭弹窗或重新打开弹窗后生成新 key。
+Web 购买弹窗打开、切换商品或有效购买数量变化时生成新 `shop:` 键。确认提交复用当前键。同一弹窗内商品和数量未变的重试沿用原键，数量改回原值或重开弹窗都会换键。响应不明时先核对订单，避免用新键重复购买。
 
 前端仍应禁用提交中的按钮，避免把重复点击放大成并发请求。按钮禁用只是体验层保护，服务端幂等是最终保护。
 

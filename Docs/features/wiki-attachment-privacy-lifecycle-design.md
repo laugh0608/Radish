@@ -1,6 +1,11 @@
+---
+maintenance: living
+status: done
+---
+
 # F4-L Wiki 附件隐私与生命周期权威闭环
 
-> **状态**：F4-L-A / B / C / D 已完成，专题关闭；后续 F4-M 已完成，下一顺位进入 [F4-N 论坛内容赞赏](/features/forum-content-reward)
+> **状态**：F4-L-A / B / C / D 已完成，专题关闭。现行顺位见[当前进行中](../planning/current.md)。
 >
 > **复核日期**：2026-07-26（Asia/Shanghai）
 >

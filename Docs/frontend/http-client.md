@@ -1,8 +1,10 @@
+---
+maintenance: living
+---
+
 # `@radish/http` HTTP 客户端指南
 
-> 当前版本：`26.7.1`
->
-> 位置：`Frontend/radish.http/`
+> 版本与依赖见 [Frontend/radish.http/package.json](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.http/package.json)。
 
 `@radish/http` 是 client、Console 和共享业务模块唯一正式 HTTP 客户端。它负责请求配置、认证、超时、响应解析、结构化错误、语言头与 Token 刷新；不依赖 React、i18next 实例或任一宿主 UI。
 
@@ -208,7 +210,7 @@ configureTokenRefresh({
 - 确认 refresh token 失效时触发会话过期处理；网络或服务端临时失败保留原响应交给调用方。
 - 业务模块不得各自实现刷新锁或重复请求队列。
 
-Console 在 `onRequest` 通过 `tokenService.getValidAccessToken()` 预刷新，并在最终 401 时清理会话和跳转登录。它不启用共享客户端的 401 重放。[Console 拦截器](../../Frontend/radish.console/src/services/apiInterceptor.ts)
+Console 在 `onRequest` 通过 `tokenService.getValidAccessToken()` 预刷新，并在最终 401 时清理会话和跳转登录。它不启用共享客户端的 401 重放。[Console 拦截器](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.console/src/services/apiInterceptor.ts)
 
 ## 8. 原始请求与解析 helper
 

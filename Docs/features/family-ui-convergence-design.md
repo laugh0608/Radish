@@ -1,8 +1,13 @@
+---
+maintenance: living
+status: done
+---
+
 # F4-R 家族 UI 统一接入与产品视觉重构
 
-> 日期：2026-07-30；2026-08-31 更新（Asia/Shanghai）
+> 初稿日期为 2026-07-30。以下验收结论保留原批次范围。
 >
-> 状态：Web 页面族与主题退出门禁均已关闭；Flutter Native P1–P5、Android `AVD RC Go` 与 iOS `Simulator Go` 已完成；P7-C 与 P7-D readiness 未触发新的视觉 owner，下一顺位为 P7-D1 Internal TestFlight minimal readiness
+> Web 页面族与主题退出门禁已关闭。Flutter 的 P1–P5、Android `AVD RC Go` 和 iOS `Simulator Go` 已完成。后续平台验收见 [Flutter Native 专题](flutter-native-product-ui-design.md)，当前顺位见[当前进行中](../planning/current.md)。
 >
 > 上游规范：RadishX `docs/design/family-ui/` `v26.7.3`
 >
@@ -17,7 +22,7 @@ F4-R 将 Radish 现有 `--theme-*`、`--rx-*`、`--console-*`、共享 Ant Desig
 1. 先冻结项目差异、Profile、四主题与多端边界；
 2. 再做等价 Token 接入和共享组件语义收敛；
 3. 完整阅读参考索引、逐张查看参考图，并形成 Radish 页面族映射；
-4. 通过 Pencil 确认共享基座和主要页面，由相似页面继承后直接实现；
+4. 按[代表页协作流程](../frontend/pencil-representative-page-workflow.md)确认共享基座和主要页面，由相似页面继承后直接实现。
 5. 最后成组实现和验收 Public、Private / Author、Console 与 Flutter 代表路径。
 
 Web 是正式优先主线，Flutter Native 是次级原生安装包产品线，mobile-first、desktop stage-gated；WebOS `/desktop` 只兼容，Tauri 正式弃用。
@@ -82,7 +87,7 @@ Radish UI 差异附录：产品 Profile、主题、多端与已知偏离
                  ↓
 Radish 页面族 / 功能专题：路由、流程、状态、权限与布局
                  ↓
-代码与 .pen：具体实现和设计源
+代码与评审材料：具体实现、可编辑源及预览
 ```
 
 运行时和产品契约冲突时以 Radish `Docs/` 为准；通用视觉语义冲突时应先判断是否属于项目差异，不能在组件中静默分叉。
@@ -127,11 +132,11 @@ Radish 页面族 / 功能专题：路由、流程、状态、权限与布局
 - family-ui CSS / JSON 副本保持与上游逐字一致，通用参考默认品牌由胭脂改为灰玉，并新增亮暗两套 `text-on-brand`；
 - 灰玉默认值不构成 Radish 产品决策，Client 项目主题层显式保留 `guofeng` 胭脂品牌，并为四主题固定品牌实底前景；
 - 27 张参考图仅从原素材目录迁入 family-ui `reference-ui/`，Git blob 全部 `R100` 相同，既有页面族吸收 / 排除映射继续有效；
-- 新版进一步明确品牌色、操作色和状态色分工。代码事实显示现有 Client 仍有 `92` 个样式文件消费 `--theme-brand-primary`，尚无页面消费 `--theme-action-primary`；该事实进入 `R1-F01` 语义裁决，不在基线补充批机械全仓替换。
+- 新版进一步明确品牌色、操作色和状态色分工。该批审计时 Client 有 `92` 个样式文件消费 `--theme-brand-primary`，尚无页面消费 `--theme-action-primary`；该事实进入 `R1-F01` 语义裁决，不在基线补充批机械全仓替换。
 
 本补充批只建立可追溯基线和兼容层，没有机械改变页面视觉。后续 `R1-F01` 已确认 Brand CTA、Workbench Action、激活态及各自实底前景的共享语义；具体页面仍由对应 R1 / R2 组合与代码复核治理。
 
-`R1-P01` 随后形成新的 Radish 项目配色裁决：`guofeng` 品牌目标由旧胭脂调整为低饱和灰玉 `#5d6c57`，悬停为 `#6e736d`，品牌柔底为 `#e2e6de`，常规操作仍使用墨蓝 `#435c74`。这是基于 `/discover` 代表页与长期视觉方向作出的项目决策，不是对上游默认值的隐式继承。`R1-P01` 页面实现已通过现有 `accent-jade / accent-ink / action` 语义落地局部构图；Client 全局品牌 token 会影响全部页面族，不随单页实现机械替换，进入共享主题批时再成组复核。
+`R1-P01` 随后形成新的 Radish 项目配色裁决：`guofeng` 品牌目标由旧胭脂调整为低饱和灰玉 `#5d6c57`，悬停为 `#6e736d`，品牌柔底为 `#e2e6de`，常规操作仍使用墨蓝 `#435c74`。这是基于 `/discover` 代表页与长期视觉方向作出的项目决策，不是对上游默认值的隐式继承。`R1-P01` 页面实现已通过现有 `accent-jade / accent-ink / action` 语义落地局部构图；随后 T01 成组更新了 [Client 全局品牌 token](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/theme/theme-tokens.css)，T03 完成四主题运行态验收。Flutter 在 P4-B1 通过独立 Dart 语义映射对齐。
 
 ## 7. 主题运行时
 
@@ -184,10 +189,10 @@ Console 不跟随用户商城主题，默认使用 Workbench 亮色；未来如�
 
 1. 先读参考索引中的“主要学习点 / 明确不学”和 family-ui 对应章节；
 2. 再声明当前页面吸收的布局、密度、组件或状态原则，以及拒绝复制的表面特征；
-3. 按[代表页协作流程](/frontend/pencil-representative-page-workflow)裁决 R1 / R2 / R3，只有 R1 / R2 更新对应 `.pen`；
+3. 按[代表页协作流程](/frontend/pencil-representative-page-workflow)裁决 R1 / R2 / R3，R1 / R2 记录 Penpot 稿或可编辑代码原型、视口与预览，R3 记录继承依据。
 4. 只接入 token、只读规范文字或只看部分截图，均不能视为完成视觉迁移。
 
-参考图仅用于内部观察和原则提炼，不是设计或产品素材。不得将截图嵌入 `.pen`、产品、`public/` 或对外交付物，不复制其品牌、图标、文案、配色和页面；Radish 只吸收结构、密度、组件形态与状态表达。
+参考图仅用于内部观察和原则提炼，不是设计或产品素材。不得将截图嵌入设计稿、产品、`public/` 或对外交付物，不复制其品牌、图标、文案、配色和页面；Radish 只吸收结构、密度、组件形态与状态表达。
 
 页面族映射如下：
 
@@ -210,7 +215,7 @@ Console 不跟随用户商城主题，默认使用 Workbench 亮色；未来如�
 
 ### 9.2 设计源
 
-Web / Console 的唯一活动设计源为 `Docs/frontend/design-sources/radish-web-family-ui-v1.pen`。文件保留已确认的 `R1-P01 / R1-P02 / R1-A01 / R1-W01 / R1-C01 / R1-C02`、`R2-C03 / R2-P03 / R2-W02 / R2-A02` 必要代表画板、组件母版、关键状态和主题变量；失败研究只由 Git 历史留存。Flutter Native 自 `2026-08-19` 起使用独立 `radish-flutter-native-ui-v1.pen`，只继承家族语义，不把原生画板或组件追加进 Web 文件。两个文件各自按主版本演进。
+自 2026-11-14 起，Pencil 停用，原画稿回填任务撤销。[设计源索引](../frontend/design-sources/index.md)保留 Web / Console 的 `radish-web-family-ui-v1.pen` 与 Flutter 的 `radish-flutter-native-ui-v1.pen` 两份历史基准。Web / Console 复用共享组件，Flutter 继承家族语义，由原生组件、壳层和交互实现。新任务按[代表页协作流程](../frontend/pencil-representative-page-workflow.md)留存评审证据。
 
 `web-ui-foundation.pen`、`public-web-unified-experience.pen`、`private-web-workflows.pen` 与 `console-governance-workbench.pen` 保留为只读历史资产，不删除、不改名、不继续同步。[C-1A 代码事实审计](/frontend/f4-r-representative-page-audit)已按自动升级条件和六维评分裁决一个基础矩阵与六类完整页面类型：
 
@@ -222,7 +227,7 @@ Web / Console 的唯一活动设计源为 `Docs/frontend/design-sources/radish-w
 6. Console 表格 / 明细；
 7. Console 案件治理 / 审计。
 
-命中 R1 的业务类型必须在同一活动设计源中提供可按真实尺寸独立审核的 PC / mobile 顶层业务画板；关键状态与辅助说明可以拆成独立画板，复合说明板中的嵌入缩略图不能替代业务页面交付。R2 只画关键区块、状态或响应式差异；R3 页面写明继承来源后直接实现并用真实页面截图复核。Token 等价接入不要求先重画页面，但不得宣称视觉重构完成。
+Web 的 R1 业务类型须提供可按真实尺寸独立审核的 PC / mobile 代表页，关键状态可单独展示。复合说明中的缩略图无法替代真实尺寸页面。R2 只画关键区块、状态或响应式差异；R3 页面写明继承来源后直接实现并用真实页面截图复核。Token 等价接入不要求先重画页面，但不得宣称视觉重构完成。
 
 ## 10. 批次
 
@@ -250,8 +255,8 @@ Web / Console 的唯一活动设计源为 `Docs/frontend/design-sources/radish-w
 
 - C-0 已完成：完整审计参考索引与 27 张参考图，建立页面族吸收 / 排除映射；v26.7.3 仅迁址且图片 blob 不变，映射继续有效，设计时仍须按新版“观察、拆解、提炼、转译”边界复核相关参考。
 - C-1A 已完成当前代码与页面类型审计，确认 `7` 个 R1、`4` 个 R2 及 R3 继承表。
-- C-1B 已建立单一版本化活动设计源与共享组件 / 主题基座；六个 R1 与四个 R2 的 readiness、必要能力修复、PC / mobile 代表设计、页面实现及运行态复核均已关闭。全局共享主题色继续单独成组治理；C / D 已完成三个 Public R3 批并进入 Console 普通资源分批，不为派生页复制画板。
-- 更新共享基座和命中的 R1 / R2 代表画板，不为 R3 派生页面创建重复画板。
+- C-1B 当时建立了版本化的 Pencil 基准与共享组件 / 主题基座；六个 R1 与四个 R2 的 readiness、必要能力修复、PC / mobile 代表设计、页面实现及运行态复核均已关闭。后续 R3 与共享主题成组验收见上文。
+- 共享基座变化时只更新受影响的 R1 / R2 评审材料，R3 从代码共享层继承。
 - 收敛按钮、输入、状态 chip、表格、卡片、Modal、空态、Header 和移动底栏。
 - 先实现共享组件和 R1 代表页，完成真实截图复核后再进入派生页面。
 
@@ -318,7 +323,7 @@ F4-R 只有同时满足以下条件才关闭：
 1. Radish 已固定并记录遵循的 family-ui 版本。
 2. 四主题、Console 和共享 UI 使用一致的 L1 语义，并区分 `text-on-brand` 与操作实底前景语义；设计源使用 `text-on-action`，代码迁移期间映射现有 `--rd-text-on-accent`。
 3. 新共享样式不再新增无归属硬编码颜色。
-4. Public、Private / Author、Console 的代表类型完成必要 Pencil 与代码收敛，派生页继承关系和真实截图复核可追溯。
+4. Public、Private / Author、Console 的代表类型完成必要的代表设计与代码收敛，派生页继承关系和真实截图复核可追溯。
 5. Flutter 建立可维护的语义映射，不要求 Web 像素复制。
 6. WebOS 不回归，Tauri 保持正式弃用且没有进入开发或门禁。
 7. PC / mobile、双语、四主题、可访问性和 reduced-motion 验收通过。

@@ -1,10 +1,10 @@
+---
+maintenance: living
+---
+
 # 聊天室 App 文档总览
 
 > Radish 聊天室 App 与纯 Web 消息复访入口拆分文档导航
->
-> **版本**: v26.7.2
->
-> **最后更新**: 2026.08.08
 >
 > `2026-08-08` 的 [R1-W01 设计前能力覆盖门禁](/records/f4-r-r1-w01-messages-readiness-audit-2026-08-08)确认正式 `/messages` 与 WebOS 继续共用同一 Chat 核心；审计发现的 ChatMessage 举报 ACL / LongId、失败重试幂等和历史错误契约漂移已由同日[能力门禁修复](/records/f4-r-r1-w01-messages-capability-gate-implementation-2026-08-08)闭合。随后完成 PC / mobile 正式代表设计、连续消息工作区实现与 Gateway 运行态验收，详见[成组实现记录](/records/f4-r-r1-w01-messages-web-implementation-2026-08-08)。既有 A-D 完成事实不改写，撤回证据与频道角色权限仍需另行裁决。
 
@@ -14,7 +14,9 @@
 
 本组文档聚焦聊天室在 `radish.client` 中作为独立应用的前端架构与交互实现，按“架构/实时/模块/里程碑”拆分，避免单文档持续膨胀。
 
-当前额外提供正式 Web `/messages` 入口，用于普通浏览器登录态聊天工作区。`/messages` 复用现有 `ChatApp`、聊天 API 与 `ChatHub`，承接通知里的 `channelId/messageId` 定位、成员公开主页来源返回、一对一会话生命周期、消息搜索、消息 Reaction、消息置顶、轻量阅读回执与移动端列表 / 详情切换。F4-C 搜索、F4-D Reaction、[F4-E 消息置顶](/features/chat-message-pin-design) 与 [F4-F 轻量阅读回执](/features/chat-message-read-receipt-design) 均已完成 A-D 批并关闭；Chat 新增能力转入维护基线，工程顺位已进入 F4-H-A 功能完成线候选复核，移动系统通知继续后置。
+当前额外提供正式 Web `/messages` 入口，用于普通浏览器登录态聊天工作区。`/messages` 复用现有 `ChatApp`、聊天 API 与 `ChatHub`，承接通知里的 `channelId/messageId` 定位、成员公开主页来源返回、一对一会话生命周期、消息搜索、消息 Reaction、消息置顶、轻量阅读回执与移动端列表 / 详情切换。F4-C 搜索、F4-D Reaction、[F4-E 消息置顶](/features/chat-message-pin-design) 与 [F4-F 轻量阅读回执](/features/chat-message-read-receipt-design) 均已完成 A-D 批并关闭；Chat 新增能力转入维护基线，移动系统通知继续后置。
+
+[私聊](chat-direct-conversation-design.md) · [搜索](chat-message-search-design.md) · [Reaction](chat-message-reaction-design.md) · [置顶](chat-message-pin-design.md) · [回执](chat-message-read-receipt-design.md)。F4-B 归[通知中心](notification-center-deepening.md)。
 
 后台数据模型与 API 细节请优先参考：
 - [正式 Web 聊天工作区使用说明](/guide/chat-workspace)

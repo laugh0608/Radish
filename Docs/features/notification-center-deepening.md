@@ -1,8 +1,14 @@
+---
+maintenance: living
+status: partial
+statusNote: F4-B 已关闭，Flutter 真实评论通知回流仅处于评估阶段
+---
+
 # F4-B 通知中心深化与通知治理
 
-> **状态**：F4-B-A / F4-B-B / F4-B-C / F4-B-D 已完成；F4-B 已关闭
+> **状态**：Web F4-B-A 至 F4-B-D 已完成，F4-B 已关闭。Flutter 真实评论回流仍在[评估](#flutter-forum-target)
 >
-> **复核日期**：2026-10-02
+> **Web 复核日期**：2026-10-02。Flutter 评估依据见[真实双站记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)
 >
 > **适用主线**：正式 Web `/notifications`；WebOS `/desktop` 仅复用，Flutter 仅做既有 MVP 兼容
 
@@ -394,11 +400,16 @@ Workbench 只消费摘要和少量最近分组；WebOS 复用同一 API / Store 
 
 ### 6.4 Flutter 论坛通知回流评估（待确认）
 
-[Android 双实例验收](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)确认真实 `PostCommented` 在旧列表中缺少导航数据。[离线用例](../../Clients/radish.flutter/test/runtime_server_cases.dart)直接提供了历史 `voExtData`，只能证明旧格式的站点隔离。建议在共享 Flutter 通知仓库使用现有收件箱契约，范围限于最近列表、论坛回流和单条已读。
+本节归[关系与消息](../planning/topics.md#relationships)。论坛负责[帖子和评论定位](forum-public-app.md)，[连接规划](../frontend/client-server-connection-plan.md#android-dual-instance)负责站点隔离，Native 按平台记录证据。F4-B 的 Web 结论不变，本节不扩展系统推送或完整通知中心。
 
-1. 读取 `GetInbox` 首屏的 `voItems`，只接受可用的 `voTarget.voKind=ForumPost`。优先用 `voPostPublicId`，其次用目标内的 `voPostId`，按需携带 `voCommentId`。其他类型、`None` 或不可用目标保持只读。禁止用业务 ID、正文或历史导航字段覆盖服务端裁决。
-2. 单条已读向 `MarkInboxGroupsAsRead` 提交仅含当前 `voGroupId` 的数组。分组、事件和目标 ID 分开处理，均保留字符串精度。保留原站会话复核，写入失败不自动重发。实施前先确认旧站点支持范围和共享仓库对其他平台的影响，保留后端旧接口。
-3. 用真实生产者响应补齐契约测试，验证同编号跨站、聚合、评论已删除、失权、已读失败、退出后迟到响应和返回原页面。设备复验从实际评论通知进入对应站点的帖子，核对评论定位与已读归属。
+[Android 双实例验收](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)确认真实 `PostCommented` 在旧列表中缺少导航数据。[离线用例](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/test/runtime_server_cases.dart)直接提供了历史 `voExtData`，只能证明旧格式的站点隔离。建议在共享 Flutter 通知仓库使用现有收件箱契约，范围限于最近列表、论坛回流和单条已读。
+
+**首轮评估结论。** 两站同一接收者的 `GetInbox` 响应已有各自的帖子公开 ID 与评论 ID。现有 `NotificationPage.fromJson` 将 `data` 当作数组，新分页对象会被当成空列表。仅换路径会掩盖解码失败。`radish_flutter_shell.dart` 与 `radish_notification_surface.dart` 还按 `notificationId` 判断可写、控制按钮和更新本地状态，两处都要跟随选定协议。服务端旧 `MarkAsRead` 先把事件 ID 转为分组 ID，现有接口已可完成这条链路，无需给新生产者补写旧导航 JSON。
+
+1. 读取 `GET /api/v1/Notification/GetInbox` 首屏数据中的 `voItems`，只接受可用的 `voTarget.voKind=ForumPost`。优先用 `voPostPublicId`，其次用目标内的 `voPostId`，按需携带 `voCommentId`。其他类型、`None` 或不可用目标保持只读。禁止用业务 ID、正文或历史导航字段覆盖服务端裁决。
+2. 单条操作按分组已读。向 `PUT /api/v1/Notification/MarkInboxGroupsAsRead` 提交 JSON 对象 `{"groupIds":["<voGroupId>"]}`，仅包含当前分组。用返回的 `voSummary` 核对未读数，聚合组可能一次读完多个事件。分组、事件和目标 ID 分开处理，均保留字符串精度。保留原站会话复核，写入失败不自动重发。在 Android、iOS、macOS 共用的仓库和通知面板核对失败状态。后端旧接口保留。
+3. 实施前明确最低支持的自部署版本。建议当前站点整套使用收件箱读写。若必须支持旧站点，需有明确的能力依据，并成对使用旧列表与旧已读接口。鉴权失败、超时、格式异常或缺少目标均不能触发旧接口重试。区分空列表与读取失败，保留最近列表的错误、过期提示和会话隔离。
+4. 分开记录原包、临时 CA 专用包和修复候选的摘要及环境。原包 TLS 阻塞不由修复候选代签。用真实生产者响应补齐契约测试，验证同编号跨站、聚合、评论已删除、失权、已读失败、退出后迟到响应和返回原页面。设备复验从实际评论通知进入对应站点的帖子，核对评论定位与已读归属。
 
 ## 七、权限、隐私与失败恢复
 
@@ -531,4 +542,4 @@ Client 全量 `426` 项、后端通知 / 关注 / 可靠任务定向 `44` 项通
 6. 临时数据完整清理，仓库卫生、`git diff --check` 和专题定向验证通过。
 7. 文档与当前规划明确记录结果、剩余风险和下一顺位。
 
-2026-07-18 的 F4-B-D 已满足以上七项条件，F4-B 正式关闭。下一顺位进入 F4-C 聊天历史搜索与消息定位的现状审计和专题设计；消息 Reaction、置顶和移动系统通知继续分别后置。
+2026-07-18 的 F4-B-D 已满足以上七项条件，F4-B 正式关闭。后续聊天切片见[聊天总入口](chat-app-index.md)，移动系统推送仍后置。

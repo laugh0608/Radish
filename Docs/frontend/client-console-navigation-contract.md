@@ -1,8 +1,12 @@
+---
+maintenance: normative
+---
+
 # Client 与 Console 跨应用导航契约
 
 > 状态：首批契约已实施
-> 最后更新：2026-11-21（Asia/Shanghai）
-> 适用范围：`radish.client`、`radish.console`、Gateway Web 入口，以及 Flutter / Tauri 的条件式外部承接
+> 最后更新：2026-12-22（Asia/Shanghai）
+> 适用范围：`radish.client`、`radish.console`、Gateway Web 入口，以及 Flutter 的外部导航边界。Tauri 只保留历史记录
 
 ## 摘要
 
@@ -23,8 +27,8 @@ Radish 的产品端与治理端保持两个独立 SPA，通过 Gateway 同一公
 | `/discover`、`/forum`、`/me`、`/workbench` 等 | 产品浏览、互动、复访和作者任务 | `radish.client` Web shell | 正式主线 |
 | `/console/` | 后台治理、权限、审计、运营和排障 | `radish.console` Console shell | 正式治理端 |
 | `/desktop` | WebOS 历史多窗口工作台 | `radish.client` WebOS shell | 兼容维护 |
-| Flutter | 已落地 Android MVP 的原生任务 | Flutter 原生导航 | 条件维护 |
-| Tauri | 系统窗口和桌面增强实验 | 系统壳 + Web UI | 冻结 |
+| Flutter Native | 高价值原生阅读、参与和复访任务 | Flutter 原生导航 | 次级产品线，移动优先，桌面按平台分阶段验收 |
+| Tauri | 历史系统窗口和桌面增强实验 | 历史系统壳 + Web UI | 正式弃用 |
 
 Console 不嵌入 WebOS 窗口，也不把 Console 侧栏、表格密度或高风险动作迁入产品端。产品端可以提供“进入治理工作台”入口，但必须由 Console 自身再次执行认证和权限守卫。
 
@@ -162,17 +166,17 @@ Console 使用普通 `<a href>` 或 `window.location.assign()` 返回 `backTo`�
 
 ### 6.1 Flutter
 
+下列约束适用于后续需要打开 Console 的原生任务，平台覆盖与运行证据见[多壳层策略](shell-strategy.md)。
+
 - Flutter 打开 Console 时使用系统浏览器，不嵌入 WebView；
 - 不传递 Flutter Token，由系统浏览器中的 Auth SSO 完成 Console 授权；
 - Console 返回产品内容时继续使用标准 Web URL；
 - Flutter 已支持的 Web 路径可以在未来映射为原生路由，不支持的路径保留浏览器 fallback；
-- 当前条件维护阶段不新增完整 Console、原生治理页或 iOS 专项联动。
+- 本契约不引入完整原生 Console、原生治理页或 iOS 专项联动。
 
 ### 6.2 Tauri
 
-- 当前保持冻结，不因本专题解冻；
-- 若未来重启，Console 默认交给系统浏览器；
-- Tauri deep link 只承接已登记的产品任务，不承接 Console Token 或后台运行时状态。
+Tauri 已正式弃用，既有 deep link 只保留为历史验证资产。本契约不增加 Tauri 入口、接入或验收任务。
 
 ## 七、首批已实施范围
 
@@ -193,7 +197,7 @@ Console 使用普通 `<a href>` 或 `window.location.assign()` 返回 `backTo`�
 - 不使用 iframe 嵌入 Console；
 - 不共享或复制 Token；
 - 不同步两端完整主题状态；
-- 不扩 Flutter 完整后台，不重新启用暂时弃用的 Tauri；
+- 不扩 Flutter 完整后台，不重新启用已弃用的 Tauri；
 - 不在本专题重做 Console 页面、WebOS 工作台或全局导航视觉。
 
 ## 九、验证口径

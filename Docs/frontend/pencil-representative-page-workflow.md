@@ -178,7 +178,7 @@ R1 / R2 可选用本机自部署 Penpot（界面或 MCP）。Web / Console 与 F
 
 - Web / Console 和 Flutter 独立组织代表设计，复用 family-ui 语义和对应平台的共享组件。借鉴 Web 信息架构时，复核 Flutter 安全区、壳层、token、输入和响应式规则。
 - 同类页面共用代表稿和 Markdown 继承表。阶段横向审阅优先用轻量评审板或导出截图。
-- 归档稿件及对应预览、评审索引见[设计源目录](./design-sources/README.md)。
+- 归档稿件及对应预览、评审索引见[设计源目录](./design-sources/index.md)。
 
 ## 7. Radish 当前代表类型
 

@@ -1,14 +1,27 @@
+---
+maintenance: living
+---
+
 # 统一日志事件契约与实现进度
 
 > 更新：2026-11-12。L1 生成契约与采集安全 / 故障可见性子项已实现。主方案见[统一日志专题](./unified-logging-governance-design.md)，首轮实测见[L1 记录](../records/unified-logging-l1-contract-and-transport-2026-09-19.md)，采集证据见[采集安全与故障边界](../records/unified-logging-l1-guarded-collector-2026-09-19.md)。L2 显式候选开关见[生成入口记录](../records/unified-logging-l2-producer-entry-2026-09-19.md)，首版诊断字段与本地输出见第 89 节。生产默认链路未切换。
 
+## 按问题查阅
+
+- 策略、字段和输送从[第 1 节](#policy-entry)开始，SQL、后台任务和业务事件从[第 7 节](#producers)开始。
+- API 与领域失败见[第 28 节起](#domain-events)，框架、代理及宿主事件见[第 50 节起](#framework-events)。
+- 内网接收与后续最终输出见[第 75 节起](#ingestion)，本地诊断字段见[第 89 节](#local-diagnostics)。
+- 以上编号保持原有契约位置，验收范围以[隔离候选出口](../records/unified-logging-exit-review-2026-11-21.md)为准。
+
+<a id="policy-entry"></a>
+
 ## 1. 策略唯一来源
 
-[`runtime-log-policy.v1.json`](../../Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json) 维护版本、服务 / 分类注册表、原始级别映射、事件说明和属性类型约束。
+[`runtime-log-policy.v1.json`](https://github.com/laugh0608/Radish/blob/dev/Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json) 维护版本、服务 / 分类注册表、原始级别映射、事件说明和属性类型约束。
 
 - .NET：作为 `Radish.Common` 嵌入资源，由 `RuntimeLogPolicy` 读取；不依赖业务层。
 - Node：`Frontend/scripts/logging/runtime-event.mjs` 读取同一文件；静态服务器已接入候选输出，Dockerfile 随运行脚本复制此策略。
-- 两端运行同一组 [`runtime-events.json`](../../Scripts/logging/fixtures/runtime-events.json) 样本，不各写一份脱敏规则。
+- 两端运行同一组 [`runtime-events.json`](https://github.com/laugh0608/Radish/blob/dev/Scripts/logging/fixtures/runtime-events.json) 样本，不各写一份脱敏规则。
 - Serilog 已提供与旧 sinks 互斥的候选路径，默认尚未启用。浏览器本地 logger 见第 74 节，Flutter 应用本地报告见第 89 节。数据库接收已完成 L3-A 本地切片，运行接入与迁移验收见第 75 节。旧默认行为见[日志系统](../guide/logging.md)。
 
 ## 2. 生成契约 v1 首批字段
@@ -88,6 +101,8 @@ Node 读取相同名称的 `RadishLogging__Enabled / Mode / MinimumLevel / Diagn
 自有调用通过结构化属性 `EventCode`、`SourceCategory`、`Diagnostic` 标明意图，数值 / 枚举属性使用策略中的原名（如 `statusCode`）。ILogger 可用 BeginScope，存量 Serilog 可用 ForContext；消息模板不承担安全契约。未登记的普通 Info 归入诊断，未知 Warning / Error 则保留安全未分类摘要，后续调用点必须逐项迁移，不能长期依靠未分类摘要。
 
 新路径使用同一策略生成 JSONL stdout，不自建文件或数据库写入。应急事件写 stderr，仍用规范 JSON，但计数保存在进程内。静态服务器健康检查保持安静，拒绝 / 失败只记录受控 HTTP method 和 statusCode。详细验证与未关闭边界见[L2 入口记录](../records/unified-logging-l2-producer-entry-2026-09-19.md)。
+
+<a id="producers"></a>
 
 ## 7. L2 SQL、异常与 CLI 生成端治理
 
@@ -285,6 +300,8 @@ Node 读取相同名称的 `RadishLogging__Enabled / Mode / MinimumLevel / Diagn
 - 七个来源任务启动顺序与 Task.WhenAll、单来源失败导致整页失败、公开租户 / 24 小时窗口、来源资格、稳定排序、游标与分页、纯文本映射和 Pulse 聚合不变，不引入部分成功或跨请求缓存。
 - 旧 / 候选输出覆盖 Development / Production；新增 mock 故障测试和既有临时 SQLite 仓储回归不替代 PostgreSQL / 真实宿主与浏览器验收。生产开关继续关闭，L2 尚未整体完成；证据见[本批记录](../records/unified-logging-l2-public-discover-2026-09-28.md)。
 
+<a id="domain-events"></a>
+
 ## 28. L2 公开排行榜与用户排名
 
 - `LeaderboardService.GetLeaderboardAsync / GetUserRankAsync` 移除仅记录再重抛的 catch，不再复制用户、榜单类型、分页参数或异常原文；异常本身继续原样传播，不转换为排名 0 或部分成功。
@@ -471,6 +488,8 @@ Node 读取相同名称的 `RadishLogging__Enabled / Mode / MinimumLevel / Diagn
 - 保留代码规范化、GIF 判断、批次 50 项限制、冲突列表、排序空列表返回 0、审计字段与现有时间写入。批量添加 / 排序继续由原 TranAop 管理事务，真实部分写入后异常会回滚；创建分组 / 单表情无事务，写入后抛错仍保留已写数据。不增加重试、补偿、文件清理或新的业务事务。
 - 十组四模式回归覆盖真实 StickerService、BaseRepository、TranAop、SQLite 三表及内存 API / 结果过滤器，验证原响应、提交 / 回滚、逐项结果、文件副作用、安全日志和最终异常归属。存储 / 图片处理 / 缓存为故障可控的 mock，不代表真实图片处理、PostgreSQL、并发、MVC 认证 / 模型绑定或真实宿主验收。生产开关保持关闭，L2 尚未整体完成，见[本批记录](../records/unified-logging-l2-sticker-controller-2026-10-07.md)。
 
+<a id="framework-events"></a>
+
 ## 50. L2 API 已处理 404 正常完成
 
 - `UseApiExceptionHandler` 显式设置 `AllowStatusCode404Response=true`。ApiExceptionHandler 已写入业务 404 JSON 时，即使内存响应的 HasStarted 仍为 false，框架也认可该结果，不再包装重抛或生成原异常诊断。这是错误处理器的有效结果声明，不是路径不存在时的路由兜底；原 `/api` 且排除 `/api/health` 的处理范围不变。
@@ -592,7 +611,7 @@ Node 读取相同名称的 `RadishLogging__Enabled / Mode / MinimumLevel / Diagn
 
 ## 63. L2 路由框架
 
-- MVC 登录跳转按执行来源记录 `mvc.redirect_result`、`mvc.local_redirect_result` 或 `mvc.redirect_to_action_result`。控制台、应用文件、配置审计和候选输出共用重建后的事件，只保留类型化关联标识和安全摘要。登录拒绝诊断记录受控原因，有追踪标识时可与同一请求的重定向关联。目标 URL、嵌套 ReturnUrl、邮箱及原 scope 均在分发前丢弃。[重定向与拒绝回归](../../Radish.Api.Tests/Auth/MvcRedirectLoggingTests.cs)
+- MVC 登录跳转按执行来源记录 `mvc.redirect_result`、`mvc.local_redirect_result` 或 `mvc.redirect_to_action_result`。控制台、应用文件、配置审计和候选输出共用重建后的事件，只保留类型化关联标识和安全摘要。登录拒绝诊断记录受控原因，有追踪标识时可与同一请求的重定向关联。目标 URL、嵌套 ReturnUrl、邮箱及原 scope 均在分发前丢弃。[重定向与拒绝回归](https://github.com/laugh0608/Radish/blob/dev/Radish.Api.Tests/Auth/MvcRedirectLoggingTests.cs)
 - `RoutingLogSink` 精确覆盖 `Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware`、`Microsoft.AspNetCore.Routing.EndpointMiddleware`、`Microsoft.AspNetCore.Routing.Matching.DfaMatcher`、`Microsoft.AspNetCore.Routing.DefaultLinkGenerator`。28 个已知事件和 4 个来源未知摘要，共 32 个编码；完整身份映射见[本批记录](../records/unified-logging-l2-routing-2026-10-11.md)。
 - 完整来源 + EventId + EventName 决定身份；仅 EndpointMiddleware 的 `0 / ExecutingEndpoint` 兼容桥接省略 Id 字段，显式 null / 错误类型 / 重复字段仍拒绝。未知身份仅进入来源摘要，不按模板猜测，不接管 DefaultLinkParser 或相邻类别。
 - 在上下文合并后重建旧链代码 / 配置 WriteTo / AuditTo 和候选输出。保留原等级、时间、类型化 trace/span、固定身份、Diagnostic 和受控 failureKind；舍弃路径、route values、生成 URI、端点 / constraint 对象、原异常及任意 scope。诊断门禁与未知严重事件可见性保持。
@@ -715,6 +734,8 @@ Node 读取相同名称的 `RadishLogging__Enabled / Mode / MinimumLevel / Diagn
 - 最终 console 仅接收固定格式串及序列化快照；最多 32 个参数、32 个业务属性、4 个异常摘要 / 各 32 帧，UTF-8 JSON 上限 8 KiB。超限优先省略位置，保留固定说明并标记裁剪；输出器故障被日志边界隔离，重入不递归。
 - 共享 HTTP 保留原回调参数与次数、Response、一次刷新重放、网络 / 服务器失败和认证失效通知。已有非 Error 包装、调用前实参求值与业务错误解读仍属于原业务路径，不把日志内不读取访问器扩大为所有调用方均无输入访问。
 - 这是浏览器本地安全快照，不是服务器 RuntimeLogEvent 入库或跨容器汇聚证据；不自动回传日志，不接管第三方 SignalR / 浏览器自身输出。现行规则见[前端日志说明](../guide/frontend-logging.md)，候选、测试和构建事实见[实施记录](../records/unified-logging-l2-browser-output-2026-11-05.md)。真实服务、PC / mobile Smoke、部署未执行，L1 剩余门禁、L2 整体和 L3–L6 仍未关闭。
+
+<a id="ingestion"></a>
 
 ## 75. L3-A 内网接收与幂等持久化（2026-11-05）
 
@@ -853,6 +874,8 @@ Node 读取相同名称的 `RadishLogging__Enabled / Mode / MinimumLevel / Diagn
 - 第 37、39–40、42、48–49 节的业务返回、事务与异常归属保持。WriteTo 消费输出故障，候选 writer 使用有界应急，AuditTo 仍可阻止返回既有恢复结果、打断重试或缓存回源。评论内层日志输出失败仍可进入外层重算 catch。见[实施记录](../records/unified-logging-l2-content-sticker-output-audit-2026-11-12.md#implementation)。真实介质、数据库并发与 collector 随对应批次验收。
 
 <a id="l2-diagnostic-output-boundaries"></a>
+
+<a id="local-diagnostics"></a>
 
 ## 89. L2 首版诊断字段与本地输出边界（2026-11-12）
 

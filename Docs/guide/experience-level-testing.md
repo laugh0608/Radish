@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 经验值与等级系统测试指南
 
 > 入口页：[经验值与等级系统设计方案](/guide/experience-level-system)
@@ -6,40 +10,23 @@
 
 ### 1.1 测试准备
 
-**启动服务**：
-```bash
-# 启动后端 API
-dotnet run --project Radish.Api
-
-# 启动前端（新终端）
-npm run dev --workspace=radish.client
-```
-
-**测试数据准备**：
-- 确保数据库中有多个用户的经验值数据
-- 建议至少有 10+ 个用户，经验值各不相同
-- 可以使用管理员接口批量调整用户经验值用于测试
+按[快速开始](getting-started.md)准备隔离开发环境与 Gateway。准备可公开、停用、软删除和无有效指标的样例账号，覆盖同分、跨页与登录前后场景。仅在已授权的验收环境使用测试数据。
 
 ### 1.2 功能测试清单
 
 #### 基础功能
-- [ ] 打开 WebOS，点击"排行榜"图标（奖杯图标）
-- [ ] 验证排行榜正确显示（按经验值降序）
-- [ ] 验证前三名显示金银铜牌样式
-- [ ] 验证当前登录用户高亮显示
-- [ ] 验证显示内容：排名、用户名、等级、经验值
+- [ ] 从正式 Web 打开 `/leaderboard`，按[排行榜](../features/leaderboard.md)核对公开页与登录态。WebOS 奖杯图标只用于旧壳兼容回归
+- [ ] 核对经验榜排序、同分全序、展示字段与资格。失效账号不应留在公开结果中。
+- [ ] 访问已退出公开的资产排行路径应回到默认榜，不发起敏感类型查询。
 
 #### 分页功能
-- [ ] 验证分页按钮正常工作
-- [ ] 验证"上一页"按钮在第一页时禁用
-- [ ] 验证"下一页"按钮在最后一页时禁用
-- [ ] 验证页码显示正确（第 X / Y 页）
-- [ ] 验证切换页面后排名连续（第2页从51开始）
+
+- [ ] 固定数据集下核对首尾页、跨页名次和总数，页大小采用服务端规范化值。
+- [ ] 跳转公开个人页后返回，保留榜单来源和用户标识精度。
 
 #### 我的排名
-- [ ] 验证顶部显示"我的排名: #X"
-- [ ] 验证未登录时不显示我的排名
-- [ ] 验证排名计算正确（与实际排行榜位置一致）
+
+- [ ] 用户类榜单仅在登录态读取本人的名次。未上榜的 `0` 与接口失败分别展示，商品榜不展示用户排名。
 
 #### 边界情况
 - [ ] 验证无数据时显示空状态
@@ -57,42 +44,17 @@ npm run dev --workspace=radish.client
 **测试接口**：
 ```http
 ### 获取排行榜（第1页）
-GET https://localhost:5000/api/v1/Experience/GetLeaderboard?pageIndex=1&pageSize=50
+GET https://localhost:5000/api/v1/Leaderboard/GetLeaderboard?pageIndex=1&pageSize=50
 
 ### 获取排行榜（第2页）
-GET https://localhost:5000/api/v1/Experience/GetLeaderboard?pageIndex=2&pageSize=50
+GET https://localhost:5000/api/v1/Leaderboard/GetLeaderboard?pageIndex=2&pageSize=50
 
 ### 获取我的排名（需要登录）
-GET https://localhost:5000/api/v1/Experience/GetMyRank
+GET https://localhost:5000/api/v1/Leaderboard/GetMyRank
 Authorization: Bearer {{access_token}}
 ```
 
-**预期响应**：
-```json
-{
-  "isSuccess": true,
-  "statusCode": 200,
-  "messageInfo": "查询成功",
-  "responseData": {
-    "page": 1,
-    "pageSize": 50,
-    "dataCount": 123,
-    "pageCount": 3,
-    "data": [
-      {
-        "rank": 1,
-        "userId": "20001",
-        "userName": "用户A",
-        "currentLevel": 5,
-        "currentLevelName": "金丹",
-        "totalExp": "50000",
-        "themeColor": "#FFC107",
-        "isCurrentUser": false
-      }
-    ]
-  }
-}
-```
+以 `Radish.Api/Controllers/v1/LeaderboardController.cs` 的 `MessageModel<PageModel<UnifiedLeaderboardItemVo>>` 和 `MessageModel<int>` 为准。核对[公开类型、分页与错误契约](../features/leaderboard.md)，不能从旧经验接口样例推导字段。
 
 ### 1.4 性能测试
 
@@ -100,9 +62,9 @@ Authorization: Bearer {{access_token}}
 - [ ] 验证分页切换响应速度
 - [ ] 验证数据库查询性能（查看 SQL 日志）
 
-### 1.5 已知问题
+### 1.5 结果记录
 
-无
+按[验收索引](../records/index.md)注明候选、数据量、环境和未覆盖项。
 
 ---
 
@@ -130,26 +92,13 @@ Authorization: Bearer {{access_token}}
 ### 2.2 升级测试
 
 - [ ] 累积经验值达到升级要求
-- [ ] 验证升级动画弹窗正确显示
-- [ ] 验证显示旧等级 → 新等级
-- [ ] 验证显示萝卜币奖励（等级 × 100）
-- [ ] 验证自动关闭（5秒后）
-- [ ] 验证手动关闭按钮
-- [ ] 验证升级通知推送到通知中心
+- [ ] 在 `/me` 核对等级摘要，在 `/me/experience` 核对进度、流水与来源
+- [ ] 核对升级通知和奖励流水
 
-### 2.3 经验条显示测试
+### 2.3 经验展示与可见范围
 
-#### Dock 经验条
-- [ ] 验证 Dock 右侧显示经验条
-- [ ] 验证显示当前等级和进度
-- [ ] 验证鼠标悬停显示详细信息
-- [ ] 验证进度条动画效果
-
-#### 个人主页经验条
-- [ ] 打开个人主页
-- [ ] 验证头像下方显示经验条
-- [ ] 验证显示等级、经验值、进度
-- [ ] 验证样式与设计一致
+- [ ] 切换至其他账号查看公开主页，只检查等级与等级名，确认未公开总经验、进度、排名和冻结状态
+- [ ] 涉及 WebOS 兼容路径时，在 `/desktop` 单独验证 Dock 经验条、悬停详情、升级弹窗、奖励展示、自动与手动关闭
 
 ### 2.4 每日上限测试
 
@@ -180,7 +129,7 @@ Authorization: Bearer {{access_token}}
 1. 用户当前经验值 = 95
 2. 发布帖子（+20 经验值）
 3. 验证升级到 Lv.1（练气）
-4. 验证升级动画弹窗
+4. 验证 `/me` 与 `/me/experience` 的等级和进度一致
 5. 验证获得 100 萝卜币
 6. 验证升级通知
 7. 验证排行榜排名更新
@@ -214,7 +163,7 @@ Authorization: Bearer {{access_token}}
 ## 5. 测试工具
 
 ### 5.1 Postman/REST Client
-使用 `Radish.Api/Radish.Api.http` 文件测试 API
+使用本页的 HTTP 请求示例，地址按实际 Gateway 配置填写。
 
 ### 5.2 浏览器开发者工具
 - Network 面板：查看 API 请求和响应

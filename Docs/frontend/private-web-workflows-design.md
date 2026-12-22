@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 私域与作者态 Web 工作流设计说明
 
 > 日期：2026-06-25（Asia/Shanghai）
@@ -30,7 +34,7 @@
 >
 > 更新：2026-07-18（Asia/Shanghai）：F4-B-C 已把 `P12 / P26` 更新为权威通知分组、分类摘要、触发者、聚合、未读筛选和新通知提示，并新增 `P12B / P26B / P26C` 覆盖偏好、空态、加载、错误、cursor 过期、离线恢复、长文本与目标失效。
 >
-> 更新：2026-07-18（Asia/Shanghai）：一对一私聊与通知中心深化均已完成 A-D 批次成组验收；当前下一专题为 F4-C 聊天历史搜索，F4-C-A 只固定数据、ACL、cursor、定位和 PC / mobile 页面边界，搜索画板留到 F4-C-C 在现有 `P13 / P27` 族上扩展。
+> 更新：2026-07-18（Asia/Shanghai）：一对一私聊与通知中心深化均已完成 A-D 批次成组验收；当时交接给 F4-C 聊天历史搜索。其后搜索、Reaction、置顶与回执的交付依据见[聊天总入口](../features/chat-app-index.md)。
 >
 > 更新：2026-07-08（Asia/Shanghai）：E8 首日已把 `radish.client` public / private 主导航统一为 PC `发现 / 论坛 / 聊天 / 更多` + 右侧 `通知 / 账号`，移动底栏统一为 `发现 / 论坛 / 聊天 / 更多 / 我的`；私域 / 作者态页面不再维护独立全局底栏。
 >
@@ -54,7 +58,7 @@
 Docs/frontend/design-sources/radish-web-family-ui-v1.pen
 ```
 
-当前 Private / Author 代表设计使用 `R1-W01 / R1-A01` 与 `R2-W02 / R2-A02`。旧 `private-web-workflows.pen` 保留为只读历史资产；下表记录其历史画板与既有功能边界，不再作为后续修改入口。
+Private / Author 沿用 `R1-W01 / R1-A01` 与 `R2-W02 / R2-A02` 已确认的结构。上述基准与旧 `private-web-workflows.pen` 均只读留档。下表记录其历史画板与既有功能边界，不再作为后续修改入口。
 
 画板：
 
@@ -225,7 +229,7 @@ Docs/frontend/design-sources/radish-web-family-ui-v1.pen
 
 ## 当前不做
 
-- 不绕过 Pencil 设计稿直接做跨页面视觉改造。
+- 跨页面视觉改造按[代表页协作流程](pencil-representative-page-workflow.md)分级，R1 / R2 记录可编辑稿或代码原型，R3 记录继承依据和真实页面复核。
 - 不把 WebOS Dock、窗口系统、桌面背景、窗口几何记忆或 `openApp` 语义迁入正式 Web。
 - 不扩完整钱包、转账、支付口令、退款、资产风控、完整通知中心或完整聊天平台。
 - 不把 Console 文档治理、权限策略、审核、回收站或高风险操作混入普通作者态。

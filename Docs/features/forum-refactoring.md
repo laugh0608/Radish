@@ -1,9 +1,16 @@
+---
+maintenance: frozen
+---
+
 # 论坛应用重构总结
+
+> [!IMPORTANT]
+> 本页记录 2025-12-14 首次拆分。下文行数、目录、代码示例和改进建议仅描述当时的工作台。现行 Web 入口与组件分工见[公开 forum 应用结构](./forum-public-app.md)，功能与兼容边界见[论坛应用功能说明](./forum-features.md)。
 
 **重构日期**: 2025-12-14
 **重构目标**: 拆分组件、优化样式、提取 API 调用
 
-> 说明：本页主要记录 `2025-12-14` 的首次拆分重构背景。截止 `2026-03-22`，论坛发帖入口已演进为 `PublishPostModal` 创作器工作区，评论入口仍由 `CreateCommentForm` 承担；涉及当前 UI 事实时，请以 [论坛应用功能说明](./forum-features.md) 和前端设计文档为准。
+> 2026-03-22 的跟进记录中，工作台发帖已使用 `PublishPostModal`，评论入口为 `CreateCommentForm`。后来正式 Web 与工作台共用 `ForumPostComposer`，工作台保留 `PublishPostModal` 外壳。
 
 ---
 

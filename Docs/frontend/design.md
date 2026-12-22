@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 前端设计文档
 
 > Radish 第一开发阶段以前端 **WebOS / 超级应用** 为主入口完成首版交付，第二开发阶段完成公开 Web、Flutter Android MVP 与 Tauri 历史验证。`2026-08-15` 起正式只保留 Web / Flutter Native 两条产品线：Web 优先覆盖 PC / mobile 浏览器、公开分发、Author、Private 与 Console；Flutter 次级覆盖原生 PC / mobile 安装包，mobile-first、desktop stage-gated；`/desktop` 仅保留 WebOS 历史入口，Tauri 正式弃用。本文档描述当前前端事实、演进方向与相关实现约束。
@@ -6,7 +10,7 @@
 
 ### 1.1 第一阶段核心概念：WebOS
 
-**Radish 不是一个网站，而是一个运行在浏览器中的操作系统。**
+首版曾以浏览器内桌面为主入口。下图只描述 `/desktop` 的历史窗口行为，当前应用接入见[应用集成架构决策](app-integration.md)。
 
 ```
 用户访问 radish.client
@@ -49,8 +53,8 @@
 ### 1.4 当前边界
 
 - 当前代码事实仍然保留 `Desktop Shell + WindowManager`，但该能力后续仅作为 `/desktop` 历史入口维护和迁移来源
-- `Clients/radish.flutter` 已完成 Android MVP 第一轮 RC 验收并落地登录、forum / docs / discover / profile、轻量通知回流、商城与个人复访等路径；现有业务 owner 继续保留，页面视觉按 [Flutter Native 产品化与 UI 重构](/features/flutter-native-product-ui-design)系统重建，不机械追平 Web
-- Android 先完成产品级 UI 重构；iOS 与 Windows / macOS / Linux 在共享 UI、宽屏和输入门禁成立后分别产品化。系统推送、后台任务、签名、更新与分发仍需独立价值判断，Capacitor Android spike 只保留历史参考
+- `Clients/radish.flutter` 已有登录、forum / docs / discover / profile、最近通知列表、商城与个人复访等路径。通知回流受目标字段限制，详见[通知列表与 Forum 回流](../guide/flutter-mobile-handoff.md#通知列表与-forum-回流)。
+- [Flutter Native 专题](../features/flutter-native-product-ui-design.md)分别记录 Android AVD、iOS Simulator 与 macOS 本地运行证据。Windows / Linux 留至发布准备期，签名、更新和分发另验。Capacitor Android spike 只保留历史参考。
 - Windows / macOS / Linux 的 Tauri 壳验证只作为历史事实保留；Tauri 正式弃用，长期桌面安装包由 Flutter Native 承接
 - WebOS 桌面工作台当前已补首批“继续使用”复访面板：桌面首页按最近应用、最近浏览、我的轻回应分组承接已登录用户的回到工作台场景；最近应用使用本地轻量记录，最近浏览与我的轻回应复用既有 API 与工作台打开能力；forum 回流统一优先使用 `postPublicId`，旧 `postId` 仅作为兼容 fallback，docs / shop 仍保留现有 slug 或 long 路由兼容但不把旧 long 路径作为用户可见文案；该面板不等于完整历史中心，不扩删除 / 清空、跨端同步或新的后端 API
 - 公开内容壳层当前已完成 `/discover`、forum、docs、个人公开页、公开榜单与公开商城浏览入口，并继续补到 forum 公开分类、forum 公开搜索与 docs 公开搜索首批：`/discover`、`/forum`、`/forum/category/:categoryId`、`/forum/search`、`/forum/post/:postId`、`/docs`、`/docs/search`、`/docs/:slug`、`/u/:identifier`、`/leaderboard`、`/leaderboard/:type`、`/shop`、`/shop/products` 与 `/shop/product/:productId` 都已可直接进入公开壳层；其中 forum detail 路由参数当前可承接 `Post.PublicId` 或旧 long 字符串，公开个人页路由参数当前可承接 `User.PublicId` 或旧 long 字符串，canonical / 分享 / 普通内容入口优先使用 `PublicId`
@@ -70,7 +74,7 @@
 - `/discover` 当前已从公开导航聚合页推进为公开内容流：首屏和内容区会复用公开帖子、公开文档、商品和榜单入口，让用户先在同一页面判断下一步阅读路径，再进入 forum / docs / leaderboard / shop / 公开主页
 - `/discover` 当前继续保留公开来源返回；从公开专题页顶部回到“社区发现”时，应优先回到公开发现语境，而不是每次都丢回桌面或其他专题默认页
 - 公开内容卡片当前要求输出真实公开 `href`：普通点击可以通过 `history.state` 保留来源返回，新标签打开、复制链接、canonical、OpenGraph、JSON-LD 和 sitemap 不携带来源状态或桌面窗口参数
-- 公开内容壳层当前仍保持分批阅读优先边界：forum 公开详情已开放登录后轻回应、根评论发布，以及受控作者态 `intent=answer|edit|history`；`/forum/compose` 承接正式 Web 发帖入口。点赞、评论回复直达、投票提交、删除、治理或完整通知中心仍不进入公开详情主流程；文档阅读不承载编辑、发布、回收站或版本历史等桌面治理交互
+- [公开论坛详情](../features/forum-public-app.md)支持登录后轻回应、固定两级回帖、帖子与回帖点赞及 reaction，发帖走 `/forum/compose`，回答、编辑与历史通过受控 intent 恢复。删除、投票提交、抽奖执行、通知中心和 Console 治理不进入普通读者详情。公开文档阅读与作者、治理入口分开。
 - `/circle` 当前作为“我的圈子”登录后关系流入口，不进入公开 SEO 或分享范围；未登录访问走登录回流，登录后保留圈子来源，并允许继续把来源状态一次性交接给公开详情
 - `/notifications`、`/me`、`/messages`、`/pet` 进入公开详情或公开个人页时同样使用一次性来源转交，返回文案分别保持“通知中心 / 我的状态 / 聊天 / 电子宠物”；新开标签、复制链接、canonical、OpenGraph 和 sitemap 仍只保留公开 URL
 - forum 公开分类、公开标签、公开结构化类型与公开搜索承载分类 / 标签 / 类型上下文、关键词检索、帖子列表阅读、排序分页与详情回跳；[F4-Q](/features/forum-tag-public-discovery-seo-design)已完成标签相关主题、统一公开可见性、Gateway 首包 head、runtime canonical、不可用态 `noindex` 与 tags sitemap，并保持标签关注、推荐和独立标签首页后置
@@ -84,7 +88,7 @@
 - 公开文档搜索当前也已开始补结构化只读导览：`/docs/search` 会强调“先看结果 / 继续进入 / 不在这里”，把关键词检索、结果回跳与作者 / Console 治理边界拆清楚
 - 公开入口的图片展示当前继续沿附件运行时 URL 口径：商品、榜单与社区分发页若引用仍有效的业务附件，不应再因后台清理误删而退化成前端 404 坏图
 - `/discover` 内容流卡片在 PC 与移动视角下都要保持可扫描的信息密度、稳定高度和清晰去向；forum / docs / leaderboard / shop 分区推荐项在窄屏下也要保持一致的留白节奏
-- Flutter forum 当前的登录、回流与轻互动语义也已进一步明确：详情页允许匿名用户从评论区或轻回应区原地发起 OIDC 登录，并在浏览器回跳后继续保留当前 `postPublicId / postId / commentId` 上下文；已登录壳层可读取最近 forum 通知并回到帖子 / 评论上下文，未读 forum 通知打开详情前会尝试标记已读；通知、个人公开页、我的轻回应与最近访问回流均优先消费 `postPublicId / targetSlug / PublicId`，旧 `postId / routePath` 只保留为字符串 fallback；进入详情后再使用真实 `VoId` 执行评论、轻回应和定位类内部接口，不把公开标识误传给内部接口；纯文本发帖成功后打开新帖详情并使用详情返回的 `Post.PublicId` 展示公开链接，失败保留输入；评论发布 / 回复成功只更新评论区，轻回应发布成功只更新轻回应墙与局部反馈，不刷新正文或来源 tab；作者帖子正文编辑和作者根评论编辑已接入失败重试 `clientSubmissionId`，但富文本、附件、点赞、投票、子评论编辑、回答编辑、完整通知中心与系统通知栏推送仍不在当前边界内
+- Flutter forum 当前的登录、回流与轻互动语义也已进一步明确：详情页允许匿名用户从评论区或轻回应区原地发起 OIDC 登录，并在浏览器回跳后继续保留当前 `postPublicId / postId / commentId` 上下文；已登录壳层可查看最近通知、单条标为已读。只有旧列表 `voExtData` 带可用论坛目标时才能打开帖子并按需定位评论，打开前尝试标为已读。[Android 双实例实测](client-server-connection-plan.md#android-dual-instance)中新产生的 `PostCommented` 缺少导航数据，无法跳转到帖子。个人公开页、我的轻回应与最近访问回流均优先消费 `postPublicId / targetSlug / PublicId`，旧 `postId / routePath` 只保留为字符串 fallback；进入详情后再使用真实 `VoId` 执行评论、轻回应和定位类内部接口，不把公开标识误传给内部接口；纯文本发帖成功后打开新帖详情并使用详情返回的 `Post.PublicId` 展示公开链接，失败保留输入；评论发布 / 回复成功只更新评论区，轻回应发布成功只更新轻回应墙与局部反馈，不刷新正文或来源 tab；作者帖子正文编辑和作者根评论编辑已接入失败重试 `clientSubmissionId`，但富文本、附件、点赞、投票、子评论编辑、回答编辑、完整通知中心与系统通知栏推送仍不在当前边界内
 - Flutter 公开主页当前会记录发现页、forum 作者入口和榜单来源；公开主页内继续打开帖子 / 评论详情后，Android Back 先回公开主页，再回原来源 tab，不把用户强制留在 profile tab
 - Flutter 登录态“我的”页当前承接基础个人资料编辑：读取 `User/GetMyProfile`，保存 `User/UpdateMyProfile`，支持用户名、邮箱、展示名称、年龄和地址；保存成功刷新原生公开资料摘要。头像上传、密码修改、完整账号设置和关注管理仍不在当前 Flutter 边界内
 - Flutter 原生文档详情当前复用 Web 公开文档路由口径：公开文档正文里的 `/docs/:slug`、完整公开 URL、`docs/:slug`、`./:slug` 与普通相对 slug 链接会继续打开原生文档详情；页内锚点、附件路径和非文档链接不在 Flutter 内扩成外部跳转或附件治理
@@ -96,7 +100,7 @@
 
 ## 2. 系统架构
 
-> 说明：本节的大部分代码与结构图仍然描述 **当前 WebOS `/desktop` 保留入口的真实实现**。Web 优先、Flutter Native 次级、Tauri 正式弃用的职责分工，请优先参考 [前端多壳层策略](/frontend/shell-strategy)。
+> 说明：下图只描述 `/desktop` 兼容路径，正式 Web 入口分派见 [entryRoute.ts](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/bootstrap/entryRoute.ts)。Web 优先、Flutter Native 次级、Tauri 正式弃用的职责分工，请优先参考 [前端多壳层策略](/frontend/shell-strategy)。
 
 ### 2.1 整体结构
 
@@ -128,60 +132,17 @@
 
 ### 2.2 技术架构
 
-```
-Frontend/radish.client/
-├── src/
-│   ├── desktop/              # 桌面系统核心
-│   │   ├── Shell.tsx         # 桌面外壳（容器）
-│   │   ├── StatusBar.tsx     # 顶部状态栏
-│   │   ├── Desktop.tsx       # 桌面图标网格
-│   │   ├── components/       # 桌面分区组件（继续使用等）
-│   │   ├── Dock.tsx          # 底部 Dock 栏
-│   │   ├── WindowManager.tsx # 窗口管理器
-│   │   ├── AppRegistry.tsx   # 应用注册表
-│   │   └── types.ts          # 类型定义
-│   │
-│   ├── apps/                 # 子应用（各功能模块）
-│   │   ├── forum/            # 论坛应用
-│   │   │   ├── ForumApp.tsx  # 应用入口
-│   │   │   ├── pages/        # 页面
-│   │   │   ├── components/   # 组件
-│   │   │   └── routes.tsx    # 路由
-│   │   │
-│   │   ├── chat/             # 聊天室应用
-│   │   ├── shop/             # 商城应用
-│   │   ├── admin/            # 后台管理应用
-│   │   ├── wiki/             # 文档应用（窗口）
-│   │   └── games/            # 游戏应用（示例）
-│   │
-│   ├── widgets/              # 桌面小部件
-│   │   ├── DesktopWindow.tsx # 窗口组件
-│   │   ├── AppIcon.tsx       # 应用图标
-│   │   └── Notification.tsx  # 通知组件
-│   │
-│   ├── components/
-│   │   └── web-shell/        # 纯 Web public / private 共享壳层与状态槽
-│   │
-│   ├── public/               # 公开 Web 页面族：discover / forum / docs / shop / leaderboard / profile
-│   ├── workbench/            # 正式 Web 功能地图
-│   ├── me/                   # 登录态个人状态与个人中心子路径
-│   ├── messages/             # 登录态聊天工作区
-│   ├── notifications/        # 登录态通知复访入口
-│   ├── circle/               # 登录态关系链复访入口
-│   ├── pet/                  # 登录态电子宠物入口
-│   │
-│   ├── shared/               # 共享代码
-│   │   ├── ui/               # 基础 UI 组件
-│   │   ├── api/              # API 客户端
-│   │   ├── auth/             # 认证逻辑
-│   │   ├── hooks/            # 通用 Hooks
-│   │   └── utils/            # 工具函数
-│   │
-│   └── stores/               # 全局状态
-│       ├── windowStore.ts    # 窗口状态
-│       ├── dockStore.ts      # Dock 状态
-│       └── userStore.ts      # 用户状态
-```
+以 `Frontend/radish.client/src/` 为基准，按用户入口定位代码。
+
+| 任务 | 代码入口 |
+| --- | --- |
+| 浏览器入口、共享导航与状态槽 | `bootstrap/entryRoute.ts`、`components/web-shell/` |
+| 公开内容与作者功能 | `public/`、`public/forum/`、`docs/` |
+| 登录后访问与复访 | `workbench/`、`me/`、`messages/`、`notifications/`、`circle/`、`shop/`、`pet/`、`farm/` |
+| 客户端状态与服务 | `stores/`、`auth/`、`services/`、`api/`、`config/env.ts` |
+| 旧桌面与窗口应用 | `desktop/`、`apps/`、`widgets/` 和 `stores/windowStore.ts` |
+
+Console、共享 UI 和 HTTP 客户端各有独立 workspace，见[前端技术栈](technical-stack.md)。第 3、4 节只用于排查旧桌面。
 
 ## 3. 应用注册系统
 
@@ -208,146 +169,29 @@ Frontend/radish.client/
 
 ### 5.1 论坛应用示例
 
-```typescript
-// apps/forum/ForumApp.tsx
-export const ForumApp = () => {
-  return (
-    <div className="forum-app h-full flex flex-col">
-      <ForumHeader />
-      <div className="flex-1 overflow-hidden">
-        <Routes>
-          <Route path="/" element={<PostList />} />
-          <Route path="/post/:id" element={<PostDetail />} />
-          <Route path="/create" element={<CreatePost />} />
-          <Route path="/category/:id" element={<CategoryView />} />
-        </Routes>
-      </div>
-    </div>
-  );
-};
-
-// apps/forum/pages/PostList.tsx
-const PostList = () => {
-  const { data } = useQuery({
-    queryKey: ['posts'],
-    queryFn: () => api.getPosts()
-  });
-
-  return (
-    <div className="post-list">
-      {data?.items.map(post => (
-        <PostCard key={post.id} post={post} />
-      ))}
-    </div>
-  );
-};
-```
+`/forum` 的公开浏览入口为 [PublicForumApp.tsx](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/public/forum/PublicForumApp.tsx)，列表、详情、搜索与发帖由公开页面族承接。旧桌面窗口由 [ForumApp.tsx](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/apps/forum/ForumApp.tsx) 承接。新增浏览器任务按[公开论坛专题](../features/forum-public-app.md)核对 URL、互动权限和来源返回。
 
 ### 5.2 后台管理应用
 
-```typescript
-// apps/admin/AdminApp.tsx
-import { Layout, Menu } from 'antd';
+治理由独立的 `radish.console` 承担，Gateway 入口为 `/console/`。Client 仅按[跨应用导航契约](client-console-navigation-contract.md)传递受控 URL 与返回意图。旧桌面也通过外部链接打开 Console。
 
-export const AdminApp = () => {
-  return (
-    <Layout className="h-full">
-      <Layout.Sider>
-        <Menu
-          items={[
-            { key: 'dashboard', icon: <DashboardOutlined />, label: '仪表盘' },
-            { key: 'apps', icon: <AppstoreOutlined />, label: '应用管理' },
-            { key: 'users', icon: <UserOutlined />, label: '用户管理' },
-            { key: 'roles', icon: <TeamOutlined />, label: '角色管理' }
-          ]}
-        />
-      </Layout.Sider>
-      <Layout.Content>
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/apps" element={<AppManagement />} />
-          <Route path="/users" element={<UserManagement />} />
-          <Route path="/roles" element={<RoleManagement />} />
-        </Routes>
-      </Layout.Content>
-    </Layout>
-  );
-};
-```
-
-## 6. Web 与 Flutter Native 适配（执行中：Web 优先，Flutter 次级）
-
-> 截至 `2026-08-15`，`radish.client` 已形成公开内容直达路径和 WebOS `/desktop` 保留入口，普通浏览器根路径 `/` 已切向 `/discover` 公开分发页；Web 继续承担 PC / mobile 浏览器主路径，Flutter Native 作为次级原生产品线按 mobile-first、desktop stage-gated 推进。
+## 6. Web 与 Flutter Native 适配
 
 ### 6.1 当前现实
 
-- 论坛等个别页面已有窗口内响应式处理，但这不等于真正的移动端产品形态
-- 当前代码仍保留桌面 Shell、Dock 与窗口系统；产品主入口口径已转向纯 Web
-- 公开内容壳层当前已完成 forum、docs、个人公开页、公开榜单与公开商城浏览五个首批入口落地；帖子列表、分类直达、搜索直达、帖子详情、公开文档目录、公开文档详情、个人公开页、公开榜单与公开商城入口都可以绕开桌面 Shell 直接进入公开阅读形态
-- Android MVP 第一轮已完成后，前端多端形态不按“React WebView 统一所有端”推进；当前分工固定为 Web 优先、Flutter Native 次级、WebOS `/desktop` 历史兼容和 Tauri 正式弃用
-- Flutter 长期覆盖 Android / iOS / Windows / macOS / Linux，但必须先完成共享 UI 和 compact / medium / expanded 门禁，再分平台生成工程和处理分发；不提供 Flutter Web
-- 公开 forum 当前已冻结“列表 + 分类 + 标签 + 结构化类型列表 + 搜索 + 详情 + 轻回应墙展示 + 评论阅读”的公开阅读结构；详情页额外开放登录后轻回应、根评论和受控作者态 `answer / edit / history`，`/forum/compose` 承接正式 Web 发帖。评论回复直达、点赞、投票提交、删除和治理仍不进入公开壳层主流程
-- 公开文档阅读当前冻结“公开已发布目录 + 搜索 + 正文阅读 + 详情元信息分组 + 复制公开链接 + 返回浏览态 + 文档内链跳转”，并明确保持只读阅读边界；当前已补齐返回目录滚动位置保持、搜索结果上下文回跳、详情页复制链接入口，以及旧 `__documents__` 文档链接继续落入公开文档页面
-- 公开榜单当前已开始补“经验体系公开展示”这一类只读说明增强：优先解释排行依据、等级含义与公开边界，而不是直接把桌面里的“我的经验明细”搬进公开壳层
-- 如果直接把完整窗口系统压缩到手机宽度，交互成本和信息密度都会失衡
+浏览器根路径进入 `/discover`。公开阅读、受控互动、私域与作者任务均通过真实路径承接。移动浏览器复用 Web 导航与状态语义，原生客户端使用独立 Dart UI。平台能力与验收范围见[多壳层策略](shell-strategy.md)。
 
 ### 6.2 规划策略
 
-- 浏览器端应进入纯 Web 响应式主线，而不是继续以 WebOS 作为默认入口
-- 第一批已先从公开内容浏览起步：forum 列表、分类直达、搜索直达、帖子详情、轻回应墙展示与评论阅读当前已进入公开内容壳层；公开帖子详情的登录后轻回应和根评论作为轻参与链路接入，不代表完整论坛工作台迁入公开壳层
-- 个人公开页、公开榜单与公开商城浏览首批当前都已先接入公开内容壳层，更深的轻互动能力与商城购买链路仍按价值逐步接入，不一次性照搬桌面 App
-- 登录后的轻量链路优先接入 Web；具有明确原生价值时，再在 Flutter 中增加对应能力
+先确定 Web 路由、用户权限和返回语义。具有原生价值的任务再按[原生专题](../features/flutter-native-product-ui-design.md)判断覆盖范围。已实现的公开论坛互动与商城购买边界见第 1.4 节。
 
-### 6.3 规划示意
+### 6.3 浏览器入口
 
-```typescript
-// 规划示意，非当前仓库实现
-const Shell = () => {
-  const isMobile = useMediaQuery('(max-width: 768px)');
+入口分派依据路径和宿主。普通浏览器的 PC 与移动视口共享同一组页面路径。显式访问 `/desktop` 才进入旧窗口系统。
 
-  if (isMobile) {
-    return <MobileShell />;
-  }
+### 6.4 移动端布局
 
-  return <DesktopShell />;
-};
-```
-
-### 6.4 移动端布局（规划）
-
-```
-移动端目标形态：
-
-┌────────────────────────┐
-│ 状态栏 / 顶部导航        │
-├────────────────────────┤
-│                        │
-│   当前内容页面           │
-│   （论坛 / 文档 / 我）   │
-│                        │
-├────────────────────────┤
-│ Tab: 首页|论坛|消息|我   │
-└────────────────────────┘
-```
-
-```typescript
-// 规划示意，非当前仓库实现
-const MobileShell = () => {
-  const mobileRoutes = getMobileRoutes({
-    isAuthenticated,
-    userRoles,
-    userPermissions
-  });
-
-  return (
-    <div className="mobile-shell">
-      <StatusBar />
-      <Routes>{mobileRoutes}</Routes>
-      <MobileTabBar />
-    </div>
-  );
-};
-```
+[WebShellHeader](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/components/web-shell/WebShellHeader.tsx) 承担 PC 头部与移动底栏。移动端使用 `发现 / 论坛 / 聊天 / 更多 / 我的`，通知由独立动作进入。页面加载、空态、错误和登录恢复参考 [WebStateSlot](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/components/web-shell/WebStateSlot.tsx)。
 
 ## 7. 技术栈
 
@@ -364,32 +208,7 @@ const MobileShell = () => {
 
 ### 8.1 Design Tokens
 
-```typescript
-// shared/config/tokens.ts
-export const tokens = {
-  colors: {
-    desktop: {
-      background: '#1a1a2e',
-      foreground: '#eee'
-    },
-    primary: '#00adb5',
-    secondary: '#393e46'
-  },
-  spacing: {
-    dock: 64,
-    statusBar: 40,
-    appIconGap: 24
-  },
-  borderRadius: {
-    window: 12,
-    appIcon: 16
-  },
-  shadows: {
-    window: '0 8px 32px rgba(0,0,0,0.3)',
-    appIcon: '0 2px 8px rgba(0,0,0,0.2)'
-  }
-};
-```
+Client 的产品主题变量见 [theme-tokens.css](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/theme/theme-tokens.css)。组件按品牌、操作、状态与背景选择语义 token，项目差异和兼容映射见 [UI 差异附录](ui-addendum.md)。
 
 ### 8.1.1 当前主题与 i18n 落地
 
@@ -416,14 +235,7 @@ export const tokens = {
 
 ### 8.2 基础组件
 
-| 组件 | 说明 | 用途 |
-|------|------|------|
-| Button | 统一按钮 | 所有应用 |
-| Input | 统一输入框 | 所有应用 |
-| Modal | 统一弹窗 | 所有应用 |
-| Card | 卡片容器 | 论坛、商城 |
-| ProTable | 高级表格 | 后台管理 |
-| ProForm | 高级表单 | 后台管理 |
+[共享组件出口](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.ui/src/components/index.ts)包括 `Button`、`Input`、`Select`、`Modal`、`BottomSheet` 与 `DataTable` 等。表格接入见 [Console 表格布局说明](console-table-layout-guide.md)。
 
 ### 8.3 图标系统
 
@@ -450,65 +262,25 @@ import { Icon } from '@radish/ui/icon';
 
 ### 9.1 应用懒加载
 
-```typescript
-// desktop/AppRegistry.tsx
-const ForumApp = lazy(() => import('@/apps/forum/ForumApp'));
-const ChatApp = lazy(() => import('@/apps/chat/ChatApp'));
-const ShopApp = lazy(() => import('@/apps/shop/ShopApp'));
-const AdminApp = lazy(() => import('@/apps/admin/AdminApp'));
-```
+旧桌面的 [AppRegistry.tsx](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/desktop/AppRegistry.tsx) 使用 `createLazyWindowApp` 和动态导入加载窗口应用。Console 走外部链接，无需在 Client 导入治理模块。
 
-### 9.2 窗口虚拟化
+### 9.2 窗口渲染
 
-只渲染可见窗口，最小化的窗口不渲染内容：
+[WindowManager.tsx](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/desktop/WindowManager.tsx) 遍历已打开窗口，跳过最小化项。窗口几何与业务参数见[旧桌面窗口系统](webos-shell-architecture.md)。
 
-```typescript
-{openWindows.map(window => (
-  window.isMinimized ? (
-    <MinimizedPlaceholder key={window.id} />
-  ) : (
-    <DesktopWindow key={window.id} {...window} />
-  )
-))}
-```
+### 9.3 列表请求与状态
 
-### 9.3 数据缓存
-
-```typescript
-// 使用 TanStack Query 缓存
-const { data } = useQuery({
-  queryKey: ['posts'],
-  queryFn: fetchPosts,
-  staleTime: 5 * 60 * 1000, // 5分钟
-  cacheTime: 30 * 60 * 1000 // 30分钟
-});
-```
+[公开论坛列表](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/public/forum/PublicForumList.tsx) 根据分类、页码和排序请求帖子。页面使用 React 状态保留列表、分页和神评摘要，按请求序号丢弃迟到响应。其他模块的缓存或刷新行为以各自实现为准。
 
 ## 10. 开发规范
 
 ### 10.1 WebOS 保留入口内的应用维护
 
-WebOS 不再作为新增功能默认承载层。只有维护 `/desktop` 既有能力或迁移过渡时，才继续按以下方式处理桌面内应用：
-
-1. 在 `apps/` 下创建或调整应用目录
-2. 创建 `{App}App.tsx` 入口文件
-3. 在 `AppRegistry.tsx` 注册应用
-4. 配置权限和窗口类型
+排查旧桌面时按[应用注册与窗口系统](webos-shell-architecture.md)核对注册项、可见性、打开权限、窗口复用与位置恢复。新增浏览器能力按[应用集成架构决策](app-integration.md)选择入口。
 
 ### 10.2 应用间通信
 
-```typescript
-// 使用 EventBus 或全局状态
-import { eventBus } from '@/shared/eventBus';
-
-// 论坛应用发送消息
-eventBus.emit('new-message', { count: 5 });
-
-// 状态栏监听消息
-eventBus.on('new-message', ({ count }) => {
-  showNotification(`您有 ${count} 条新消息`);
-});
-```
+同一 Client 内按模块复用已有状态与路由机制，如 [通知状态](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/stores/notificationStore.ts)与[聊天定位](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/messages/messagesRouteState.ts)。Client 与 Console 之间使用受控 URL，独立恢复会话。
 
 ### 10.3 路由规范
 
@@ -540,15 +312,15 @@ WebOS 内部应用状态：由 /desktop 内部 hash、query 或本地状态表�
 /messages - 登录态聊天工作区
 /pet - 登录态电子宠物
 /farm - 从工作台进入的个人农场
-/chat - 聊天室
-/admin/apps - 后台应用管理
+/workbench - 功能地图与继续处理入口
+/console/ - 独立治理后台
 ```
 
 ### 10.4 应用集成架构决策
 
 当前集成结论：
 
-- WebOS 内置应用用于高频工作台能力
+- 正式 Web 的功能地图使用 `/workbench`，WebOS 内置应用只保留在 `/desktop`
 - Console 保持独立后台，不嵌入 WebOS
 - 外部工具通过受控跳转进入，不在桌面壳内强行 iframe 化
 
@@ -568,7 +340,7 @@ WebOS 内部应用状态：由 /desktop 内部 hash、query 或本地状态表�
 
 ## 11. 迭代与交付（导航）
 
-- 里程碑、按周计划与当前进度：以 [开发路线图](/development-plan) 为准
+- 里程碑、按周计划与当前进度：由[当前进行中](../planning/current.md)确定，[开发路线图](/development-plan)说明整体方向
 - 具体周更与变更记录：以 [开发日志](/changelog/) 为准
 - 本文档仅描述前端架构与设计约束；若迭代中出现影响架构的关键决策，请同步 [前端多壳层策略](/frontend/shell-strategy)、[当前进行中](/planning/current) 并在开发日志中记录。
 

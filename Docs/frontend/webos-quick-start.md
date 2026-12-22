@@ -1,6 +1,10 @@
+---
+maintenance: living
+---
+
 # Radish WebOS 工作台快速开始
 
-本文只描述当前 `radish.client` 的桌面工作台事实，不再混入已经失效的历史 TODO。
+本文用于排查 `radish.client` 的 `/desktop` 历史工作台。正式 Web 页面接入见[应用集成架构决策](app-integration.md)。
 
 ## 1. 启动方式
 
@@ -8,27 +12,11 @@
 npm run dev --workspace=radish.client
 ```
 
-当前开发端口：
-
-```text
-http://localhost:3000/
-```
-
-如果你通过 Gateway 联调，则仍以 `https://localhost:5000/` 为统一外部入口。
-
-路线复盘后，根路径 `/` 与默认浏览器入口转向纯 Web。普通浏览器访问 `/` 已进入 `/discover` 公开分发页；WebOS 工作台只作为 `/desktop` 保留入口。
+开发服务器直接访问 `http://localhost:3000/desktop`，经 Gateway 联调访问 `https://localhost:5000/desktop`。普通浏览器访问根路径 `/` 会进入 `/discover`。
 
 ## 2. 当前定位
 
-`radish.client` 当前仍包含 **WebOS 桌面工作台实现**，但其产品定位已调整为 `/desktop` 保留入口：
-
-- 面向桌面端与高交互场景
-- 继续维护 Dock、窗口系统与桌面内应用打开体验
-- 与纯 Web 壳层、Flutter 客户端壳层分工协作
-- 不再作为新增功能默认承载层
-- 不作为原生 PC 客户端默认 UI；Tauri 已弃用，长期桌面安装包由 Flutter Native 分阶段承接
-
-更完整的壳层分工见 [前端设计](/frontend/design) 与 [前端多壳层策略](/frontend/shell-strategy)。
+旧工作台保留 Dock、窗口和既有应用。新增浏览器任务按[前端设计](design.md)与[多壳层策略](shell-strategy.md)接入正式 Web。原生桌面安装包由 Flutter Native 分阶段承接，Tauri 已弃用。
 
 ## 3. 当前可确认的工作台能力
 
@@ -47,7 +35,7 @@ Frontend/radish.client/src/
 ├── apps/      # 桌面内应用
 ├── widgets/   # 工作台小部件与窗口容器
 ├── stores/    # 用户态、窗口态等全局状态
-└── shared/    # client 专属共享逻辑
+└── components/ # client 页面与共享组件
 ```
 
 共享包职责：

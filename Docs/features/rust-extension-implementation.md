@@ -1,4 +1,10 @@
+---
+maintenance: frozen
+---
+
 # Rust 扩展架构实现总结
+
+> 历史实现记录。混合图片处理器与依赖以当时环境为限。现行接入见[Rust 扩展](../guide/rust-extensions.md)，替换依据见[图片处理验收](../records/rust-image-replacement-2026-10-20.md)。
 
 > 本页保留早期混合处理器的历史实现说明，配置切换与 C# 回退已撤销。当前运行与构建方式以 [Rust 扩展指南](../guide/rust-extensions.md)为准；本页旧代码示例不可作为部署配置。
 ## 📋 实施概述

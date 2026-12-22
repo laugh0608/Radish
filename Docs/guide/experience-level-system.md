@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 经验值与等级系统设计方案
 
 ## 拆分说明
@@ -11,6 +15,7 @@
 - [4-6. 后端设计（数据库/业务逻辑/API）](/guide/experience-level-backend)
 - [7. 前端展示设计](/guide/experience-level-frontend)
 - [8-11. 性能、安全、运维与测试](/guide/experience-level-ops)
+- [公开经验榜与等级测试](experience-level-testing.md) · [排行榜资格与隐私](../features/leaderboard.md)
 - [12-14. 实施计划、待确认问题与参考资料](/guide/experience-level-roadmap)
 
 ---

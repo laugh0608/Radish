@@ -1,4 +1,11 @@
+---
+maintenance: frozen
+---
+
 # 论坛应用评估报告
+
+> [!IMPORTANT]
+> 这是 2025-12-14 针对拆分前 `ForumApp.tsx` 的静态评估。下文评分、待办和交互建议保留当时语境，未经过浏览器验收。拆分结果见[首次重构总结](./forum-refactoring.md)，现行能力见[论坛应用功能说明](./forum-features.md)，执行顺位见[当前进行中](../planning/current.md)。
 
 **评估日期**: 2025-12-14
 **评估方式**: 代码审查（WSL 环境限制无法实际运行前端）

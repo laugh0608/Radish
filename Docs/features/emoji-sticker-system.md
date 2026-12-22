@@ -1,10 +1,12 @@
+---
+maintenance: living
+---
+
 # 表情包与 Reaction 系统设计
 
 > Radish 表情包系统（表情选择器 + Reaction 回应）核心设计文档
 >
-> **版本**: v26.3.0
->
-> **最后更新**: 2026.10.07
+> 2026 年 7 月的实施清单保留当时范围，互动规则见[Reaction 二期](emoji-sticker-reaction-phase2.md)，聊天消息另见[聊天 Reaction](chat-message-reaction-design.md)。
 >
 > **关联文档**：
 > [Console 管理后台实现](./emoji-sticker-console.md) ·
@@ -31,7 +33,7 @@ Radish 表情包系统涵盖三层能力：
 - 无审核流程（省去 AuditStatus、StickerAuditList 等复杂度）
 - GIF 动图：StickerPicker 展示静止缩略图（第一帧），插入正文后渲染完整 GIF，用于 Reaction 时展示缩略图
 
-## 当前实现进度（2026-07-16，对齐代码）
+## 实现进度快照（2026-07-16）
 
 ### 已完成（后端）
 

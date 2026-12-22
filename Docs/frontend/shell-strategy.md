@@ -1,8 +1,12 @@
+---
+maintenance: living
+---
+
 # 前端多壳层策略
 
 > 状态：执行中
 >
-> 最后更新：2026-12-12（Asia/Shanghai，平台运行证据仍按原日期）
+> 最后更新：2026-12-22（Asia/Shanghai，平台运行证据仍按原日期）
 >
 > 本页只保留壳层分工、归属判断和当前边界。公开入口落地流水、RC 记录和批次细节不写入本页。
 
@@ -36,7 +40,7 @@ Web 承担浏览器默认入口、公开访问、登录后使用、SEO、分享�
    - 已按 `F02` 共享壳层契约落地 `radish.client` 代码：`components/web-shell/WebShellHeader` 承接 public / private PC header 与移动底栏，`WebStateSlot` 承接加载、空态、错误、权限和登录恢复状态；public / private 移动任务流已按真实内容优先、状态槽和底部留白规则完成首批收口
    - 后续作为 Web 浏览器默认入口继续补齐响应式体验、轻交互和登录后高价值链路
 2. **WebOS 保留入口**
-   - 仅面向已有 `/desktop` 桌面工作台能力和迁移过渡
+   - 仅面向已有 `/desktop` 桌面工作台能力和迁移过渡，排障见 [WebOS 兼容说明](webos-quick-start.md)
    - 不再作为新增功能默认承载层
    - 既有聊天、通知、个人中心、创作、继续使用等能力按价值逐步迁移到纯 Web 或 Flutter
 3. **Flutter Native 原生安装包**
@@ -81,7 +85,7 @@ Web 承担浏览器默认入口、公开访问、登录后使用、SEO、分享�
 - 移动原生导航、Android Back 来源返回、系统浏览器 OIDC 回跳和本地会话恢复
 - forum / docs / shop 等公开详情的原生阅读、公开链接展示与复制
 - forum detail 中适合移动原生上下文的评论发布 / 回复、轻回应发布和登录回流
-- 已登录态最近少量 forum 通知列表到帖子 / 评论上下文的回流
+- 登录后可查看最近站内通知和单条标为已读。仅旧列表 `voExtData` 携带可用论坛目标时才能打开帖子，有 `commentId` 时定位评论。[Android 双实例验收](client-server-connection-plan.md#android-dual-instance)中，真实新发 `PostCommented` 缺少导航数据，仍只能查看和标为已读。`GetInbox.voTarget` 的迁移与分组已读尚待[通知专题](../features/notification-center-deepening.md)评估
 - 发现页、榜单、公开主页、商城列表与详情之间的移动来源返回
 - 登录态“我的”页中的基础个人资料编辑、最近访问、订单 / 背包、胡萝卜资产和经验记录等移动私域复访入口
 - 后续移动底部栏按 `发现 / 论坛 / 聊天 / 更多 / 我的` 收敛：`聊天` 只承接会话、私聊和频道，`通知` 不进入底部主导航而作为右上角动作或通知中心入口，`更多` 承接文档、商城、榜单、规则和兼容入口，`我的` 聚焦个人资料、收藏、订单、背包、钱包和设置
