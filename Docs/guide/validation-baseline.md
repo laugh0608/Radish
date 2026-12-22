@@ -529,7 +529,7 @@ Android JVM 使用 Android Studio 自带的 JBR。实例选择、回调、存储
 
 ## Flutter Android 人工验收分层
 
-[人工验收分层](flutter-platform-validation.md#flutter-android-人工验收分层)分别记录 APK 摘要、签名、原包与专用包、受信入口和真实评论通知结果。共享层自动回归通过后仍需用新候选实测真实评论回流。
+[人工验收分层](flutter-platform-validation.md#flutter-android-人工验收分层)分别记录 APK 摘要、签名、原包与专用包、受信入口和真实评论通知结果。[专用包的双站结果](../records/f4-flutter-android-notification-return-2026-12-22.md)仅覆盖本轮临时信任环境，默认入口单列复验。
 
 ## Tauri 正式弃用资产验证边界
 

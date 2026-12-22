@@ -9,7 +9,7 @@ maintenance: living
 ## forum 主线
 
 - 公开阅读：`/forum/post/:postId` 直链在移动公开壳层下打开时，帖子 ID 保持原始字符串；该参数可为 `Post.PublicId` 或旧 long 字符串，新增分享 / 回流入口默认优先生成 `PublicId` 路径
-- 通知跳转按[通知中心](notification-center.md)核对。Web 和 Flutter 按可用的 `ForumPost` 目标进入帖子与评论，不从正文猜目标。Flutter 另核对来源返回和切站隔离，真实评论待新包复验。
+- 通知跳转按[通知中心](notification-center.md)核对。Web 和 Flutter 按可用的 `ForumPost` 目标进入帖子与评论，不从正文猜目标。Flutter 另核对来源返回和切站隔离，[Android 专用包已验证真实评论](../records/f4-flutter-android-notification-return-2026-12-22.md)，默认入口仍待受信环境复验。
 - 浏览回跳：个人主页浏览记录、桌面最近浏览和 Flutter 最近访问命中 forum / docs 时，`routePath / targetId` 回跳不再经过 `Number(...)` 降精度，且优先使用 `postPublicId / targetSlug / PublicId` 回到详情
 - 我的轻回应回看：WebOS 与 Flutter 从“我的轻回应”回到帖子详情时，优先使用 `VoPostPublicId`，旧 `VoPostId` 只作为字符串 fallback；详情加载成功后再使用真实内部 `VoId` 访问评论、轻回应和定位接口
 - 深链 / 窗口参数：`openOrReuseApp('forum', appParams)` 与 forum 窗口首屏解析对 `postPublicId / postId / commentId` 继续保持字符串口径，先用 `postPublicId` 或旧 `postId` 确定帖子，再用 `commentId` 做评论定位

@@ -1,10 +1,12 @@
 ---
 maintenance: living
 status: partial
-statusNote: macOS 已完成本地双实例主流程，Android 原包信任与通知回流待复验，官方服务未开放。
+statusNote: macOS 已完成本地双实例主流程，Android 专用包已通过评论回流，默认入口信任仍待复验，官方服务未开放。
 ---
 
 # 官方客户端、官方端点与自部署实例连接规划
+
+2026-12-22，[第六批 Android 双站复验](../records/f4-flutter-android-notification-return-2026-12-22.md)用同一份 Release 专用包在手机、平板完成真实评论通知回流。第五批原包与新版默认入口均受本机 CA 信任阻塞。
 
 2026-12-17，Android 的[候选管理](#android-server-selection)、[实例认证](#android-auth-binding)与[第四批运行时切换](#android-runtime-switch)已通过离线验证。升级后须重新登录，游客可明确启用已验证的站点。[第五批双实例验收](#android-dual-instance)中，原包受本机证书信任阻塞。专用包在手机和平板 AVD 上均完成 A → B → A。
 
@@ -231,7 +233,15 @@ Android 与 macOS 共用[切换流程](#runtime-switch)和[实例与账户分区
 
 单独加载本轮 CA 的专用包在手机和平板上均完成登录回调、同编号帖子评论、退出切换、最近阅读分区及草稿保护。B 站断开后重建进程，两端均停在恢复页，恢复后继续 B 会话。经 ADB 转发的断站可能显示为证书错误。
 
-[站内通知](../guide/flutter-mobile-handoff.md#通知列表与-forum-回流)在第五批已验证读取和已读按站点隔离。当时新评论在旧列表中没有跳转目标。12 月 22 日，[共享层](../features/notification-center-deepening.md#flutter-forum-target)改用收件箱论坛目标与单组已读，模拟 A → B → A 回归通过。无归属外部跳转继续停用。真实评论须用新候选另验，重新启动环境前单独确认。
+[站内通知](../guide/flutter-mobile-handoff.md#通知列表与-forum-回流)在第五批已验证读取和已读按站点隔离。当时新评论在旧列表中没有跳转目标。12 月 22 日，[共享层](../features/notification-center-deepening.md#flutter-forum-target)改用收件箱论坛目标与单组已读，模拟 A → B → A 回归通过。无归属外部跳转继续停用。下一批结果见下节。
+
+<a id="android-notification-return"></a>
+
+## Android 第六批 · 真实评论通知回流
+
+[第六批实测](../records/f4-flutter-android-notification-return-2026-12-22.md)覆盖 `a3b228c6`。临时 CA 专用 Release 在手机与平板完成 A → B → A，验证同编号不同公开 ID 的帖子、评论定位、失效目标、单组已读与来源返回。切回 A 后两端均读取 A 站已读状态。B 站停服且保留反向转发时，客户端可能把连接中断提示为证书问题。
+
+两台 Chrome 均能验证本站证书。第五批原包和新版默认入口 Release 均未通过本机 CA 信任检查。后续使用共同受信的两套 HTTPS 入口按 APK 摘要分别复验，重新启动环境前单独确认。
 
 ## 实施顺序
 
@@ -241,7 +251,7 @@ Android 与 macOS 共用[切换流程](#runtime-switch)和[实例与账户分区
 | 2. 选择（离线测试通过） | [macOS 游客选择服务器](#selection)、确认保存、启动复验和失败恢复。[Android](#android-server-selection)启动时不主动访问未启用的候选 |
 | 3. 认证（离线测试通过） | [macOS 实例认证隔离](#auth-binding)与 [Android 实例认证](#android-auth-binding)，覆盖登录、冷回调、换码、刷新、退出和旧版本升级。macOS 真实 A → B → A 见第五批 |
 | 4. 私域与切换（离线测试通过） | [本地私域隔离](#local-privacy)、[macOS](#runtime-switch) 与 [Android](#android-runtime-switch) 运行时切换，覆盖未保存编辑、请求、通知、公开链接和冷启动恢复 |
-| 5. 双实例验收 | [macOS 同一份 Release](#dual-instance) 完成本机主流程。[Android 专用包](#android-dual-instance)完成双 AVD 切站，原包信任与通知回流待复验。官方服务与正式分发独立核对 |
+| 5. 双实例验收 | [macOS 同一份 Release](#dual-instance) 完成本机主流程。[Android 专用包](#android-dual-instance)完成双 AVD 切站与[真实评论回流](#android-notification-return)，默认入口信任待复验。官方服务与正式分发独立核对 |
 
 <a id="ios-scope"></a>
 

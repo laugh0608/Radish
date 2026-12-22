@@ -123,7 +123,7 @@ maintenance: living
 - 旧 API 尚未完成消费者删除审计。
 - 历史 `ExtData` 不能保证全部转换为可用结构化目标，无法解析时保持 `None`。
 - 多实例实时全覆盖需要依据部署拓扑另立 Backplane 专题。
-- [Android 双站实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)曾发现旧列表缺少新评论的导航字段。[Flutter 共享层](../features/notification-center-deepening.md#flutter-forum-target)已改用收件箱的结构化目标并通过自动回归，真实评论仍待新包复验。
+- [Android 双站实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)曾发现旧列表缺少新评论的导航字段。[Flutter 共享层](../features/notification-center-deepening.md#flutter-forum-target)已改用收件箱的结构化目标并通过自动回归。[新版 Android 专用包](../records/f4-flutter-android-notification-return-2026-12-22.md)已通过真实评论回流，默认入口仍待受信环境复验。
 - Flutter 不具备偏好、聚合管理、全部已读、删除或系统通知栏能力。
 
 旧通知方案、安装步骤和早期代码片段只在 [通知历史方案索引](/records/notification-legacy/) 中保留，不作为当前实现依据。

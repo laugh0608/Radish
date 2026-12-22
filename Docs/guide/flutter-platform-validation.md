@@ -63,7 +63,7 @@ xcodebuild build-for-testing -quiet \
 
 截至 `2026-05-04`，Flutter Android MVP 第一轮 RC 已完成并给出 Go 结论。后续若改动 `Clients/radish.flutter` 下 Android 壳层、`discover / forum / docs / profile` 原生页面、handoff、Android Back、OIDC 回调、本地复访状态、签名配置或 release 构建脚本，仍应按本节补对应开发阶段或 release 前验证。当前人工验收优先覆盖已经具备真实入口、真实数据或可稳定手工触发的链路：登录、退出、会话恢复、`discover / forum / docs / profile` 真实读取、forum feed、forum detail、评论阅读、评论分页、评论发布 / 回复、纯文本发帖与失败草稿保留、detail 原地登录续接、docs 搜索 / 内链、公开商城列表与商品详情、登录态单商品购买、订单 / 背包 / 钱包回流、公开详情链接复制、profile 复访、最近访问公开路由、轻回应发布，以及已登录壳层的通知列表回流和单组已读。
 
-**通知回流。** [双 AVD 专用包](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)只验证了旧列表与已读隔离。[共享层改动](../features/notification-center-deepening.md#flutter-forum-target)已通过自动回归。另记修复候选的 APK 摘要，在两站同编号帖子下分别用另一账号发出真实评论。接收账号从 `PostCommented` 进入本站帖子，核对帖子公开 ID、评论定位和来源标签页返回。读完 A 站后确认 B 站同编号分组仍未读。不可用目标仅展示内容和已读操作。
+**通知回流。** [双 AVD 专用包](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)当时只验证了旧列表与已读隔离。[共享层改动](../features/notification-center-deepening.md#flutter-forum-target)已通过自动回归，[新版专用包](../records/f4-flutter-android-notification-return-2026-12-22.md)也已在两台 AVD 验证真实回流。默认入口须用两端共同信任的 HTTPS 复验。分别记录 APK 摘要，在两站同编号帖子下分别用另一账号发出真实评论。接收账号从 `PostCommented` 进入本站帖子，核对帖子公开 ID、评论定位和来源标签页返回。读完 A 站后确认 B 站同编号分组仍未读。不可用目标仅展示内容和已读操作。
 
 单组已读成功后按摘要核对未读组数与事件数，失败保留原状态并提示。打开可跳转的未读论坛通知时也会尝试标记已读，失败不阻断详情打开。系统推送、完整通知中心、批量已读、删除通知和通知设置仍在 Android MVP 范围外。
 

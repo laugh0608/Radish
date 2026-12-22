@@ -30,7 +30,7 @@
 - shop 公开商品列表与商品详情：发现页可通过从属上下文入口进入原生公开商城列表，列表项可打开商品详情，并通过 Android 返回键回到原来源；匿名态购买会登录回流，登录态可在详情页查看当前胡萝卜余额并完成单商品购买
 - 原生公开详情链接复制：forum detail、docs detail 与 shop detail 展示完整公开链接并支持复制；复制口径为当前 Gateway Base URL 加 Web 公开路由，不接入系统分享 SDK
 - 公开主页来源返回：从发现、论坛作者和榜单进入原生公开主页后，Android Back 会回到原来源；公开主页继续打开帖子 / 评论详情并返回后，仍保留原 profile 来源 tab
-- 登录后通过 `GetInbox` 查看最近通知分组。打开可用的论坛目标时尝试标记单组已读，进入本站帖子并按需定位评论。也可手动标记一组已读。服务端须同时提供 `MarkInboxGroupsAsRead`。[共享层自动回归](../../Docs/features/notification-center-deepening.md#flutter-forum-target)已通过，真实评论待 Android 新包复验。
+- 登录后通过 `GetInbox` 查看最近通知分组。打开可用的论坛目标时尝试标记单组已读，进入本站帖子并按需定位评论。也可手动标记一组已读。服务端须同时提供 `MarkInboxGroupsAsRead`。[共享层自动回归](../../Docs/features/notification-center-deepening.md#flutter-forum-target)已通过。[Android 双 AVD 专用包](../../Docs/records/f4-flutter-android-notification-return-2026-12-22.md)验证了真实评论回流，默认入口仍需共同受信的 HTTPS。
 - 已登录态账号浏览历史入口：我的页可打开服务端账号完整历史，按 `VoId` 稳定分页并承接公开帖子 / 文档 / 商品详情；Post / Wiki / Product 使用 typed target，设备 Forum / Docs recent shortcut 保持独立；当前不开放清空、删除、筛选或推荐治理
 - 已登录态纯文本发帖与帖子正文编辑：论坛页读取顶级分类，登录用户可发布纯文本帖子，成功后刷新列表并打开新帖子详情，详情公开链接使用 `Post.PublicId`；作者帖子正文与根评论编辑消费当前 `voContentRevision`、提交 `expectedContentRevision` 并使用响应 revision 局部更新，失败重试复用原提交意图 key；匿名态从发帖表单提交会登录回流并保留页面存活期间的草稿，发布失败也保留草稿输入并复用 `forum-post:` 提交意图 key；当前不开放富文本、附件、投票、抽奖、草稿箱、分类 / 标签编辑或子评论编辑
 - 已登录态问题回答：问题帖详情可展示已有回答，登录用户可发布纯文本回答，成功后局部更新回答区和回答数；匿名态从回答区发起登录会回到当前回答输入上下文，发布失败保留输入并复用 `forum-answer:` 提交意图 key；当前不开放回答采纳、回答编辑、富文本回答、附件回答或问题发帖模式
@@ -267,7 +267,7 @@ $env:JAVA_HOME='D:\Program Files\JetBrains\Android Studio\jbr'
 
 ## Android 真机人工验证 checklist
 
-当前 Android MVP 人工验证只覆盖已经具备真实入口、真实数据或可稳定手工触发的链路。已登录态当前具备通知列表、账号浏览历史、纯文本发帖、单商品购买、商城订单 / 背包、胡萝卜资产和经验记录入口，可用于验证移动端登录态承接与来源返回。论坛通知回流须同时核对真实生产者和列表响应，修复候选的 `PostCommented` 详情跳转仍待设备复验。
+当前 Android MVP 人工验证只覆盖已经具备真实入口、真实数据或可稳定手工触发的链路。已登录态当前具备通知列表、账号浏览历史、纯文本发帖、单商品购买、商城订单 / 背包、胡萝卜资产和经验记录入口，可用于验证移动端登录态承接与来源返回。论坛通知回流须同时核对真实生产者和列表响应，分别记录默认入口与临时 CA 专用包的 `PostCommented` 详情跳转结果。
 
 第十五批至第十七批已完成 `discover / forum / docs / profile` 主 tab 的刷新体验一致性收口。开发阶段可优先使用 Android Studio 模拟器 / AVD 做功能验证；若需要验证刷新失败局部提示，可在已有内容成功加载后临时断开 Gateway 或网络再点击刷新。该验证只记录为开发阶段人工检查，不替代正式 release 包发布前的真机 APK 安装验收。
 

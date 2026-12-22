@@ -90,7 +90,7 @@ maintenance: living
 
 ## 已知限制与后续计划
 
-- **Android 真实评论回流待新包复验。** [双实例实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)中原包受 TLS 信任阻断，专用包的旧列表缺少新评论的导航数据。[Flutter 共享层](./notification-center-deepening.md#flutter-forum-target)已从 `GetInbox` 读取结构化目标，并按 `voGroupId` 标记已读。模拟双站的同编号帖子与评论定位通过自动回归。
+- **Android 真实评论回流已通过专用包复验。** [Flutter 共享层](./notification-center-deepening.md#flutter-forum-target)改用收件箱目标和单组已读。[手机与平板](../records/f4-flutter-android-notification-return-2026-12-22.md)均验证本站详情、评论定位、已删除目标和发现页返回。默认入口受本机 CA 信任阻塞。
 - **自动抽奖时间偏差仍保留。** [SQLite 记录](./forum-lottery-mvp.md#2026-10-02-日志治理复核与已知限制)中，截止时间读回为 `Unspecified`，`ReliableOutboxRepository` 对非 UTC 值执行 `ToUniversalTime`，在 Asia/Shanghai 下信封时间提前 8 小时。日志回归未证明时间一致或真实通知送达。
 - 全文索引、复杂推荐排序、云端多草稿和扩展编辑操作均不作为本页承诺。搜索性能需结合查询与数据规模单独评估，现有索引证据见[论坛计数查询实测](../records/forum-count-index-probe-2026-12-01.md)。
 

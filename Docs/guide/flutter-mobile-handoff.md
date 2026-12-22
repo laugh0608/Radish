@@ -80,7 +80,7 @@ Flutter 通过 `HttpRadishApiClient` 复用 Radish API 的 `MessageModel` 响应
 - 不可用或未支持的目标可阅读、可手动标为已读，不提供详情跳转。
 - 手动或打开未读论坛通知时按 `voGroupId` 标记一组已读，聚合组可以包含多条事件。写入失败保留原状态并提示。目标和会话仍有效时，自动已读失败不阻断打开帖子。
 - 退出、重登或切站会使原面板失效。旧会话回执不能更新当前列表或打开详情。等待期间用户切换标签页时尊重新的选择。
-- [双实例实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)使用迁移前的列表，新评论当时无法打开。共享层已通过自动回归，真实评论仍待新包复验。完整通知中心、推送、批量操作、删除和设置仍在范围外。
+- [双实例实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)使用迁移前的列表，新评论当时无法打开。[新版专用包](../records/f4-flutter-android-notification-return-2026-12-22.md)已通过双站真实评论回流，默认入口仍需共同受信的 HTTPS。完整通知中心、推送、批量操作、删除和设置仍在范围外。
 
 ## 最近访问
 

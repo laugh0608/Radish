@@ -1,12 +1,12 @@
 ---
 maintenance: living
 status: partial
-statusNote: Web F4-B 已关闭，Flutter 评论通知回流共享层已通过自动回归，设备复验待完成
+statusNote: Web F4-B 已关闭，Flutter 评论通知通过 Android 双 AVD 专用包复验，默认入口受本机 CA 信任阻塞
 ---
 
 # F4-B 通知中心深化与通知治理
 
-> **状态**：Web F4-B-A 至 F4-B-D 已完成，F4-B 已关闭。[Flutter 评论通知回流](#flutter-forum-target)已完成共享层开发与自动回归，待 Android 双站复验
+> **状态**：Web F4-B-A 至 F4-B-D 已完成，F4-B 已关闭。[Flutter 评论通知回流](#flutter-forum-target)已通过共享层自动回归和 Android 双站专用包复验，默认入口仍待共同受信的 HTTPS 环境
 >
 > **Web 复核日期**：2026-10-02。Flutter 共享层复核于 2026-12-22，原问题见[真实双站记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)
 >
@@ -72,7 +72,7 @@ F4-B 已把通知中心收口为“社区事件复访与处理入口”，不是
 | HTTP | 当前具有列表、未读总数、单条 / 全部已读和删除接口 |
 | 实时 | `NotificationHub` 支持用户组连接、未读数、新通知、已读和全部已读事件 |
 | Web | `/notifications`、Workbench 摘要和 WebOS 通知应用共享 Store；正式 Web 可打开 forum、聊天、用户和订单等部分目标 |
-| Flutter | [最近通知](#flutter-forum-target)读取收件箱，按分组标记已读，使用服务端裁决的论坛目标打开帖子与评论。新候选的真实评论仍待设备复验 |
+| Flutter | [最近通知](#flutter-forum-target)读取收件箱，按分组标记已读，使用服务端裁决的论坛目标打开帖子与评论。[Android 双 AVD 专用包](../records/f4-flutter-android-notification-return-2026-12-22.md)已验证真实评论 |
 
 本地只读样本中，Message 库存在 `NotificationSetting`、两个通知月表和 `UserNotification`；设置记录为 `0`，现有两条用户通知均处于 `DeliveryStatus=Created`。该样本只用于核对 schema 和实现事实，不代表生产使用量或用户价值。
 
@@ -411,7 +411,7 @@ Workbench 只消费摘要和少量最近分组；WebOS 复用同一 API / Store 
 
 **2026-12-22 共享层回归。** 代码与测试见 `a3b228c6`。在 `Clients/radish.flutter` 使用现有依赖，`node tool/prepare-serif-font.mjs --verify`、`flutter analyze --no-pub` 和 `flutter test --no-pub` 全套 614 项通过。另按[定向命令](../guide/flutter-platform-validation.md#flutter-android-平台测试-jdk-说明)复跑其中 206 项，覆盖收件箱契约、同组新事件、重复点击、失败与过期响应、401 换账号、来源返回以及模拟双站同编号隔离。根目录 `npm run validate:identity` 的身份、协议与外部 LongId 扫描及 62 项后端定向测试通过。
 
-**待设备复验。** 原包证书信任和临时 CA 专用包的结论仅适用于各自的候选。按[人工验收分层](../guide/flutter-platform-validation.md#flutter-android-人工验收分层)记录新包摘要，从另一账号发出真实评论，在手机和平板上核对本站详情、评论定位、分组已读隔离、不可用目标和返回路径。
+**2026-12-22 Android 设备结果。** [双站复验](../records/f4-flutter-android-notification-return-2026-12-22.md)使用同一份 arm64 Release 专用包。手机和平板各从 A、B 两站的真实 `PostCommented` 打开对应帖子并定位评论，返回发现页。已删除目标不跳转，手动已读只更新本站分组。第五批原包和新版默认入口包均未通过本机 CA 信任检查，需另用 Flutter 与 Chrome 共同信任的两站复验。
 
 ## 七、权限、隐私与失败恢复
 

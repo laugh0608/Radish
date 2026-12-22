@@ -8,6 +8,7 @@ maintenance: living
 
 ## 近期验收与专题
 
+- [Android 双站真实评论通知回流与默认入口证书对照](f4-flutter-android-notification-return-2026-12-22.md)
 - [12 月文档整改与固定文档同步复核](document-governance-review-2026-12-22.md)
 - [12 月 16–17 日提交与复核](day-end-doc-review-2026-12-17.md) · [Gateway 发现与 JWKS](gateway-oidc-https-2026-12-17.md)
 - [macOS 同包双站](f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md) · [回调恢复](f4-flutter-native-macos-session-recovery-2026-12-12.md) · [Android 原包与专用包](f4-flutter-native-android-dual-instance-2026-12-17.md)
