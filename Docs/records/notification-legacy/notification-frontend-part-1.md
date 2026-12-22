@@ -73,7 +73,7 @@ npm install @microsoft/signalr --workspace=radish.client
 
 ### 1.2 类型定义
 
-确保 `types/notification.ts` 文件已创建（参见 [API 文档](/guide/notification-api#6-typescript-类型定义)）。
+确保 `types/notification.ts` 文件已创建（参见 [API 文档](./notification-api.md#6-typescript-类型定义)）。
 
 ---
 

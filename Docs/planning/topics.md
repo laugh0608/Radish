@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 能力专题地图
 
 本页是“整体规划 → 大专题 → 子专题”的唯一归属入口。[开发路线图](../development-plan.md)维护产品目标和阶段出口，[当前进行中](current.md)维护即时顺位。Phase、F、P、L 和既有任务编号继续使用；阶段、平台与能力分别管理。本次覆盖现行能力入口、当前依赖治理及后续日志 / Native 工作链，历史细案沿原目录查阅，不因登记而恢复实施。
@@ -27,8 +31,8 @@
 
 | 子专题入口 | 阶段与任务 / 验收来源 | 协同 |
 | --- | --- | --- |
-| [聊天总入口](../features/chat-app-index.md)、[聊天路线](../features/chat-app-roadmap.md) | F4 私聊及 B–F 的设计、任务和验收沿聊天细案维护 | 平台与交付、多端体验 |
-| [通知中心](../features/notification-center-deepening.md) | F4-B，所属任务及证据 | 身份与治理、内容互动 |
+| [聊天总入口](../features/chat-app-index.md) | 私聊及 F4-C 至 F4-F 的设计、任务和验收沿聊天细案维护 | 平台与交付、多端体验 |
+| [通知中心](../features/notification-center-deepening.md) | F4-B 与 [Native 评论回流](../features/notification-center-deepening.md#flutter-forum-target)，按消费端区分证据 | 身份与治理、内容互动 |
 | [个人圈子](../features/circle.md) | 原范围和验收 | 身份与治理 |
 
 指定批次应覆盖发送 / 接收、已读 / 搜索、重连及权限失败；通知或实时链局部通过不能代替整段复访体验。
@@ -42,8 +46,10 @@
 | 子专题入口 | 阶段与任务 / 验收来源 | 协同 |
 | --- | --- | --- |
 | [身份语义](../architecture/user-identity-semantics.md)、[认证](../guide/authentication.md)、[会话过期](../guide/auth-idle-session.md) | 既有身份治理切片，协议与测试入口沿原文 | 平台、多端 |
-| [隔夜会话恢复](../features/auth-session-overnight-recovery-plan.md)、[第三方 API Key](../features/open-platform.md#第三方-api-key-试点) | 普通 Web 服务端会话与 API Key 公开 Wiki 目录均完成隔离验收，正式开关默认关闭 | 平台、多端 |
+| [隔夜会话恢复](../features/auth-session-overnight-recovery-plan.md)、[第三方 API Key](../features/open-platform.md#第三方-api-key-试点) | 普通 Web 服务端会话与公开 Wiki 目录试点授权、撤销、隔离 | 平台、多端 |
 | [Console 权限](../guide/console-permission-governance.md) | 原权限专题与覆盖矩阵；不新增部署架构 | 多端体验 |
+| [租户隔离](../architecture/tenant-isolation.md)、[权限矩阵](../guide/console-permission-coverage-matrix.md) | 租户边界、Console 允许与拒绝证据 | 平台、各业务域 |
+| [内容治理](../guide/content-moderation.md)、[用户承诺](../guide/user-commitments.md) | 举报人有限回执、被处置者本人申诉与管理员复核 | 社区、消息、商城 |
 | [案件与证据](../features/content-moderation-case-evidence-action-design.md)、[申诉纠正](../features/content-moderation-appeal-relief-design.md)、[用户屏蔽](../features/user-block-relationship-isolation-design.md) | F4-I / J / K，原任务和验收 | 内容、关系 |
 
 指定作用域的允许 / 拒绝、处置和纠正均须有一致结果及证据；已实现管理页面不等于所有权限边界通过。
@@ -69,10 +75,12 @@
 
 | 子专题入口 | 阶段与任务 / 验收来源 | 协同 |
 | --- | --- | --- |
+| [经验与等级](../guide/experience-level-system.md)、[萝卜币](../guide/radish-coin-system.md)、[萝卜坑](../guide/radish-pit-system.md) | 成长规则、账户账本、用户钱包与转账 | 身份与治理、平台 |
+| [商城](../guide/shop-system.md)、[购买幂等](../guide/payment-idempotency-governance.md) | 订单、扣款、重试、背包和权益回读 | 身份、平台 |
 | [商城履约](../features/shop-product-effect-entitlement-fulfillment.md) | F1，原权益与履约验收 | 身份与治理、平台 |
 | [宠物路线](../features/radish-pet-roadmap.md)、[宠物说明](../guide/radish-pet-system.md) | F4-H 及原已纳入范围 | 关系、公开主页 |
 | [内容赞赏](../features/forum-content-reward.md)、[排行榜](../features/leaderboard.md) | F4-N / S，原范围与验收 | 内容互动、身份治理 |
-| [社区贡献徽章](../features/community-badges.md) | 公开主题、回答采纳与 Wiki 贡献三个首发规则完成 | 内容互动、关系与消息、知识与创作、身份治理 |
+| [社区贡献徽章](../features/community-badges.md) | 公开主题、回答采纳与 Wiki 贡献三条授予规则及展示治理，与付费装饰分开 | 内容互动、关系与消息、知识与创作、身份治理 |
 | [农场首个经营循环](../features/farm-first-loop.md)、[牧场提案](./community-platform-next-proposals.md#farm) | 农场独立领种、播种、收获与再播种。牧场复评取决于社区复访场景和产物用途 | 多端 |
 
 已有资产变更、权益生效和公开展示在同一批次有一致验证；后置经济扩展不因归组成为当前待办。
@@ -85,10 +93,11 @@ Web 优先覆盖 PC / mobile，Flutter Native 按平台阶段交付；拥有壳�
 
 | 子专题 / 整合入口 | 阶段与任务 / 验收来源 | 协同 |
 | --- | --- | --- |
+| [壳层策略](../frontend/shell-strategy.md)、[Web 导航](../frontend/client-console-navigation-contract.md)、[移动交接](../guide/flutter-mobile-handoff.md) | 入口、返回、跨壳层交接与兼容 | 全部业务能力 |
+| [视觉主题](../frontend/visual-theme-spec.md)、[国际化](../frontend/i18n-completion-governance.md)、[代表页](../frontend/pencil-representative-page-workflow.md) | F2 主题与 F3 资源契约，代表页按触达范围维护 | 各产品端 |
 | [家族 UI 与页面族](../features/family-ui-convergence-design.md) | F4-R；页面族及主题任务在原专题 | 全部业务能力、平台 |
 | [Flutter Native](../features/flutter-native-product-ui-design.md) | P1–P8；任务、平台验收及缺口在原专题，下一工作由 current 排序 | 身份、关系、内容 |
 | [客户端连接](../frontend/client-server-connection-plan.md) | 同一安装包的实例发现、选择、认证、数据隔离与切换恢复。[macOS](../frontend/client-server-connection-plan.md#dual-instance) 和 [Android](../frontend/client-server-connection-plan.md#android-dual-instance) 分平台、分候选验收，官方端点单列 | 身份、平台与交付 |
-| [Web 完全化整合](p3-12-web-completion-webos-retirement.md) | P3-12 历史阶段包，引用业务专题，不另维护当前业务状态 | 全部业务能力 |
 
 一个平台的构建、模拟器、设备运行、签名和分发分别判断。P8-C 等未通过项不能由 Web 或其他 Native 平台的 Go 代签。
 
@@ -101,11 +110,14 @@ Web 优先覆盖 PC / mobile，Flutter Native 按平台阶段交付；拥有壳�
 | 子专题入口 | 阶段与任务 / 验收来源 | 协同 |
 | --- | --- | --- |
 | [依赖许可治理](../features/dependency-license-governance.md#delivery-slices) | 许可范围、各切片状态和验收由原方案承接，records 保存结果；即时顺位沿 current | 文件 / 图片、数据库、运行宿主 |
+| [数据库变更](../guide/database-schema-change-governance.md)、[可靠写入](../guide/write-operation-reliability-governance.md) | 迁移、回滚、重放与失败恢复 | 所有写入域 |
+| [任务](../guide/hangfire-scheduled-jobs.md)、[时间语义](../guide/time-semantics.md) | 调度、迟到、重试与时间边界 | 数据、运行与诊断 |
+| [验证](../guide/validation-baseline.md)、[版本](../guide/version-governance.md)、[生产迁移](../guide/production-database-migration-deployment.md) | 候选、产物、停写与恢复证据。API Key 授权归身份与治理 | 所有产品端 |
 | [统一日志](../features/unified-logging-governance-design.md) | L1–L6 阶段及退出条件在总纲；L2 细项在[事件契约](../features/unified-logging-contract.md)，不重复任务 | 所有宿主、Console |
 | [上传与文件](../features/file-upload-design.md)、[配额修正切片](../features/upload-quota-boundary-fix-plan.md) | 已有文件契约及指定修复范围 | 内容、知识、依赖治理 |
 | [运行配置](../guide/runtime-configuration-boundaries.md)、[系统设置](../guide/system-settings-governance.md) | 原配置 / 设置契约及实施范围 | 身份与治理 |
 | [插件系统](./community-platform-next-proposals.md#plugins) | 待确认提案，由实际扩展点确定首批范围 | 身份与治理、各业务域 |
-| [软删除查询效率](./community-platform-next-proposals.md#soft-delete) | 论坛覆盖索引完成双库迁移验收，通知摘要完成双库正确性与性能验收 | 数据库、论坛、通知 |
+| [软删除查询效率](./community-platform-next-proposals.md#soft-delete) | 论坛覆盖索引迁移、通知摘要的双库证据与分页复评条件 | 数据库、论坛、通知 |
 | [验证基线](../guide/validation-baseline.md)、[发布工程](p3-12-e8-release-engineering-maturity-security-closure.md)、[部署](../deployment/guide.md) | 验证 / 交付规则与历史阶段证据；当前候选独立验收 | 全部能力主线 |
 
 依赖替换需覆盖精确产物、行为与对应分发材料；日志需按 L 批次验收，发布另按授权执行。工程候选仅从[候选清单](engineering-improvement-candidates.md)选取，不自动中断 current 顺位。

@@ -1,3 +1,8 @@
+---
+maintenance: living
+status: open
+---
+
 # 文档本地源与在线编辑冲突治理
 
 > 状态：未来规划 / 后置专题
@@ -97,4 +102,4 @@
 - 需要支持用户把本地 Markdown 文件长期挂载为只读文档源。
 - 需要允许 Console 重新从文件导入覆盖已有在线文档。
 - 线上使用中出现在线编辑覆盖、导入覆盖或版本回滚边界不清的问题。
-- 普通用户作者态开放前，需要先补 `ExpectedVersion` 防止并发覆盖。
+- [现行作者协作](../features/wiki-author-contribution-collaboration-design.md)已有草稿版本并发保护。若增加长期镜像或覆盖导入，需另核来源归属、目标版本、冲突保留及回滚，不能沿用旧草稿覆盖新正文。

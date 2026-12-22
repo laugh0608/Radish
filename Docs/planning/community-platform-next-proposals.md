@@ -1,67 +1,65 @@
+---
+maintenance: living
+status: partial
+statusNote: 已交付项归原专题，牧场与受信插件等待具体场景
+---
+
 # 社区功能与平台治理六项提案
 
-初始盘点依据为 2026-11-21 的 `dev@7232ef65`。普通 Web 会话完成隔离候选联验后已合入 `master`。论坛索引和通知摘要已通过双库验收。社区徽章完成三个首发规则，第三方 API Key 完成公开 Wiki 目录隔离试点，农场完成首个经营循环。牧场与受信插件各有启动条件。评审和客户端恢复顺序见[当前进行中](./current.md)，能力归属见[专题地图](./topics.md)。
+初始盘点为 2026-11-21 的 `dev@7232ef65`。本页保留提案去向与复评条件。每项独立评审，顺位见[当前进行中](current.md)，归属见[能力地图](topics.md)。
 
 ## 六项提案与首批范围
 
-表中沿用初始提案次序。每项单独评审，上一项通过不会自动启动下一项。
-
-| 提案序号 | 专题 | 可独立验收的第一份交付 |
-| --- | --- | --- |
-| 1 | [Token 过期与隔夜恢复](#session) | 定位掉线原因，验证普通 Web 用户隔夜恢复及服务端撤销 |
-| 2 | [软删除查询效率](#soft-delete) | 双库热点对照、论坛覆盖索引迁移和通知摘要已验收 |
-| 3 | [社区徽章](#badges) | 三条首发规则已完成，覆盖自动授予、本人展示、通知和 Console 治理 |
-| 4 | [第三方 API Key](#api-keys) | 公开 Wiki 目录试点已通过隔离验收，正式配置默认关闭 |
-| 5 | [农场 / 牧场](#farm) | 农场首个经营循环已验收。牧场经首批评审暂缓，等待明确的社区复访场景和产物用途 |
-| 6 | [插件系统](#plugins) | 随部署交付的受信插件通过一个版本化扩展点工作，可停用和回退 |
-
-查询效率调整以实际查询计划和开销为依据。徽章与 API Key 可独立推进，农场首版可独立运行，后续才考虑发放农场徽章。插件需由一个具体扩展点驱动，外部插件若需访问 Radish 再复用第三方授权。单人开发一次选一个主要专题。涉及鉴权、数据模型、索引、部署或运行时的变更均先明确范围与验证方案。
-
-<a id="badges"></a>
-
-## 1. 社区徽章
-
-已交付的规则和验收由[社区贡献徽章专题](../features/community-badges.md)维护。
-
-**用户路径。** 用户达成合格贡献后收到站内通知，在本人主页的徽章区查看授予日期、说明和可访问来源，并选择公开展示。管理员可在用户详情查看规则与发放记录，填写原因后授予或撤销。[设计参考：Discourse 徽章说明](https://meta.discourse.org/t/understanding-and-using-badges/32540)
-
-**当前底座。** 商城已经支持 `Badge / Title` 类型的商品权益，通过 `UserBenefit`、`UserActiveBenefit` 和 `UserAdornmentVo` 消费。建议建立社区徽章的独立定义与授予记录。个人主页可同时展示贡献徽章和已有装饰，首版论坛作者区继续使用现有装饰入口；以后若统一佩戴槽位，再评审选择、过期、撤销与旧商品兼容。购买权益、社区贡献和角色权限分别由各自业务域裁决。[商城身份权益](../features/shop-product-effect-entitlement-fulfillment.md)
-
-| 切片 | 设计与验收 |
+| 原提案 | 主责与剩余判断 |
 | --- | --- |
-| 定义和记录 | 定义包含稳定键、组别、名称、说明、图标、展示控制、规则版本和启用状态。授予绑定租户、用户、定义与稳定来源键，首版每人每枚只获得一次。授予、撤销及重新授予具有独立审计历史，停用规则只停止新的自动发放。 |
-| 三个规则加人工授予 | 首次发布公开主题、首次公开回答获采纳、首次公开 Wiki 贡献获批均由业务事务登记 Main Outbox，再由消费者复核资格。数据库唯一约束处理重放和并发授予。Outbox 的租约语义沿原专题评审。[Outbox 候选](./engineering-improvement-candidates.md#2-outbox-租约归属与迟到结果) |
-| 运营和展示 | Console 管理规则启停、人工授予、用户发放历史及撤销；个人持有列表与公开主页展示各自有独立可见性。公开来源引用仅在目标当前可公开时显示。测试已有购买徽章、手动与自动同时命中及已撤销徽章隐藏。 |
-
-首发规则分别以自身启用时间为起点，新授予默认仅本人可见。历史补发待评审预览、批次去重和审计。可重复活动徽章、规则自定义及信任等级联动另行评审。
+| [隔夜恢复](#session) | 普通 Web 会话，保留原始反馈与候选实测的差别 |
+| [软删除查询](#soft-delete) | 论坛覆盖索引与通知摘要分列，分页总数等待性能依据 |
+| [社区徽章](#badges) | 三项贡献规则，补发与自定义另评 |
+| [第三方 API Key](#api-keys) | 公开 Wiki 目录，其他端点逐项审查 |
+| [农场与牧场](#farm) | 首个经营循环，牧场需满足两项条件 |
+| [受信插件](#plugins) | 明确用例、契约与回退方式后再评审 |
 
 <a id="session"></a>
 
-## 2. Token 过期与隔夜恢复
+## Token 过期与隔夜恢复
 
 已完成配置核对及正式镜像 7 分钟和 27 分钟的关页重开对照。修复边界与验收矩阵见[隔夜会话排查与验收方案](../features/auth-session-overnight-recovery-plan.md)。[隔离复现记录](../records/auth-session-overnight-default-lifetime-2026-11-21.md)
 
-**已知事实。** Auth 默认签发 5 分钟 access token 和 25 分钟 refresh token，不活跃窗口为 7 天。期限配置缺失时，宿主使用 60 分钟和 30 天的回退值。认证站点 Cookie 另有两小时滑动期限。隔离环境中的 27 分钟组因 refresh token 到期退出。原始反馈的实例、入口和时间已无法追溯。[Auth 配置](../../Radish.Auth/appsettings.json) · [宿主配置](../../Radish.Auth/Program.cs) · [Token 不活跃规则](../guide/auth-idle-session.md)
-
-| 切片 | 设计与验收 |
-| --- | --- |
-| 定位掉线 | 区分社区 Web 与 Console。在授权的隔离环境核对客户端 ID、有效期、是否发放 refresh token、关页后的存储与冷启动、浏览器后台、并发刷新、返回码和 Cookie 路径。只记录配置值、时间和错误分类，证据避开 token 原文。用受控时钟或缩短的隔离配置复现隔夜行为。 |
-| 恢复普通 Web 会话 | Auth 以 `radish-web` 执行 7 天不活跃窗口、30 天绝对上限和最多 5 分钟的 access token。浏览器通过同源 Cookie 恢复，旧普通 Web 会话在开启后通过一次重新认证迁移。Flutter 和 Console 沿用原策略。 |
-| 停用与故障边界 | Auth 用服务端记录计算截止，前台真实输入可更新活动，后台刷新和 Hub 重连不延期。停用主动撤销、多实例并发、短暂故障恢复与回退已在隔离候选验收。 |
-
 普通 Web 重开后清除 `/desktop` 新凭据的问题已在 PC 与移动视口完成修复复验。同一资料内两个入口交替刷新，八次受保护读取均匹配各自原账号。正式开关保持关闭。[两入口浏览器复验](../records/auth-session-open-page-upgrade-2026-11-28.md#两入口交替刷新的浏览器复验) · [修复验收矩阵](../features/auth-session-overnight-recovery-plan.md#修复验收)
+
+原始掉线实例与入口不可追溯。隔离结果限定于所测候选，启用正式配置另验。
+
+<a id="soft-delete"></a>
+
+## 软删除 `IsDeleted` 查询效率
+
+2026-12-01 已完成帖子分页与通知收件箱的双库基线。论坛公共区计数覆盖索引通过 Main 有序迁移落地，SQLite 与隔离 PostgreSQL 均验证了迁移、回滚与分页顺序。通知未读摘要的单语句聚合与 SQL 文本复用于 12 月 7 日通过双库正确性和性能验收。[双库基线](../records/soft-delete-query-baseline-2026-12-01.md) · [论坛迁移](../records/forum-count-index-probe-2026-12-01.md#迁移验证) · [通知摘要](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
+
+只有收件箱分页端到端耗时证明总数查询是瓶颈时再立项。复核双库查询计划和索引使用，同时覆盖租户、管理端含删除数据、恢复、唯一约束、页序、迁移锁与回退。
+
+优先看正常分布下的热点 P95 和扫描行数降幅，同时核对写入、删除 / 恢复、索引体积和迁移锁等待。各读路径按双库基线确定验收口径和改动范围。历史归档或硬删除牵涉引用、恢复和留存标准，独立评审。[PostgreSQL 16 部分索引](https://www.postgresql.org/docs/16/indexes-partial.html) · [PostgreSQL 16 建索引](https://www.postgresql.org/docs/16/sql-createindex.html) · [SQLite 部分索引](https://www.sqlite.org/partialindex.html) · [Radish 数据库迁移口径](../guide/database-schema-change-governance.md)
+
+<a id="badges"></a>
+
+## 社区徽章
+
+已交付的规则和验收由[社区贡献徽章专题](../features/community-badges.md)维护。按贡献授予的社区徽章与商城付费装饰分开维护，保留首个公开主题、公开回答被采纳和公开 Wiki 贡献获批三条规则。
+
+首发规则分别以自身启用时间为起点，新授予默认仅本人可见。历史补发待评审预览、批次去重和审计。可重复活动徽章、规则自定义及信任等级联动另行评审。
+
+<a id="api-keys"></a>
+
+## 第三方 API Key 鉴权与 Console 策略
+
+首批已用合成应用完成公开 Wiki 目录试点。扩大到更多端点或接入真实集成方前，按实际使用场景复核用途和生产配置。正式开关默认关闭，详见[试点契约](../features/open-platform.md#第三方-api-key-试点)。
+
+机器身份只在目录策略使用，用户委托沿 OAuth 授权。真实集成前确认使用方、生产入口、额度、凭据轮换和紧急撤销流程。新增资源或端点按独立专题评审。[试点验收](../records/integration-api-key-wiki-catalog-2026-12-07.md) · [设计参考：OWASP REST 安全实践](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html#api-keys)
 
 <a id="farm"></a>
 
-## 3. 农场 / 牧场
+## 农场 / 牧场
 
-**产品定位。** 社区内可选的休闲经营模块，采用播种、等待、收获和照料的循环。农场首批使用独立库存和固定配方，从登录态 Workbench 进入。Console 调参留待后续评审。[产品分层](../development-plan.md#产品定位与优先级) · [农场首批契约](../features/farm-first-loop.md)
-
-| 切片 | 玩家体验与范围 | 验收 |
-| --- | --- | --- |
-| 农场试跑 | 每人一块地，空地且缺种时可领一颗种子。播种五分钟后成熟，收获两根萝卜并返还一颗种子 | 已完成首批，支持双端复访、库存恢复和重复动作去重 |
-| 牧场接入 | 先做一类动物和一个栏位，农场产物可用作饲料。支持放入栏舍、喂养、等待出产和领取产物。首版采用显式喂养触发单次产出，离线期间不无限结算 | 饲料扣除、产出和仓储并发一致；跨过成熟时间、断网重试、规则变更和仓库上限均有确定行为 |
-| 社交与活动 | 验证基本玩法后，再评审好友访问、帮忙和季节任务。双方可见性与互动沿既有屏蔽和租户边界 | 无许可用户无法访问私有状态或操作他人产物，限额、重复协助与撤销许可可核对 |
+[农场专题](../features/farm-first-loop.md)维护领种、播种、成熟、收获和再次播种的规则与[双库及浏览器验收](../records/farm-first-loop-2026-12-07.md)。以下为牧场复评依据。
 
 **服务端约束。** Main 已维护农场地块、玩法库存和动作流水。开始生产时冻结配方版本和 `ReadyAtUtc`，服务端按 UTC 判断成熟。扣除、发放和凭证同事务提交，重复操作按稳定操作键回读。牧场评审时确认栏位、产消记录及清理规则。
 
@@ -71,27 +69,11 @@
 
 仅在首批获选实施后，用 SQLite 和 PostgreSQL 验证并发重试只扣一次饲料、同批产物只入仓一次。在 PC 和移动浏览器从 Workbench 验证喂养、刷新恢复与领取。通过后结束本批，记录玩法是否可用，实际复访效果待有使用依据再判断。好友互助、排名、活动和商城联动另评。
 
-<a id="api-keys"></a>
-
-## 4. 第三方 API Key 鉴权与 Console 策略
-
-首批已用合成应用完成公开 Wiki 目录试点。扩大到更多端点或接入真实集成方前，按实际使用场景复核用途和生产配置。[试点契约](../features/open-platform.md#第三方-api-key-试点)
-
-**现状和边界。** Console `/applications` 管理 OpenIddict 应用和 Client Secret。公开 Wiki 目录试点为支持 `client_credentials` 的机密应用提供独立 API Key，默认租户的管理员按权限授予。开发者自助、应用审核、SDK 和 Webhook 排在后续。[开放平台现状](../features/open-platform.md)
-
-| 切片 | 设计与验收 |
-| --- | --- |
-| 应用授权 | Console 应用管理中的「第三方 API Key」显示作用域、应用额度、密钥状态、有效期和操作历史。查看、签发 / 轮换、撤销与管理授权使用独立权限。应用停用或授权失效后，API 在下一次请求复核时拒绝该应用。 |
-| 密钥生命周期 | 一次性返回高熵秘密，仅持久化可查询标识和不可逆验证值，服务器密钥版本由现有安全配置管理。支持显式有效期、限时新旧重叠和单条撤销。仅通过 HTTPS 请求头传递，错误、日志、追踪、导出和详情仅留安全标识。验证重试、并发轮换、时钟边界及多实例撤销生效时间。 |
-| 权限执行 | `GET /api/v1/Integration/WikiCatalog` 使用 `wiki.catalog.read` 机器策略。Gateway 校验并转发受信 HTTPS 入口信号。API 复核应用资格、授权、密钥和默认租户，并通过 Main 计算每应用共享分钟额度。其他资源按真实集成需求单独评审。 |
-
-机器身份只在目录策略使用，用户委托沿 OAuth 授权。真实集成前确认使用方、生产入口、额度、凭据轮换和紧急撤销流程。新增资源或端点按独立专题评审。[试点验收](../records/integration-api-key-wiki-catalog-2026-12-07.md) · [设计参考：OWASP REST 安全实践](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html#api-keys)
-
 <a id="plugins"></a>
 
-## 5. 插件系统
+## 插件系统
 
-**现状和首版切入点。** [现有程序集扫描](../../Radish.Common/CoreTool/RuntimeExtension.cs)服务于项目程序集识别，没有插件兼容契约、部署生命周期或独立信任边界。建议以一个可部署、可停用的受信扩展试点验证规则，例如为 Console 增加一项只读运营摘要导出。只有明确使用方、具体扩展点、内建能力无法满足的需求及停用回退方式后，才评审首个受信插件的接口。没有合适场景时保留提案。社区徽章和农场可以独立交付。
+**现状和首版切入点。** [现有程序集扫描](https://github.com/laugh0608/Radish/blob/dev/Radish.Common/CoreTool/RuntimeExtension.cs)服务于项目程序集识别，没有插件兼容契约、部署生命周期或独立信任边界。建议以一个可部署、可停用的受信扩展试点验证规则，例如为 Console 增加一项只读运营摘要导出。只有明确使用方、具体扩展点、内建能力无法满足的需求及停用回退方式后，才评审首个受信插件的接口。没有合适场景时保留提案。社区徽章和农场可以独立交付。
 
 | 切片 | 设计与验收 |
 | --- | --- |
@@ -100,19 +82,3 @@
 | 进程外第三方扩展 | 若要运行非信任作者的代码，独立评审操作系统或容器隔离、受限身份、网络、文件系统、资源限额、签名验证和快速停用。扩展通过窄 RPC 或已授权公开 API 访问业务能力；评审调用超时、密钥撤销、租户隔离和故障降级后再对外开放。 |
 
 同进程装载视同授予宿主代码权限，程序集隔离只解决依赖冲突。首版不向浏览器直发插件脚本，不让插件自行写宿主表或执行任意 migration。若扩展需要业务写入，通过明确授权的宿主 Service 接口提供，插件数据的版本、备份和停用后保留分别确认。评审决定首个扩展点、受信发行者、启停语义和多实例一致性要求。[.NET 插件与信任边界](https://learn.microsoft.com/en-us/dotnet/core/tutorials/creating-app-with-plugin-support)
-
-<a id="soft-delete"></a>
-
-## 6. 软删除 `IsDeleted` 查询效率
-
-**当前边界。** [通用 Repository](../../Radish.Repository/Base/BaseRepository.cs)按实体能力附加租户范围与 `IsDeleted = false`，部分路径允许明确包含已删除数据。帖子列表、通知分组和互动表已有包含 `IsDeleted` 的组合索引；布尔条件开销、实际筛选能力、排序和分页代价需要看生成 SQL、数据分布及执行计划。默认本地为 SQLite，部署主要为 PostgreSQL，两边分别验证。[数据库总览](../guide/database-overview.md)
-
-2026-12-01 已完成帖子分页与通知收件箱的双库基线。论坛公共区计数覆盖索引通过 Main 有序迁移落地，SQLite 与隔离 PostgreSQL 均验证了迁移、回滚与分页顺序。通知未读摘要的单语句聚合与 SQL 文本复用于 12 月 7 日通过双库正确性和性能验收。[双库基线](../records/soft-delete-query-baseline-2026-12-01.md) · [论坛迁移](../records/forum-count-index-probe-2026-12-01.md#迁移验证) · [通知摘要](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
-
-| 切片 | 执行与验收 |
-| --- | --- |
-| 先找热点 | 从帖子分页、通知收件箱或评论分页挑 2–3 条代表查询，保留实际 SQL 形状和绑定方式。合成代表行数、租户分布、活跃比例及排序游标，包含高 / 低软删比例。PostgreSQL 看 `EXPLAIN (ANALYZE, BUFFERS)`，SQLite 看 `EXPLAIN QUERY PLAN`，分别记录取行量、读块、排序、耗时分布及写入成本。 |
-| 小批调整 | 对照现有组合索引、以租户和业务键为前缀的分页索引、仅有效行的部分索引。部分索引需要实际查询谓词可被规划器识别。确认 SqlSugar 常量 / 参数、PostgreSQL prepared plan、SQLite 实际谓词语法，再决定采用哪种索引。若主要成本是排序、宽行或 join，按证据改对应路径。 |
-| 审计与上线 | 对照前后分页顺序、普通读、管理端包含已删、跨租户隔离、软删、恢复和唯一约束。只给确定有收益的索引新增 DbMigrate 前滚 migration，覆盖旧库升级、重复 apply、verify 和恢复。当前部署与 migration 采用停写与事务；若需要 PostgreSQL 并发建索引，单独评审事务外执行与失败后的无效索引处置。 |
-
-优先看正常分布下的热点 P95 和扫描行数降幅，同时核对写入、删除 / 恢复、索引体积和迁移锁等待。各读路径按双库基线确定验收口径和改动范围。历史归档或硬删除牵涉引用、恢复和留存标准，独立评审。[PostgreSQL 16 部分索引](https://www.postgresql.org/docs/16/indexes-partial.html) · [PostgreSQL 16 建索引](https://www.postgresql.org/docs/16/sql-createindex.html) · [SQLite 部分索引](https://www.sqlite.org/partialindex.html) · [Radish 数据库迁移口径](../guide/database-schema-change-governance.md)

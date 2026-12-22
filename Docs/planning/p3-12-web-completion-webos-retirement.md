@@ -1,6 +1,11 @@
+---
+maintenance: frozen
+status: done
+---
+
 # P3-12 Web 完全化与 WebOS 收束
 
-> 状态：`P3-12-F 正式版发布候选；Q0 与 E8-B 已完成，Q1 / Q2 / Q3 按 Release Go 顺序推进，Q4 为持续维护`
+> 本页保留 2026 年 6 月启动的阶段计划。[第三阶段](phase-three-real-usage-contract-governance.md)已完成，[E8](p3-12-e8-release-engineering-maturity-security-closure.md)的 Q4 持续维护，执行顺位见[当前进行中](current.md)。
 >
 > 启动日期：2026-06-21（Asia/Shanghai）
 >

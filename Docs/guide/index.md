@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # Guide 手册索引
 
 本页是 `Docs/guide/` 的长期说明入口；批次记录、验收清单、模板和一次性评估已统一迁到 `Docs/records/`，避免说明书与留痕材料继续混放。
@@ -15,6 +19,9 @@
 - [API 说明索引](/guide/api-index)
 - [数据库总览](/guide/database-overview)
 - [记录与验收索引](/records/)
+
+- [文档编写标准](../STANDARDS.md) · [篇幅治理](document-governance.md) · [Agent 协作](agent-collaboration.md)
+- [Rust 扩展](rust-extensions.md) · [经验与排行榜测试](experience-level-testing.md) · [公开回跳](public-navigation-regression.md) · [Flutter 平台验证](flutter-platform-validation.md)
 
 ## 一、长期说明
 
@@ -134,6 +141,8 @@
 
 ### 阶段性路线与实现评审
 
+- 早期评估与实施记录　[Console 与 WebOS](console-integration-analysis.md) · [M15 后基线](post-m15-quality-baseline.md) · [Rust 旧实现](../features/rust-extension-implementation.md) · [聊天路线](../features/chat-app-roadmap.md)
+
 以下页面保留实现阶段的路线判断、技术补充或评审结论，但默认不应作为“当前正式说明书入口”：
 
 - [console-roadmap](/guide/console-roadmap)
@@ -161,6 +170,6 @@
 
 ## 相关文档
 
-- [文档首页](/)
+- [文档首页](../index.md)
 - [架构总览](/architecture/overview)
 - [开发规范](/architecture/specifications)

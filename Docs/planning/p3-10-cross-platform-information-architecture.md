@@ -1,6 +1,11 @@
+---
+maintenance: frozen
+status: done
+---
+
 # P3-10 Web-first 信息架构与下一批开发任务选择
 
-> 状态：`P3-10 阶段收束准备（论坛内容发布可靠性与后续增量评审完成）`
+> 2026 年 6 月阶段材料，已随[第三阶段](phase-three-real-usage-contract-governance.md)收口。下文按当时范围阅读，现行任务见[当前进行中](current.md)。
 >
 > 启动日期：2026-06-08（Asia/Shanghai）
 >

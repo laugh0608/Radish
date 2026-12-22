@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 已完成摘要
 
 > 本页只保留 **已完成里程碑的摘要**，不展开过程细节。
@@ -48,3 +52,33 @@
 - [2025-12 开发日志](/changelog/2025-12)
 - [2025-11 开发日志](/changelog/2025-11)
 - [2025-10 开发日志](/changelog/2025-10)
+
+## 第三阶段及后续交付
+
+第二阶段的 Tauri 选择仅反映当时决策，现行产品线见[多壳层策略](../frontend/shell-strategy.md)。[第三阶段](phase-three-real-usage-contract-governance.md)已完成。P3-12 的候选推进顺序仅供追溯，[E8 的 Q4](p3-12-e8-release-engineering-maturity-security-closure.md)与 P3-8 仍按实际触达范围维护，适用方式见[维护策略](post-release-maintenance-feature-completion.md)。
+
+- F1–F3 分别处理[商城履约](../features/shop-product-effect-entitlement-fulfillment.md)、[主题](../frontend/visual-theme-spec.md)和[国际化](../frontend/i18n-completion-governance.md)。
+- F4 已交付分组见[路线图](../development-plan.md)，包括 Web 通知与聊天、知识贡献、治理和互动、激励与页面族。Native 分平台记录，见[验收索引](../records/index.md)。F4 总阶段仍按[当前计划](current.md)判断。
+- [11 月规划复核](../records/planning-closeout-2026-11-10.md)与[12 月社区提案](community-platform-next-proposals.md)保留选题依据。
+
+## 早期范围、阶段计划与候选包
+
+原文中的“当前”“下一步”和验证结果以各文登记日期、候选和环境为限。执行顺位统一读取[当前进行中](current.md)。
+
+- [首版 dev 边界](dev-first-scope.md)
+- [首版 dev 功能矩阵状态表](dev-first-status-matrix.md)
+- [多端客户端路线评估方案](multiplatform-client-route-evaluation.md)
+- [P3-10 Web-first 信息架构与下一批开发任务选择](p3-10-cross-platform-information-architecture.md)
+- [P3-11 发布候选整备与轻量复访补齐](p3-11-release-candidate-light-revisit.md)
+- [P3-12-E8-Q 正式发布工程成熟度与安全收口](p3-12-e8-release-engineering-maturity-security-closure.md)
+- [P3-12-E 正式产品成熟度与质量硬化](p3-12-product-maturity-quality-hardening.md)
+- [P3-12 Web 完全化与 WebOS 收束](p3-12-web-completion-webos-retirement.md)
+- [P3-5-D 详情首包 HTML 可见性方案评审](p3-5-d-html-first-paint-visibility.md)
+- [P3-8-A 多端功能缺口与 UI 设计入口审计](p3-8-a-feature-ui-audit.md)
+- [P3-8 多端功能补全与 UI 设计治理](p3-8-multiplatform-feature-ui-governance.md)
+- [P3-9 真实使用主路径产品化与发布候选整备](p3-9-real-usage-release-candidate.md)
+- [第三开发阶段：真实使用增长与长期契约治理](phase-three-real-usage-contract-governance.md)
+- [第二阶段收口评审](phase-two-closure-review.md)
+- [第二开发阶段：社区深化与多端化](phase-two-community-multiplatform.md)
+- [Phase 2-3 Flutter 客户端 MVP](phase-two-flutter-client-mvp.md)
+- [第二阶段产品功能补全规划](phase-two-product-completion.md)

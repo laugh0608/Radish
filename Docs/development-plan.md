@@ -1,3 +1,8 @@
+---
+maintenance: living
+status: open
+---
+
 # 开发路线图（总览）
 
 > 本页维护产品定位、阶段目标、产品线分工和阶段衔接。即时顺位、平台成熟度、候选版本与停止线统一查看[当前进行中](/planning/current)，历史批次查看[记录索引](/records/)。
@@ -70,11 +75,17 @@ Radish 是面向小规模兴趣或创作社区的可独立部署社区产品：�
 
 ## 功能完成阶段的收口出口
 
-2026-11-10 所有者确认保持既定产品范围，当时按统一日志、Native 平台、客户端连接排序。2026-12-08 将 Windows / Linux 验收调整至发布准备期。统一日志保留 L1–L6，交付在指定隔离部署环境可查询、可识别故障、可处理站内告警并可升级 / 恢复 / 回滚的完整候选，细分见[四个收口批次](features/unified-logging-governance-design.md#closeout-batches)。只完成生成端或接收入库不代表专题退出，生产实际部署不反向作为开发验收前置。
+2026-11-10 确认的产品范围继续有效，2026-12-08 已将 Windows / Linux 调至发布准备期。功能开发以本机 macOS 为基线。以下按交付范围读取已有门禁，执行顺位见[当前进行中](planning/current.md)。
 
-功能开发以本机 macOS 为基线。客户端按平台分别核对实例发现、认证、私域隔离、切换和恢复。[macOS 同包双实例](./frontend/client-server-connection-plan.md#dual-instance)已完成本机主流程。[Android 双 AVD](./frontend/client-server-connection-plan.md#android-dual-instance)仅专用包完成切站，原包受本机证书信任阻塞，论坛通知回流待复验。官方服务交付和各平台分发分别报告。Windows / Linux 的 P8-C、P8-D 与 P8-E 仍在功能完善、准备正式发布和转入长期维护时集中验收。
+| 判断 | 结论所需证据 | 不能据此推断 |
+| --- | --- | --- |
+| Web 与平台功能 | 已关闭范围按改动回归。日志 L1–L6 对照[四批范围](features/unified-logging-governance-design.md#closeout-batches)与[隔离出口](records/unified-logging-exit-review-2026-11-21.md)，核对登记来源、诊断、告警、升级、恢复和回滚 | 普通 Web 会话、API Key 与日志候选的验证不代表已启用或上线 |
+| Native 关键路径 | [同包双站](frontend/client-server-connection-plan.md#dual-instance)逐平台核对发现、认证、隔离、切换和恢复。[Android](frontend/client-server-connection-plan.md#android-dual-instance)分开记录原包 TLS、专用包切站和修复候选真实通知定位、已读及返回 | 旧字段样例不能替代两站真实评论，专用包不能代签原包 |
+| 平台准备 | [Native 专题](features/flutter-native-product-ui-design.md)分别记录模拟器、真机、签名和分发。iOS D2 / D3 取决于会员与设备，P8-C / D / E 在发布准备期按当时机器集中核对 | 共享层构建不能代签单平台运行，未具备的分发条件只能限制相应声明 |
+| 实例与官方交付 | [连接标准](frontend/client-server-connection-plan.md#验收标准)允许单列自部署验收。完整交付需要官方端点开放后两侧都有真实证据 | 本机两套自部署实例仅证明机制 |
+| 转入维护为主 | 对已确认范围逐项登记通过、阻塞、后置或缺少条件及影响。计划内范围通过后由项目所有者确认切换，改变总出口前单独裁决 | 主动生产采集仍按[维护策略](planning/post-release-maintenance-feature-completion.md)冻结 |
 
-上述计划内范围通过后再确认转入维护为主；不以全部 backlog、商店发布、所有真机或依赖复现材料清零作为总前置。缺失的设备、正式发行和运营条件仍约束对应声明，不因阶段评审写成通过。
+不以全部 backlog、商店发布、所有真机或依赖复现材料清零作为总前置。缺失的设备、正式发行和运营条件仍约束对应声明，不因阶段评审写成通过。
 
 ## 阶段衔接与改进候选
 
