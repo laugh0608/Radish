@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-23">2026-12-23</time> · dev 基线 <code>25e0b415</code> + 圈子分页修复</small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-23">2026-12-23</time> · dev 基线 <code>1e0a11f2</code> + 发现页续页修复</small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -146,7 +146,7 @@ noscript {display:block;padding:20px}
   {"id": "community-badges", "parent": "incentives", "title": "社区贡献徽章", "status": "阶段已验", "stage": "Web · 三条贡献规则", "note": "公开发帖、有效回答采纳和获批公开 Wiki 贡献由 Main Outbox 触发授予。本人控制展示，服务端复核公开来源，Console 按权限治理。", "source": "features/community-badges.md", "upstream": ["posts", "question", "wiki-review", "notifications", "user", "console", "outbox", "main-db"], "code": "Radish.Service/CommunityBadgeService.cs"},
   {"id": "experience", "parent": "product", "title": "多端体验", "status": "分期交付", "stage": "Web / Flutter Native", "note": "普通 Web 是正式主线。Flutter 共享层和目标平台分别验收，历史壳层单独标示。", "source": "planning/topics.md#experience", "upstream": []},
   {"id": "platform", "parent": "engineering", "title": "平台与交付", "status": "分期交付", "stage": "宿主、数据与工程", "note": "从 Gateway、API 和应用服务追到存储、日志及交付。查看工程节点可核对其实现与直接项目引用。", "source": "planning/topics.md#platform-delivery", "upstream": []},
-  {"id": "discover", "parent": "content", "title": "公开发现", "status": "已实现", "stage": "Web · /discover", "note": "五类公开内容按时间合并。参与区直达待解决优先问答，保留最新问答和热门讨论。PC 与移动 Web 已通过本机 Gateway 访客验收。", "source": "features/discover-public-app.md#discover-pending-questions", "upstream": ["posts", "taxonomy"], "code": "Radish.Service/PublicDiscoverService.cs"},
+  {"id": "discover", "parent": "content", "title": "公开发现", "status": "已实现", "stage": "Web · /discover", "note": "五类公开内容按时间合并。待解决优先问答入口已通过本机 Gateway 访客验收。切换语言后旧续页不能覆盖新列表和统计，桌面与移动 Web 已用模拟接口验证。", "source": "features/discover-public-app.md#discover-feed-pagination", "upstream": ["posts", "taxonomy"], "code": "Radish.Service/PublicDiscoverService.cs"},
   {"id": "forum", "parent": "content", "title": "论坛与讨论", "status": "阶段已验", "stage": "正式 Web · 读写闭环", "note": "公开详情支持阅读、互动和登录回流。从问答列表进入后，刷新详情仍能返回原排序和页码。服务层统一处理内容写入。", "source": "features/forum-public-app.md", "upstream": ["api"]},
   {"id": "taxonomy", "parent": "forum", "title": "分类与标签", "status": "已实现", "stage": "论坛索引", "note": "分类提供板块，标签按稳定标识组织帖子。Console 维护分类和标签。", "source": "features/forum-category-tag.md", "upstream": ["main-db"], "code": "Radish.Service/TagService.cs"},
   {"id": "posts", "parent": "forum", "title": "发帖与帖子分页", "status": "已实现", "stage": "列表 / 详情 / 创作", "note": "帖子分页、详情及创作使用同一业务数据，写操作带作者约束。默认列表计数覆盖索引已通过 SQLite 与隔离 PostgreSQL 的迁移及分页核对。", "source": "guide/forum-content-write-reliability-governance.md", "upstream": ["taxonomy", "write"], "code": "Radish.Repository/PostRepository.cs"},

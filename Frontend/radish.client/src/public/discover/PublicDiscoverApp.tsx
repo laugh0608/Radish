@@ -1,7 +1,7 @@
 import {
   Fragment,
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type MouseEvent,
@@ -13,7 +13,6 @@ import {
   PublicDiscoverItemKinds,
   PublicDiscoverMetricKinds,
   PublicDiscoverTargetKinds,
-  type PublicDiscoverFeedVo,
   type PublicDiscoverItemKind,
   type PublicDiscoverItemVo,
 } from '@radish/http';
@@ -42,10 +41,16 @@ import {
 import { buildPublicShareUrl } from '../publicHead';
 import { PublicShellHeader } from '../components/PublicShellHeader';
 import { usePublicShareLink } from '../hooks/usePublicShareLink';
+import { createDiscoverFeedLoader, type DiscoverFeedState } from './discoverFeed';
 import styles from './PublicDiscoverApp.module.css';
 
 const DISCOVER_PAGE_SIZE = 10;
+const EMPTY_ITEMS: PublicDiscoverItemVo[] = [];
 const pendingQuestionsRoute: PublicForumRoute = { kind: 'question', sortBy: 'pending', page: 1 };
+
+function feedErrorKey(loadingMore: boolean) {
+  return loadingMore ? 'discover.public.feedLoadMoreFailed' : 'discover.public.feedLoadFailedDescription';
+}
 
 interface PublicDiscoverAppProps {
   route: PublicDiscoverRoute;
@@ -239,13 +244,14 @@ export const PublicDiscoverApp = ({
   onNavigateToProfile,
 }: PublicDiscoverAppProps) => {
   const { t, i18n } = useTranslation();
-  const [feed, setFeed] = useState<PublicDiscoverFeedVo | null>(null);
-  const [items, setItems] = useState<PublicDiscoverItemVo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
+  const [state, setState] = useState<DiscoverFeedState>({ status: 'loading', feed: null });
+  const { feed, status } = state;
+  const items = feed?.voItems ?? EMPTY_ITEMS;
+  const loading = !feed && status === 'loading';
+  const loadingMore = !!feed && status === 'loading';
+  const errorMessage = status === 'error'
+    ? (state.error instanceof Error && state.error.message) || t(feedErrorKey(!!feed))
+    : null;
   const buildDiscoverShareUrl = useCallback(
     () => buildPublicShareUrl(buildPublicDiscoverPath(route)),
     [route],
@@ -254,68 +260,20 @@ export const PublicDiscoverApp = ({
     buildShareUrl: buildDiscoverShareUrl,
   });
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadInitialFeed = async () => {
-      setLoading(true);
-      setLoadError(null);
-      setLoadMoreError(null);
-      try {
-        const response = await getPublicDiscoverFeed({ pageSize: DISCOVER_PAGE_SIZE });
-        if (!response.ok || !response.data) {
-          throw createApiResponseError(response, t('discover.public.feedLoadFailedDescription'));
-        }
-
-        if (!cancelled) {
-          setFeed(response.data);
-          setItems(response.data.voItems);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setFeed(null);
-          setItems([]);
-          setLoadError(error instanceof Error ? error.message : t('discover.public.feedLoadFailedDescription'));
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void loadInitialFeed();
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadToken, t]);
-
-  const loadMore = useCallback(async () => {
-    if (!feed?.voHasMore || !feed.voNextCursor || loadingMore) {
-      return;
+  const loader = useMemo(() => createDiscoverFeedLoader(async feed => {
+    const response = feed
+      ? await getPublicDiscoverFeed({ cursor: feed.voNextCursor, pageSize: DISCOVER_PAGE_SIZE })
+      : await getPublicDiscoverFeed({ pageSize: DISCOVER_PAGE_SIZE });
+    if (!response.ok || !response.data?.voPulse || !Array.isArray(response.data.voItems)) {
+      throw createApiResponseError(response, t(feedErrorKey(!!feed)));
     }
+    return response.data;
+  }, setState), [t]);
 
-    setLoadingMore(true);
-    setLoadMoreError(null);
-    try {
-      const response = await getPublicDiscoverFeed({
-        cursor: feed.voNextCursor,
-        pageSize: DISCOVER_PAGE_SIZE,
-      });
-      if (!response.ok || !response.data) {
-        throw createApiResponseError(response, t('discover.public.feedLoadMoreFailed'));
-      }
-
-      const knownKeys = new Set(items.map((item) => item.voKey));
-      const nextItems = response.data.voItems.filter((item) => !knownKeys.has(item.voKey));
-      setItems((current) => [...current, ...nextItems]);
-      setFeed(response.data);
-    } catch (error) {
-      setLoadMoreError(error instanceof Error ? error.message : t('discover.public.feedLoadMoreFailed'));
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [feed, items, loadingMore, t]);
+  useLayoutEffect(() => {
+    void loader.reload();
+    return loader.invalidate;
+  }, [loader]);
 
   const handlePublicDiscoverLinkClick = useCallback((
     event: MouseEvent<HTMLAnchorElement>,
@@ -611,14 +569,14 @@ export const PublicDiscoverApp = ({
                   title={t('discover.public.feedLoadingTitle')}
                   description={t('discover.public.feedLoadingDescription')}
                 />
-              ) : loadError ? (
+              ) : !feed && errorMessage ? (
                 <SectionStatusCard
                   tone="error"
                   title={t('discover.public.feedLoadFailedTitle')}
-                  description={loadError}
+                  description={errorMessage}
                   secondaryAction={{
                     label: t('common.retry'),
-                    onClick: () => setReloadToken((current) => current + 1),
+                    onClick: () => void loader.reload(),
                   }}
                 />
               ) : items.length === 0 ? (
@@ -644,14 +602,14 @@ export const PublicDiscoverApp = ({
               )}
             </div>
 
-            {!loading && !loadError && items.length > 0 && (
+            {items.length > 0 && (
               <footer className={styles.flowFooter}>
-                {loadMoreError && <p className={styles.loadMoreError}>{loadMoreError}</p>}
-                {feed?.voHasMore ? (
+                {errorMessage && <p className={styles.loadMoreError}>{errorMessage}</p>}
+                {feed?.voHasMore && feed.voNextCursor ? (
                   <button
                     type="button"
                     className={styles.loadMoreButton}
-                    onClick={() => void loadMore()}
+                    onClick={() => void loader.loadMore()}
                     disabled={loadingMore}
                   >
                     <span>{loadingMore ? t('discover.public.feedLoadingMore') : t('discover.public.feedLoadMore')}</span>
