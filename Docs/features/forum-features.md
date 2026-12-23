@@ -44,6 +44,8 @@ maintenance: living
 
 [发现页](./discover-public-app.md)、[圈子](./circle.md)的关注动态和 `/u/:id` 的公开资料都可回到帖子。`UserFollow/GetMyDistributionFeed` 的 `recommend / hot / newest` 属于社区分发，和论坛的类型流、常规列表排序各有独立参数。
 
+**登录态分发已知问题。** [本地复核](../records/feed-visibility-review-2026-12-23.md)确认，仍已发布且未删除的禁用帖在详情和普通论坛列表中不可读，但关注动态及三类社区分发仍可能返回其正文。热门与推荐在截取候选后排除屏蔽作者，可能遗漏时间窗口内较早的可见帖。
+
 ### 发帖、编辑与草稿
 
 - 正式创作器在半屏与全屏之间切换时保留同一实例。Markdown 与富文本两种输入最终统一保存为 Markdown。正文与回帖中的图片和文档保存 `attachment://{id}`，由渲染端解析为 `/_assets/attachments/*`。贴图使用 `sticker://`。正文与回帖支持 `@提及` 搜索，回帖还可粘贴图片、插入附件和切换预览。

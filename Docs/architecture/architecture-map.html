@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-23">2026-12-23</time> · dev 基线 <code>2e1312eb</code> + 本批 Web 问答入口</small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-23">2026-12-23</time> · dev 基线 <code>3ac22554</code></small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -159,8 +159,8 @@ noscript {display:block;padding:20px}
   {"id": "revisions", "parent": "forum", "title": "内容版本与恢复", "status": "阶段已验", "stage": "F4-M", "note": "作者可查看与恢复限定的帖子和回帖版本，保留历史与附件引用。", "source": "features/forum-content-version-recovery-design.md", "upstream": ["posts", "comments", "uploads"], "code": "Radish.Service/ForumContentRevisionService.cs"},
   {"id": "bookmark", "parent": "forum", "title": "私有收藏库", "status": "阶段已验", "stage": "F4-P", "note": "本人收藏、取消和回访帖子，可见性随帖子状态重新裁决。", "source": "features/forum-post-bookmark-personal-library-design.md", "upstream": ["posts", "user"], "code": "Radish.Service/UserPostBookmarkService.cs"},
   {"id": "tag-seo", "parent": "content", "title": "公开标签发现", "status": "阶段已验", "stage": "F4-Q", "note": "标签将公开列表、帖子发现、分享与 SEO 连接在一起，按可见内容生成公开信息。", "source": "features/forum-tag-public-discovery-seo-design.md", "upstream": ["taxonomy", "posts", "seo"]},
-  {"id": "recommend", "parent": "content", "title": "个性化推荐", "status": "已后置", "stage": "长期扩展", "note": "登录态分发已有热度、关注作者及新鲜度排序。公开发现不使用个人权重。扩大推荐入口前需复核禁用帖可见性。", "source": "planning/backlog.md#discovery-review", "upstream": ["discover"]},
-  {"id": "follow", "parent": "relations", "title": "关注与个人圈子", "status": "已实现", "stage": "Web · /circle", "note": "关注动态、关注列表和粉丝列表组合帖子、关注关系与屏蔽策略。", "source": "features/circle.md", "upstream": ["posts", "block"], "code": "Radish.Service/UserFollowService.cs"},
+  {"id": "recommend", "parent": "content", "title": "个性化推荐", "status": "已后置", "stage": "长期扩展", "note": "公开发现不使用个人权重。隔离复核发现登录态分发可返回禁用帖，屏蔽作者占满候选后热门与推荐可能为空。", "source": "planning/backlog.md#discovery-review", "upstream": ["discover"]},
+  {"id": "follow", "parent": "relations", "title": "关注与个人圈子", "status": "已实现", "stage": "Web · /circle", "note": "双向屏蔽能排除对方动态。SQLite 隔离样本中，关注动态仍返回已发布且未删除的禁用帖正文，待修复。", "source": "features/circle.md", "upstream": ["posts", "block"], "code": "Radish.Service/UserFollowService.cs"},
   {"id": "chat", "parent": "relations", "title": "聊天与频道", "status": "阶段已验", "stage": "P0–P2 · 正式 /messages", "note": "频道列表、消息收发和撤回构成基础链路。实时推送配合历史补拉，已支持引用、图片、提及与草稿。", "source": "features/chat-app-roadmap.md", "upstream": ["chat-db", "realtime", "uploads"], "code": "Radish.Service/ChatService.cs"},
   {"id": "dm", "parent": "chat", "title": "一对一私聊", "status": "阶段已验", "stage": "F4 · 正式 Web", "note": "按参与者与关系策略建立、恢复会话并读取历史。", "source": "features/chat-direct-conversation-design.md", "upstream": ["chat", "block"], "code": "Radish.Service/DirectConversationService.cs"},
   {"id": "chat-search", "parent": "chat", "title": "消息搜索与定位", "status": "阶段已验", "stage": "F4-C", "note": "在有权读取的消息范围检索历史，再回到原会话目标。", "source": "features/chat-message-search-design.md", "upstream": ["chat"], "code": "Radish.Service/ChatMessageSearchService.cs"},

@@ -33,7 +33,7 @@ status: open
 | [牧场](community-platform-next-proposals.md#farm) | 可消耗农场库存，回访具体讨论的价值仍待验证 | 较高。需明确产物用途和复访动机，处理跨动作库存一致性及双库回归 |
 | [受信插件](community-platform-next-proposals.md#plugins) | 可服务自部署站点的特定集成 | 较高。尚缺内建功能无法满足的真实用例，还需维护宿主兼容、权限与停用回退 |
 
-**推荐扩展前的独立检查。** `UserFollowService` 的关注、最新和热门 / 推荐候选查询显式过滤发布与删除状态，未见与 `PostService` 详情相同的 `IsEnabled` 条件。这里只记录静态差异。先用隔离样本核对禁用、恢复、跨租户、双向屏蔽及分页总数，确认实际行为后再决定修复范围。[关系隔离](../features/circle.md#屏蔽与关系隔离)继续适用于登录态分发。
+**推荐扩展前的条件。** [隔离复核](../records/feed-visibility-review-2026-12-23.md)已确认登录态列表可返回禁用帖正文。扩展前先解决可见性差异，再评估被屏蔽作者占用候选名额对结果的影响。[关系隔离](../features/circle.md#屏蔽与关系隔离)继续适用于登录态分发。
 
 ## 身份、知识与治理
 

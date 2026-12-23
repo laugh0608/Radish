@@ -9,7 +9,7 @@ status: open
 
 ## 接下来的事项
 
-1. **下一项候选为[登录态内容分发可见性复核](backlog.md#discovery-review)。** 用隔离样本对照关注、最新、热门和推荐列表与帖子详情，核对禁用和恢复、跨租户、双向屏蔽及分页总数。先确认静态差异是否影响实际结果，再决定修复范围。暂不扩大推荐入口或调整排序。
+1. **优先处理[登录态列表返回禁用帖正文](../records/feed-visibility-review-2026-12-23.md)。** 待确认修复范围后，在关注、最新及热门与推荐的共享候选查询中补齐启用条件，核对详情、分页总数、恢复和双向屏蔽。另行确认屏蔽过滤与候选上限的先后顺序。暂不扩大推荐入口或调整计分。
 2. **有共同受信的 HTTPS 环境后，复验 [Android 默认入口](../frontend/client-server-connection-plan.md#android-notification-return)。** 单独确认启动和清理范围，按 APK 摘要分别验证第五批原包的发现、登录与切站，以及新版默认入口从真实评论通知打开本站帖子、已读隔离和来源返回。同批在手机核对操作提示可见，在平板对照布局。保留严格证书校验。
 3. **断站提示单独评估。** [断站对照](../records/f4-flutter-android-notification-return-2026-12-22.md#对照结果与剩余问题)表明错误提示受反向转发影响。调整共享连接错误分类前单独确认范围。
 
@@ -94,6 +94,7 @@ status: open
 
 ## 最近结论
 
+- 2026-12-23 [登录态分发复核](../records/feed-visibility-review-2026-12-23.md)在隔离 SQLite 中复现禁用帖仍可读和屏蔽作者占满候选后热门、推荐为空。案件限制走软删除，移除与申诉恢复符合预期。未改业务代码。
 - 2026-12-23 [发现页参与区](../features/discover-public-app.md#discover-pending-questions)可直达待解决优先问答，保留最新问答、热门讨论和匿名流顺序。中英文 PC 与移动 Web 已验证列表翻页、刷新详情后返回原页和失败重试。
 - 2026-12-23 [通知面板](../features/notification-center-deepening.md#flutter-notification-layout)改用本地短时间与分组换行。静态分析、619 项测试及四种主题的离屏样本通过。另完成[发现、牧场与受信插件复评](backlog.md#discovery-review)，未新增产品规则或接口。
 - 2026-12-22 [Flutter 最近通知](../features/notification-center-deepening.md#flutter-forum-target)改用 `GetInbox` 与单组已读，补齐会话保护和双站同编号自动回归。静态分析、全套 614 项测试和专用包手机、平板 A → B → A 实测通过。
