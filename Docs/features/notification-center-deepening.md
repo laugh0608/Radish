@@ -8,7 +8,7 @@ statusNote: Web F4-B 已关闭，Flutter 评论通知通过 Android 双 AVD 专�
 
 > **状态**：Web F4-B-A 至 F4-B-D 已完成，F4-B 已关闭。[Flutter 评论通知回流](#flutter-forum-target)已通过共享层自动回归和 Android 双站专用包复验，默认入口仍待共同受信的 HTTPS 环境
 >
-> **Web 复核日期**：2026-10-02。Flutter 共享层复核于 2026-12-22，原问题见[真实双站记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)
+> **Web 复核日期**：2026-10-02。Flutter 共享层复核于 2026-12-23，原问题见[真实双站记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)
 >
 > **适用主线**：正式 Web `/notifications`；WebOS `/desktop` 仅复用，Flutter 维护最近通知、单组已读与论坛回流
 
@@ -412,6 +412,18 @@ Workbench 只消费摘要和少量最近分组；WebOS 复用同一 API / Store 
 **2026-12-22 共享层回归。** 代码与测试见 `a3b228c6`。在 `Clients/radish.flutter` 使用现有依赖，`node tool/prepare-serif-font.mjs --verify`、`flutter analyze --no-pub` 和 `flutter test --no-pub` 全套 614 项通过。另按[定向命令](../guide/flutter-platform-validation.md#flutter-android-平台测试-jdk-说明)复跑其中 206 项，覆盖收件箱契约、同组新事件、重复点击、失败与过期响应、401 换账号、来源返回以及模拟双站同编号隔离。根目录 `npm run validate:identity` 的身份、协议与外部 LongId 扫描及 62 项后端定向测试通过。
 
 **2026-12-22 Android 设备结果。** [双站复验](../records/f4-flutter-android-notification-return-2026-12-22.md)使用同一份 arm64 Release 专用包。手机和平板各从 A、B 两站的真实 `PostCommented` 打开对应帖子并定位评论，返回发现页。已删除目标不跳转，手动已读只更新本站分组。第五批原包和新版默认入口包均未通过本机 CA 信任检查，需另用 Flutter 与 Chrome 共同信任的两站复验。
+
+<a id="flutter-notification-layout"></a>
+
+#### 手机通知面板
+
+[手机抽查](../records/f4-flutter-android-notification-return-2026-12-22.md#对照结果与剩余问题)发现原始 UTC 时间把“查看评论”挤到了单行省略区，语义树仍能读出提示。共享面板现将类型与读态、可用目标的“查看评论 / 查看帖子”、本地时间和聚合条数依次排布，宽度不足时按组换行。无目标时保留“只读”和未读组的手动已读操作。面板摘要中的未读组数和事件数一起换行。
+
+`voLastOccurredAtUtc` 只在展示层转换为设备本地 `MM-dd HH:mm`。缺失、解析失败或没有明确时区时省去时间。通知目标、分组 ID、已读写入和本站会话判断保持不变。窄屏顶部的 Radish 字标在放大字体下缩放到自身可用宽度，通知文字保持系统缩放。
+
+**2026-12-23 共享层验证。** 在 `Clients/radish.flutter` 通过字体检查、`flutter analyze --no-pub` 和 `flutter test --no-pub` 全套 619 项。用 `flutter test --no-pub test/smoke_test.dart --plain-name "notification metadata"` 可复跑新增 5 项。覆盖 360、390（1.6 倍文字）、800、1200 逻辑像素宽，检查实际段落未截断、提示可点击、单组已读和评论定位，另测异常时间、帖子及只读目标。
+
+另用合成收件箱、项目字体和实际面板路由离屏对照。360 宽国风主题在旧版复现两种提示截断，修复后两者均可见。390 宽暗夜放大字体、800 宽默认、1200 宽樱花也通过离屏复核。各主题各测一个尺寸，本次未在设备重跑新版布局。
 
 ## 七、权限、隐私与失败恢复
 

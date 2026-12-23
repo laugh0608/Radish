@@ -181,11 +181,19 @@ class _RadishNotificationListSheetState
           children: [
             Text('通知', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: RadishSpacing.xSmall),
-            Text(
-              '最近站内通知 · 未读 ${inbox.summary.unreadGroupCount} 组（${inbox.summary.unreadOccurrenceCount} 条）',
+            DefaultTextStyle.merge(
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: tokens.textMuted,
                   ),
+              child: Wrap(
+                spacing: RadishSpacing.medium,
+                children: [
+                  const Text('最近站内通知'),
+                  Text(
+                    '未读 ${inbox.summary.unreadGroupCount} 组（${inbox.summary.unreadOccurrenceCount} 条）',
+                  ),
+                ],
+              ),
             ),
             if (_markReadIssueMessage != null) ...[
               const SizedBox(height: RadishSpacing.medium),
@@ -265,7 +273,7 @@ class _RadishNotificationListTile extends StatelessWidget {
             ),
             trailing: target == null
                 ? Text(
-                    notification.isRead ? '已读' : '只读',
+                    '只读',
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: tokens.textMuted,
                         ),
@@ -301,6 +309,8 @@ class _RadishNotificationSubtitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<RadishThemeTokens>()!;
+    final target = notification.forumTarget;
+    final time = _notificationTime(notification.createdAt);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -310,33 +320,42 @@ class _RadishNotificationSubtitle extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-        Text(
-          _buildNotificationMetadata(notification),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        DefaultTextStyle.merge(
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: tokens.textMuted,
               ),
+          child: Wrap(
+            spacing: RadishSpacing.medium,
+            runSpacing: RadishSpacing.xSmall,
+            children: [
+              Text(
+                '${notification.typeLabel} · ${notification.isRead ? '已读' : '未读'}',
+              ),
+              if (target != null)
+                Text(
+                  target.normalizedCommentId == null ? '查看帖子' : '查看评论',
+                  style: TextStyle(
+                    color: tokens.action,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              if (time != null) Text(time),
+              if (notification.occurrenceCount > 1)
+                Text('合计 ${notification.occurrenceCount} 条'),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-String _buildNotificationMetadata(NotificationListItem notification) {
-  final parts = <String>[
-    notification.typeLabel,
-    notification.isRead ? '已读' : '未读',
-    if (notification.occurrenceCount > 1)
-      '合计 ${notification.occurrenceCount} 条',
-  ];
-  final createdAt = notification.createdAt;
-  if (createdAt != null) {
-    parts.add(createdAt);
-  }
-  final target = notification.forumTarget;
-  if (target != null) {
-    parts.add(target.normalizedCommentId == null ? '查看帖子' : '查看评论');
-  }
-  return parts.join(' · ');
+String? _notificationTime(String? value) {
+  if (value == null) return null;
+  final parsed = DateTime.tryParse(value);
+  if (parsed == null || !parsed.isUtc) return null;
+  final local = parsed.toLocal();
+  String twoDigits(int part) => part.toString().padLeft(2, '0');
+  return '${twoDigits(local.month)}-${twoDigits(local.day)} '
+      '${twoDigits(local.hour)}:${twoDigits(local.minute)}';
 }

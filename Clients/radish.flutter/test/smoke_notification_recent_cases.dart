@@ -40,6 +40,94 @@ Future<SessionController> _pumpNotificationShell(
 }
 
 void registerSmokeNotificationRecentCases() {
+  for (final (width, scale) in [
+    (360.0, 1.0),
+    (390.0, 1.6),
+    (800.0, 1.0),
+    (1200.0, 1.0),
+  ]) {
+    testWidgets(
+        'notification metadata stays visible at $width width, $scale scale',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final timestamp =
+          DateTime(2026, 1, 2, 0, 4, 56, 789).toUtc().toIso8601String();
+      final repository = _MutableForumNotificationRepository()
+        ..notifications = [
+          NotificationListItem(
+            groupId: '201',
+            latestNotificationId: '301',
+            title: '这是一条很长的帖子标题' * 8,
+            content: '有人评论了你的帖子。' * 8,
+            typeLabel: '帖子评论',
+            createdAt: timestamp,
+            occurrenceCount: 123,
+            isRead: false,
+            forumTarget: _commentNotification.forumTarget,
+          ),
+        ];
+      await _pumpNotificationShell(tester, repository);
+      await _openNotificationList(tester);
+
+      expect(find.text('未读 1 组（123 条）'), findsOneWidget);
+      // 被省略的文字仍可通过 find.textContaining 和无障碍语义找到。
+      for (final label in ['查看评论', '帖子评论 · 未读', '01-02 00:04', '合计 123 条']) {
+        final finder = find.textContaining(label);
+        final paragraph = tester.renderObject<RenderParagraph>(finder);
+        expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+        expect(finder.hitTestable(), findsOneWidget);
+      }
+      expect(find.textContaining(timestamp), findsNothing);
+      await tester.tap(find.textContaining('查看评论'));
+      await tester.pumpAndSettle();
+      expect(repository.markedReadGroupIds, ['201']);
+      expect(find.text('Big id root comment'), findsOneWidget);
+    });
+  }
+
+  testWidgets(
+      'notification metadata omits missing or invalid time without losing actions',
+      (tester) async {
+    final repository = _MutableForumNotificationRepository()
+      ..notifications = const [
+        NotificationListItem(
+          groupId: '202',
+          latestNotificationId: '302',
+          title: '帖子收到轻回应',
+          typeLabel: '轻回应',
+          createdAt: 'invalid-timestamp',
+          occurrenceCount: 1,
+          isRead: true,
+          forumTarget: ForumDetailHandoffTarget(
+            postId: '2042219067430928384',
+            source: ForumDetailHandoffSource.notification,
+          ),
+        ),
+        NotificationListItem(
+          groupId: '203',
+          latestNotificationId: '303',
+          title: '系统维护',
+          typeLabel: '系统',
+          occurrenceCount: 1,
+          isRead: false,
+        ),
+      ];
+    await _pumpNotificationShell(tester, repository);
+    await _openNotificationList(tester);
+    expect(find.textContaining('invalid-timestamp'), findsNothing);
+    expect(find.textContaining('轻回应 · 已读'), findsOneWidget);
+    expect(find.textContaining('系统 · 未读'), findsOneWidget);
+    expect(find.textContaining('查看帖子').hitTestable(), findsOneWidget);
+    expect(find.textContaining('查看评论'), findsNothing);
+    expect(find.text('只读'), findsOneWidget);
+  });
+
   testWidgets('pending notification handoff opens shared native forum detail',
       (tester) async {
     tester.view.physicalSize = const Size(1200, 2200);
@@ -164,6 +252,7 @@ void registerSmokeNotificationRecentCases() {
 
     expect(find.textContaining('未读 1 组（1 条）'), findsOneWidget);
     expect(find.textContaining('系统 · 已读'), findsOneWidget);
+    expect(find.text('只读'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '标记已读'), findsOneWidget);
 
     await tester.tap(find.text('帖子被评论'));
@@ -397,6 +486,8 @@ void registerSmokeNotificationRecentCases() {
     await tester.tap(find.text('原评论已删除'));
     await tester.pumpAndSettle();
     expect(find.text('只读'), findsOneWidget);
+    expect(find.textContaining('查看评论'), findsNothing);
+    expect(find.textContaining('查看帖子'), findsNothing);
     expect(find.text('帖子详情'), findsNothing);
     expect(repository.markedReadGroupIds, isEmpty);
   });

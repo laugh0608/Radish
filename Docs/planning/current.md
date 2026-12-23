@@ -5,12 +5,13 @@ status: open
 
 # 当前进行中
 
-**Phase 4 · F4 既有功能持续完成**。[Flutter 评论通知回流](../features/notification-center-deepening.md#flutter-forum-target)已通过共享层自动回归与[Android 双 AVD 专用包实测](../records/f4-flutter-android-notification-return-2026-12-22.md)。原包和新版默认入口均受本机 CA 信任阻塞。Web F4-B 继续关闭。
+**Phase 4 · F4 既有功能持续完成**。[Flutter 评论通知回流](../features/notification-center-deepening.md#flutter-forum-target)已通过共享层自动回归与[Android 双 AVD 专用包实测](../records/f4-flutter-android-notification-return-2026-12-22.md)。原包和新版默认入口均受本机 CA 信任阻塞。[通知面板窄屏布局](../features/notification-center-deepening.md#flutter-notification-layout)已通过共享层回归与离屏复核，设备复验待做。Web F4-B 继续关闭。
 
 ## 接下来的事项
 
-1. **收口通知面板的窄屏显示。** 本次手机上原始 UTC 时间挤出“查看评论”提示。优先保留通知类型、读态与操作提示，补短时间显示和窄屏回归。另记录断站提示歧义，调整共享连接错误分类前单独确认范围。
-2. **有共同受信的 HTTPS 环境后，复验 [Android 默认入口](../frontend/client-server-connection-plan.md#android-notification-return)。** 单独确认启动和清理范围，按 APK 摘要分别验证第五批原包的发现、登录与切站，以及新版默认入口从真实评论通知打开本站帖子、已读隔离和来源返回。保留严格证书校验。
+1. **下一项功能候选为 [Web 发现页的待解决问答入口](backlog.md#discovery-review)。** 先确认参与区是否增加“待解决优先”链接并统一落地页排序文案。保留最新问答、热门讨论和公开混合流的顺序。登录态推荐已有基础排序，扩大入口前单独核对禁用帖可见性。
+2. **有共同受信的 HTTPS 环境后，复验 [Android 默认入口](../frontend/client-server-connection-plan.md#android-notification-return)。** 单独确认启动和清理范围，按 APK 摘要分别验证第五批原包的发现、登录与切站，以及新版默认入口从真实评论通知打开本站帖子、已读隔离和来源返回。同批在手机核对操作提示可见，在平板对照布局。保留严格证书校验。
+3. **断站提示单独评估。** [断站对照](../records/f4-flutter-android-notification-return-2026-12-22.md#对照结果与剩余问题)表明错误提示受反向转发影响。调整共享连接错误分类前单独确认范围。
 
 ## 条件满足后再启动
 
@@ -35,7 +36,7 @@ status: open
 | 产品 / 平台 | 已成立的结论 | 仍未关闭的边界 |
 | --- | --- | --- |
 | Web（PC / mobile） | 正式 Web 已发布；F4-B 至 F4-Q、F4-S 与 F4-R Web 页面族 / 主题门禁已关闭 | 后续维护、每批候选回归和独立发布 / 部署复核 |
-| Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛返回保护、回答回执与评论通知回流已通过自动回归 | 新改动仍按影响面复核；共享测试不替代平台验收 |
+| Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛返回保护、回答回执、评论通知回流与窄屏布局已通过自动回归 | 新改动仍按影响面复核；共享测试不替代平台验收 |
 | Android | P6 的 `Android UI AVD RC Go` 保留。专用包双 AVD 分批验证登录、切站、进程重建、故障恢复及真实评论通知回流 | 原包与新版默认入口受信 HTTPS 复验、P6-C 真机、正式签名与外部分发 |
 | iOS | P7-C `Simulator Go`、P7-D1 minimal readiness 已关闭 | 无付费会员与测试真机，P7-D2 / D3 暂缓；External TestFlight / App Store 后置 |
 | macOS | P8-B1 工程与 P8-B2 单实例本地运行态 `Go`。应用下限 13.0，双架构 Release 已在 Apple Silicon 复验本地双实例、论坛详情、会话恢复与登录回调 | 最低系统实机兼容性、正式签名与跨版本登录延续、公证、安装包与分发 |
@@ -93,6 +94,7 @@ status: open
 
 ## 最近结论
 
+- 2026-12-23 [通知面板](../features/notification-center-deepening.md#flutter-notification-layout)改用本地短时间与分组换行。静态分析、619 项测试及四种主题的离屏样本通过。另完成[发现、牧场与受信插件复评](backlog.md#discovery-review)，未新增产品规则或接口。
 - 2026-12-22 [Flutter 最近通知](../features/notification-center-deepening.md#flutter-forum-target)改用 `GetInbox` 与单组已读，补齐会话保护和双站同编号自动回归。静态分析、全套 614 项测试和专用包手机、平板 A → B → A 实测通过。
 - 2026-12-22 [文档整理](../records/document-governance-review-2026-12-22.md)涉及[固定文档同步](../guide/document-system.md)、[文档检查](../guide/validation-baseline.md)和[专题归属](topics.md)。仅调整文档及配套检查、元数据呈现，产品顺位、发布记录和生产开关保持原状。
 - 12 月的[双站与 Gateway 验收](../records/day-end-doc-review-2026-12-17.md)、[macOS 会话与回调](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)、[六项提案的分项证据](community-platform-next-proposals.md)按原候选读取。匿名发现和普通 Web 会话默认关闭。

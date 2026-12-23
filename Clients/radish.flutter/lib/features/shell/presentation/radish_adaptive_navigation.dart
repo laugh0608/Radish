@@ -251,9 +251,15 @@ class _RadishBrand extends StatelessWidget {
                   ],
                 )
               else
-                Text(
-                  'Radish',
-                  style: theme.textTheme.headlineSmall?.copyWith(fontSize: 20),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Radish',
+                      style:
+                          theme.textTheme.headlineSmall?.copyWith(fontSize: 20),
+                    ),
+                  ),
                 ),
             ],
           ),
