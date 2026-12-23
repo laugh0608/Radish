@@ -9,7 +9,7 @@ status: open
 
 ## 接下来的事项
 
-1. **优先修复 [Web 公开主页收到互动拒绝后仍可操作](../features/user-block-relationship-isolation-design.md#profile-relationship)。** [双账号登录联验](../features/circle.md#circle-live-relationships)在桌面和移动 Web 均复现。关注或发起私聊收到 `UserBlock.InteractionUnavailable` 后应立即停用旧操作并重读关系，普通网络失败仍可重试。随后按[内容发现候选](backlog.md#discovery-review)复评。保留“待解决优先”，只有读者需要完全排除已解决问题时才评估独立筛选，暂不扩大推荐入口或调整计分。
+1. **下次 [Web 双账号登录联验](../features/circle.md#circle-live-relationships)复验[公开主页互动拒绝处理](../features/user-block-relationship-isolation-design.md#profile-interaction-denied)。** 在关系通知到达前分别触发关注和私聊拒绝，确认旧操作立即停用、关系自动重读、迟到的响应不会跳转。内容发现按[已有候选](backlog.md#discovery-review)复评。保留“待解决优先”，只有读者需要完全排除已解决问题时才评估独立筛选，暂不扩大推荐入口或调整计分。
 2. **有共同受信的 HTTPS 环境后，复验 [Android 默认入口](../frontend/client-server-connection-plan.md#android-notification-return)。** 单独确认启动和清理范围，按 APK 摘要分别验证第五批原包的发现、登录与切站，以及新版默认入口从真实评论通知打开本站帖子、已读隔离和来源返回。同批在手机核对操作提示可见，在平板对照布局。保留严格证书校验。
 3. **[Flutter 断站提示](../frontend/client-server-connection-plan.md#discovery-failures)待 Android 设备复验。** 下次获准复验时，使用包含修复的构建，按[已有对照](../records/f4-flutter-android-notification-return-2026-12-22.md#对照结果与剩余问题)核对停服后保留和撤下反向转发时的提示。与旧包结果分开记录。
 
@@ -94,7 +94,8 @@ status: open
 
 ## 最近结论
 
-- 2026-12-23 [Web 社区关系链](../features/circle.md#circle-live-relationships)在 `00d453e6` 上经本机 Gateway、OIDC 和隔离 SQLite 联验。桌面与移动 Web 的互关、取消、屏蔽、解除、分发过滤和圈子返回通过。两端各通过 13 个公开主页模拟场景，另用真实写入确认迟到的关注响应不能覆盖屏蔽结果。互动拒绝后的旧按钮问题见上。
+- 2026-12-23 [Web 公开主页](../features/user-block-relationship-isolation-design.md#profile-interaction-denied)收到互动拒绝后立即停用旧操作并重读权限。重读失败只重试读取，普通网络失败可重试原操作。桌面和移动 Web 各通过 16 个模拟场景。
+- 2026-12-23 [Web 社区关系链](../features/circle.md#circle-live-relationships)在 `00d453e6` 上经本机 Gateway、OIDC 和隔离 SQLite 联验。桌面与移动 Web 的互关、取消、屏蔽、解除、分发过滤和圈子返回通过。两端各通过 13 个公开主页模拟场景，另用真实写入确认迟到的关注响应不能覆盖屏蔽结果。
 - 2026-12-23 [Flutter 实例发现](../frontend/client-server-connection-plan.md#discovery-failures)仅在明确的证书异常时提示证书问题，其他 TLS 异常提示安全连接失败。静态分析和 626 项测试通过。本机对照中，握手中断和不受信的自签证书均触发握手异常，自签证书仍被拒绝。
 - 2026-12-23 [Web 发现页](../features/discover-public-app.md#discover-feed-pagination)切换语言后，旧续页不能再跳过内容、覆盖新游标和统计或显示过期错误。桌面与移动端均用模拟接口复现原问题并验证了修复及重试。
 - 2026-12-23 [Web 圈子](../features/circle.md#circle-page-recovery)在列表缩页后保留分区、修正 URL 并重读有效页，旧响应不再覆盖当前结果。关注和粉丝列表区分总数为零与本页无可见用户。桌面和移动端的多页缩页、中英文空态与失败重试使用模拟接口验证。

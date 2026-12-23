@@ -1,9 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  createProfileRelationship, emptyRelationship, type ProfileRelationship,
+  createProfileRelationship, emptyRelationship, isInteractionUnavailable, type ProfileRelationship,
 } from '../src/public/profile/profileRelationship.ts';
 import type { UserFollowStatus } from '../src/api/userFollow.ts';
+
+function denied() {
+  return Object.assign(new Error('当前无法与该用户互动'), {
+    name: 'ApiResponseError', httpStatus: 409, code: 'UserBlock.InteractionUnavailable',
+  });
+}
+
+test('互动拒绝按业务码识别，其他冲突、网络失败和相同提示均不改变权限', () => {
+  assert.equal(isInteractionUnavailable(denied()), true);
+  for (const error of [
+    Object.assign(denied(), { code: 'UserBlock.RelationshipTemporarilyUnavailable' }),
+    Object.assign(new Error('当前无法与该用户互动'), { httpStatus: 409 }),
+    new TypeError('Failed to fetch'), new Error('UserBlock.InteractionUnavailable'), null,
+  ]) {
+    assert.equal(isInteractionUnavailable(error), false);
+  }
+});
 
 function status(following = false, blocked = false): UserFollowStatus {
   return {
@@ -14,12 +31,129 @@ function status(following = false, blocked = false): UserFollowStatus {
   };
 }
 
-function setup() {
+function setup(clearMessage = () => {}) {
   const renders: ProfileRelationship[] = [];
   const errors: string[] = [];
-  const requests = createProfileRelationship(s => renders.push(s), (_, message) => errors.push(message));
+  const requests = createProfileRelationship(s => renders.push(s), (_, message) => errors.push(message), clearMessage);
   return { requests, renders, errors, state: () => renders.at(-1)! };
 }
+
+for (const following of [false, true]) {
+  test(`${following ? '取消关注' : '关注'}被拒时立即清空权限、计数和私聊，重读后不猜测屏蔽方向`, async () => {
+    let messageActive = false;
+    const { requests, state, errors } = setup(() => { messageActive = false; });
+    const reread = Promise.withResolvers<UserFollowStatus>();
+    let reads = 0;
+    let writes = 0;
+    await requests.attach(async () => ++reads === 1 ? status(following) : reread.promise);
+    messageActive = true;
+    const pending = requests.toggleFollow(async () => { writes++; throw denied(); }, () => assert.fail('拒绝后跳转'));
+    await Promise.resolve();
+    assert.deepEqual(state(), { ...emptyRelationship, loading: true });
+    assert.equal(messageActive, false);
+    requests.select('block');
+    assert.equal(state().action, null);
+    await requests.toggleFollow(async () => { writes++; return status(true); }, () => {});
+    const current = { ...status(false, true), voIsBlockedByCurrentUser: false, voFollowerCount: 7 };
+    reread.resolve(current);
+    await pending;
+    assert.deepEqual(state(), { ...emptyRelationship, status: current });
+    assert.equal(writes, 1);
+    assert.equal(reads, 2);
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('互动拒绝后重读失败只允许手动重读，不自动补读或重放写入', async () => {
+  const { requests, state, errors } = setup();
+  let reads = 0;
+  let writes = 0;
+  await requests.attach(async () => {
+    if (++reads === 2) throw new Error('重读失败');
+    return status();
+  });
+  const write = async () => { writes++; throw denied(); };
+  await requests.toggleFollow(write, () => {});
+  assert.deepEqual(state(), { ...emptyRelationship, error: '重读失败' });
+  assert.deepEqual(errors, ['重读失败']);
+  assert.equal(reads, 2);
+  await requests.toggleFollow(write, () => {});
+  await requests.refresh();
+  assert.equal(reads, 3);
+  assert.equal(writes, 1);
+  assert.deepEqual(state(), { ...emptyRelationship, status: status() });
+});
+
+test('拒绝后服务端已允许互动时只读一次，清除打开的旧屏蔽确认框', async () => {
+  const { requests, state } = setup();
+  let reads = 0;
+  await requests.attach(async () => ({ ...status(), voFollowerCount: ++reads }));
+  const pending = requests.toggleFollow(async () => { throw denied(); }, () => {});
+  requests.select('block');
+  await pending;
+  assert.equal(reads, 2);
+  assert.deepEqual(state(), { ...emptyRelationship, status: { ...status(), voFollowerCount: 2 } });
+});
+
+test('切换主页后迟到的互动拒绝不打断新主页的私聊或重读新关系', async () => {
+  let clears = 0;
+  const { requests, state, errors } = setup(() => { clears++; });
+  await requests.attach(async () => status());
+  const write = Promise.withResolvers<UserFollowStatus>();
+  const pending = requests.toggleFollow(() => write.promise, () => {});
+  let reads = 0;
+  const next = { ...status(true), voTargetUserId: '1003' };
+  await requests.attach(async () => { reads++; return next; });
+  const before = clears;
+  write.reject(denied());
+  await pending;
+  assert.deepEqual(state().status, next);
+  assert.equal(reads, 1);
+  assert.equal(clears, before);
+  assert.deepEqual(errors, []);
+});
+
+for (const result of ['仍不可互动', '重读失败', '已可互动']) {
+  test(`私聊被拒触发重读，关注回执先到时等待重读结果再决定是否补读：${result}`, async () => {
+    const { requests, state } = setup();
+    const write = Promise.withResolvers<UserFollowStatus>();
+    const read = Promise.withResolvers<UserFollowStatus>();
+    let reads = 0;
+    await requests.attach(async () => {
+      if (++reads === 1) return status();
+      if (reads === 2) return read.promise;
+      return status(true);
+    });
+    const follow = requests.toggleFollow(() => write.promise, () => assert.fail('旧关注触发跳转'));
+    const refresh = requests.refresh();
+    write.resolve(status(true));
+    await follow;
+    assert.equal(reads, 2);
+    assert.deepEqual(state(), { ...emptyRelationship, loading: true });
+    if (result === '重读失败') read.reject(new Error('读取失败'));
+    else read.resolve(status(false, result === '仍不可互动'));
+    await refresh;
+    assert.equal(reads, result === '已可互动' ? 3 : 2);
+    if (result === '重读失败') assert.deepEqual(state(), { ...emptyRelationship, error: '读取失败' });
+    else assert.deepEqual(state().status, result === '已可互动' ? status(true) : status(false, true));
+  });
+}
+
+test('私聊被拒且重读失败后，迟到的关注成功不自动重试或覆盖错误', async () => {
+  const { requests, state } = setup();
+  const write = Promise.withResolvers<UserFollowStatus>();
+  let reads = 0;
+  await requests.attach(async () => {
+    if (++reads === 2) throw new Error('读取失败');
+    return status();
+  });
+  const follow = requests.toggleFollow(() => write.promise, () => assert.fail('旧关注触发跳转'));
+  await requests.refresh();
+  write.resolve(status(true));
+  await follow;
+  assert.equal(reads, 2);
+  assert.deepEqual(state(), { ...emptyRelationship, error: '读取失败' });
+});
 
 for (const following of [false, true]) {
   for (const failed of [false, true]) {

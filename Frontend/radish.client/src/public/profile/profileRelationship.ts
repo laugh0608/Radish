@@ -16,10 +16,16 @@ export const emptyRelationship: ProfileRelationship = {
   status: null, loading: false, error: null, action: null, pending: false,
 };
 
+// 其它冲突和网络错误仍可重试，不能从 HTTP 状态或提示文案推断互动权限。
+export function isInteractionUnavailable(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === 'UserBlock.InteractionUnavailable';
+}
+
 // 读取、关注写入和屏蔽共享一个请求序号，不能各自用最后一次响应更新同一张名片。
 export function createProfileRelationship(
   render: (value: ProfileRelationship) => void,
   report: (kind: FailureKind, message: string) => void,
+  clearMessage: () => void,
 ) {
   let state = emptyRelationship;
   let read: StatusRequest | null = null;
@@ -52,7 +58,7 @@ export function createProfileRelationship(
     return refresh();
   }
 
-  async function refresh(blockError: string | null = null) {
+  async function refresh(blockError: string | null = null): Promise<void> {
     // 本地发布会同步通知订阅者。屏蔽完成时统一重读，避免和广播各读一次。
     if (state.pending) {
       refreshPending = true;
@@ -60,12 +66,19 @@ export function createProfileRelationship(
     }
     refreshPending = false;
     const request = ++revision;
+    const followInFlight = pendingFollow !== null;
+    clearMessage();
     update({ ...emptyRelationship, loading: Boolean(read) });
     if (!read) return;
     try {
       const status = await read();
       if (request !== revision) return;
-      if (status.voInteractionUnavailable) pendingFollow = null;
+      if (status.voInteractionUnavailable) {
+        pendingFollow = null;
+      } else if (followInFlight && pendingFollow === null) {
+        // 读取期间关注写入已结束，只有仍可互动时才需要核对最新计数。
+        return refresh(blockError);
+      }
       update({ status, loading: pendingFollow !== null, error: blockError });
     } catch (error) {
       if (request === revision) fail('read', error);
@@ -81,13 +94,20 @@ export function createProfileRelationship(
     try {
       status = await write();
     } catch (error) {
-      if (request === revision) fail('follow', error);
+      if (request !== revision) return;
+      if (isInteractionUnavailable(error)) {
+        // 写入已被明确拒绝，不让 finally 把这次重读当成写入期间的外部刷新。
+        pendingFollow = null;
+        await refresh();
+      } else {
+        fail('follow', error);
+      }
       return;
     } finally {
       if (pendingFollow === request) {
         pendingFollow = null;
-        // 外部刷新可能早于关注写入落库。只补读本次视图，屏蔽期间由屏蔽操作收尾。
-        if (request !== revision && !state.pending) await refresh(state.error);
+        // 重读先完成且仍可互动时补读。正在重读或重读失败时没有可用快照。
+        if (request !== revision && state.status && !state.pending) await refresh(state.error);
       }
     }
     if (request !== revision) return;
@@ -107,6 +127,7 @@ export function createProfileRelationship(
     if (!action || state.pending) return;
     const request = ++revision;
     refreshPending = pendingFollow !== null;
+    clearMessage();
     update({ pending: true, loading: false, error: null });
     try {
       await write(action);

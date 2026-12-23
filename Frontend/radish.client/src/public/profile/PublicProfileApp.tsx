@@ -54,7 +54,7 @@ import {
   resolvePublicProfilePostForumTarget,
   resolvePublicProfileRouteIdentifier,
 } from './publicProfileNavigation';
-import { createProfileRelationship, emptyRelationship } from './profileRelationship';
+import { createProfileRelationship, emptyRelationship, isInteractionUnavailable } from './profileRelationship';
 import { PublicPetCard } from './PublicPetCard';
 import { CommunityBadgesSection } from './CommunityBadgesSection';
 import { WebStateSlot, type WebStateSlotAction } from '@/components/web-shell';
@@ -269,11 +269,20 @@ export const PublicProfileApp = ({
   const [profileReloadToken, setProfileReloadToken] = useState(0);
   const [statsReloadToken, setStatsReloadToken] = useState(0);
   const [contentReloadToken, setContentReloadToken] = useState(0);
+  const [messageLoading, setMessageLoading] = useState(false);
+  const [messageError, setMessageError] = useState<string | null>(null);
+  const invalidateMessage = useCallback(() => {
+    messageRequestIdRef.current++;
+  }, []);
   const [relationship, setRelationship] = useState(emptyRelationship);
   const [requests] = useState(() => createProfileRelationship(setRelationship, (kind, message) => {
     if (kind === 'read') log.warn('PublicProfileApp', '加载公开主页关注状态失败', message);
     if (kind === 'follow') log.warn('PublicProfileApp', '更新公开主页关注状态失败', message);
     if (kind === 'block') log.warn('PublicProfileApp', '更新用户屏蔽关系失败', message);
+  }, () => {
+    invalidateMessage();
+    setMessageLoading(false);
+    setMessageError(null);
   }));
   const {
     status: followStatus,
@@ -282,8 +291,6 @@ export const PublicProfileApp = ({
     action: relationshipAction,
     pending: relationshipPending,
   } = relationship;
-  const [messageLoading, setMessageLoading] = useState(false);
-  const [messageError, setMessageError] = useState<string | null>(null);
 
   useEffect(() => {
     pageRef.current?.scrollTo({ top: 0, behavior: 'auto' });
@@ -410,19 +417,10 @@ export const PublicProfileApp = ({
   }, [onNavigate, profile, profileRouteIdentifier, route.intent, route.page, route.tab, route.userId]);
 
   const isOwnProfile = Boolean(profile && loggedIn && String(profile.voUserId) === currentUserId);
-  const invalidateMessage = useCallback(() => {
-    messageRequestIdRef.current++;
-  }, []);
 
   useLayoutEffect(() => {
-    setMessageLoading(false);
     void requests.attach(profile && loggedIn && !isOwnProfile ? () => getFollowStatus(profile.voUserId, t) : null);
-    const refresh = () => {
-      invalidateMessage();
-      setMessageLoading(false);
-      setMessageError(null);
-      void requests.refresh();
-    };
+    const refresh = () => void requests.refresh();
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) refresh();
     };
@@ -617,13 +615,17 @@ export const PublicProfileApp = ({
       window.location.href = buildMessagesPath({ channelId });
     } catch (error) {
       if (request !== messageRequestIdRef.current) return;
+      if (isInteractionUnavailable(error)) {
+        await requests.refresh();
+        return;
+      }
       const message = error instanceof Error ? error.message : t('profile.public.messageStartFailed');
       setMessageError(message);
       log.warn('PublicProfileApp', '从公开个人页发起私聊失败', message);
     } finally {
       if (request === messageRequestIdRef.current) setMessageLoading(false);
     }
-  }, [followStatus?.voCanDirectMessage, isOwnProfile, loggedIn, messageLoading, profile, profileRouteIdentifier, relationshipPending, t]);
+  }, [followStatus?.voCanDirectMessage, isOwnProfile, loggedIn, messageLoading, profile, profileRouteIdentifier, relationshipPending, requests, t]);
 
   useEffect(() => {
     if (route.intent !== 'message' || !profile || !loggedIn || isOwnProfile) {
@@ -697,9 +699,6 @@ export const PublicProfileApp = ({
     if (!targetUserPublicId || !loggedIn || isOwnProfile) return;
 
     await requests.confirm(async action => {
-      invalidateMessage();
-      setMessageLoading(false);
-      setMessageError(null);
       const operationKey = getStableUserInteractionOperationKey(action, targetUserPublicId);
       const result = action === 'block'
         ? await blockUser(targetUserPublicId, operationKey, t)

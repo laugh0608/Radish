@@ -136,9 +136,9 @@ Radish.Api/Controllers/UserFollowController.cs
 | 解除屏蔽 | 两端分别操作成功，已屏蔽记录软删除。三类分发均恢复为 2 篇，关注和关注动态仍为空，双方可重新关注。 |
 | 关注响应晚于屏蔽 | 两端各用 Chromium 暂停一次真实关注响应。确认服务端已关注，完成屏蔽和状态重读后再原样放行。回执携带的 1 位关注者未覆盖页面的 0 位，关注和发消息保持禁用。 |
 
-**仍有一个可复现的缺口。** 两端分别保持对方主页打开，由另一账号正常屏蔽。通知到达前，旧页面点击“关注”或“发消息”，`UserFollow/Follow` 和 `DirectConversation/GetOrCreate` 均返回 HTTP 409 与 `UserBlock.InteractionUnavailable`。页面提示无法互动，仍可再次点击，私信还提示重试。没有新增有效关注或私信会话。新开同一主页立即禁用互动，旧页面收到通知后才自动重读。该现象无需延迟响应即可复现。
+**联验时复现的旧页面问题。** 两端分别保持对方主页打开，由另一账号正常屏蔽。通知到达前，旧页面点击“关注”或“发消息”，`UserFollow/Follow` 和 `DirectConversation/GetOrCreate` 均返回 HTTP 409 与 `UserBlock.InteractionUnavailable`。页面提示无法互动，仍可再次点击，私信还提示重试。没有新增有效关注或私信会话。新开同一主页立即禁用互动，旧页面收到通知后才自动重读。该现象无需延迟响应即可复现。
 
-5 次屏蔽和 5 次解除对应的 10 个 Outbox 任务均成功。首次屏蔽约 34 秒后完成派发，两个会话随后自动请求 `GetFollowStatus`。后台按分钟派发，单次观测不代表延迟上限。下一步见[公开主页关系状态](user-block-relationship-isolation-design.md#profile-relationship)。
+5 次屏蔽和 5 次解除对应的 10 个 Outbox 任务均成功。首次屏蔽约 34 秒后完成派发，两个会话随后自动请求 `GetFollowStatus`。后台按分钟派发，单次观测不代表延迟上限。后续[互动拒绝处理](user-block-relationship-isolation-design.md#profile-interaction-denied)已通过前端回归，真实登录复验待做。
 
 本轮仅在本机临时站点验证，浏览器限制外部资源请求。未覆盖生产账号、PostgreSQL 浏览器链路、移动真机和多页缩页。临时服务已停止，隔离数据与证书已清理。分页与失败注入的模拟验证单列如下。
 
