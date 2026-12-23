@@ -382,6 +382,8 @@ F4-K-C 在代码实现前更新现有公开主页、圈子和消息设计源，�
 
 生产构建在无头 Chromium 桌面 `1920×1080` 和移动 `390×844 @ DPR 3` 各通过 13 个场景，包括关注与屏蔽乱序、同版本通知、读写分别重试、切换主页、迟到的私信响应和返回圈子。往返缓存恢复使用模拟的 `pageshow.persisted` 事件。使用模拟登录和接口，未连接真实 Gateway、OIDC、Hub 或数据库。
 
+同日的[双账号登录联验](circle.md#circle-live-relationships)确认，真实关注回执晚于屏蔽时，两端均保留新状态。另有一处待修复。对方已打开的主页在收到 `UserBlock.InteractionUnavailable` 后仍保留旧权限。`profileRelationship.ts` 的关注失败分支只更新错误和加载状态，`PublicProfileApp.tsx` 的私聊失败分支仍提示重试。后续应按该业务码立即停用旧操作、重读当前关系，并保留普通网络失败的重试行为。不能从拒绝结果推断屏蔽方向。
+
 ## 十二、容量、隐私与安全
 
 - GetMine 按 `(TenantId, BlockerUserId, IsDeleted, CreateTime DESC, Id DESC)` 稳定分页，默认 20、上限 100。

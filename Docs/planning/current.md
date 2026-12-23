@@ -9,7 +9,7 @@ status: open
 
 ## 接下来的事项
 
-1. **[登录态分发可见性](../features/forum-features.md#feed-visibility)已通过双库回归，[圈子分页恢复](../features/circle.md#circle-page-recovery)和[发现页续页](../features/discover-public-app.md#discover-feed-pagination)已通过前端回归。** 后续按[内容发现候选](backlog.md#discovery-review)复评。只有读者需要完全排除已解决问题时，才评估独立筛选。保留“待解决优先”，暂不扩大推荐入口或调整计分。
+1. **优先修复 [Web 公开主页收到互动拒绝后仍可操作](../features/user-block-relationship-isolation-design.md#profile-relationship)。** [双账号登录联验](../features/circle.md#circle-live-relationships)在桌面和移动 Web 均复现。关注或发起私聊收到 `UserBlock.InteractionUnavailable` 后应立即停用旧操作并重读关系，普通网络失败仍可重试。随后按[内容发现候选](backlog.md#discovery-review)复评。保留“待解决优先”，只有读者需要完全排除已解决问题时才评估独立筛选，暂不扩大推荐入口或调整计分。
 2. **有共同受信的 HTTPS 环境后，复验 [Android 默认入口](../frontend/client-server-connection-plan.md#android-notification-return)。** 单独确认启动和清理范围，按 APK 摘要分别验证第五批原包的发现、登录与切站，以及新版默认入口从真实评论通知打开本站帖子、已读隔离和来源返回。同批在手机核对操作提示可见，在平板对照布局。保留严格证书校验。
 3. **[Flutter 断站提示](../frontend/client-server-connection-plan.md#discovery-failures)待 Android 设备复验。** 下次获准复验时，使用包含修复的构建，按[已有对照](../records/f4-flutter-android-notification-return-2026-12-22.md#对照结果与剩余问题)核对停服后保留和撤下反向转发时的提示。与旧包结果分开记录。
 
@@ -94,10 +94,10 @@ status: open
 
 ## 最近结论
 
-- 2026-12-23 [Web 公开主页](../features/user-block-relationship-isolation-design.md#profile-relationship)在屏蔽后重读互动权限和关注者数，迟到的关注响应不能覆盖新状态，切换用户时旧资料不再改回地址。桌面与移动 Web 各通过 13 个模拟场景，真实登录与持久化关系写入仍待联验。
+- 2026-12-23 [Web 社区关系链](../features/circle.md#circle-live-relationships)在 `00d453e6` 上经本机 Gateway、OIDC 和隔离 SQLite 联验。桌面与移动 Web 的互关、取消、屏蔽、解除、分发过滤和圈子返回通过。两端各通过 13 个公开主页模拟场景，另用真实写入确认迟到的关注响应不能覆盖屏蔽结果。互动拒绝后的旧按钮问题见上。
 - 2026-12-23 [Flutter 实例发现](../frontend/client-server-connection-plan.md#discovery-failures)仅在明确的证书异常时提示证书问题，其他 TLS 异常提示安全连接失败。静态分析和 626 项测试通过。本机对照中，握手中断和不受信的自签证书均触发握手异常，自签证书仍被拒绝。
 - 2026-12-23 [Web 发现页](../features/discover-public-app.md#discover-feed-pagination)切换语言后，旧续页不能再跳过内容、覆盖新游标和统计或显示过期错误。桌面与移动端均用模拟接口复现原问题并验证了修复及重试。
-- 2026-12-23 [Web 圈子](../features/circle.md#circle-page-recovery)在列表缩页后保留分区、修正 URL 并重读有效页，旧响应不再覆盖当前结果。关注和粉丝列表区分总数为零与本页无可见用户。桌面和移动端均用模拟接口验证了中英文空态、详情返回、取消关注、屏蔽和重试。真实登录与关系写入未复验。
+- 2026-12-23 [Web 圈子](../features/circle.md#circle-page-recovery)在列表缩页后保留分区、修正 URL 并重读有效页，旧响应不再覆盖当前结果。关注和粉丝列表区分总数为零与本页无可见用户。桌面和移动端的多页缩页、中英文空态与失败重试使用模拟接口验证。
 - 2026-12-23 按[登录态分发复核](../records/feed-visibility-review-2026-12-23.md)分两步修复。四类列表均在计数和分页前排除禁用帖，热门与推荐在截取候选前排除双向屏蔽作者。[SQLite 与 PostgreSQL 隔离复验](../features/forum-features.md#feed-visibility)覆盖禁用、恢复、分页和候选占满场景。
 - 2026-12-23 [发现页参与区](../features/discover-public-app.md#discover-pending-questions)可直达待解决优先问答，保留最新问答、热门讨论和匿名流顺序。中英文 PC 与移动 Web 已验证列表翻页、刷新详情后返回原页和失败重试。
 - 2026-12-23 [通知面板](../features/notification-center-deepening.md#flutter-notification-layout)改用本地短时间与分组换行。静态分析、619 项测试及四种主题的离屏样本通过。另完成[发现、牧场与受信插件复评](backlog.md#discovery-review)，未新增产品规则或接口。
