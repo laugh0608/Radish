@@ -20,6 +20,7 @@ maintenance: living
 
 - `/forum` 与 `/forum/category/:categoryId` 打开全部帖子或指定分类，列表排序支持 `newest` 和 `hottest`。
 - `/forum/question`、`/forum/poll`、`/forum/lottery` 分别打开问答、投票和抽奖类型流。类型流与社区推荐、热门、最新分发流分开维护。
+- [发现页参与区](discover-public-app.md#discover-pending-questions)链接到 `/forum/question?sort=pending`。问答列表按 `sortBy=pending`、`questionStatus=all` 读取，保留已解决问题。尚未采纳答案的提问即使已有回答仍属待解决。切换排序回到第 1 页，后续页保留 `sort` 和 `page`。
 - `/forum/search`：公开搜索结果，支持关键词、时间范围、排序与分页。
 - `/forum/tag/:tagSlug`：公开标签聚合阅读；使用 canonical slug，提供权威公开数量、相关主题、排序与分页。
 - `/forum/compose`：登录态发帖入口；未登录时保存该路径登录回流，可携带合法 `category` query。
@@ -66,6 +67,7 @@ Frontend/radish.client/src/public/forum/
 - 公开详情的轻回应输入复用帖子轻回应独立模型；写回帖继续复用评论发布接口：根回帖提交 `parentId = null`，回复目标提交既有 `parentId / replyToCommentId / replyToCommentSnapshot / replyToUserName`，展示深度固定为两级。作者态发帖、回答和编辑继续复用论坛写入可靠性治理中的 `clientSubmissionId`，不能新增临时 fetch / axios 调用或绕开 `@radish/http`。
 - 公开详情受控 intent 必须是 `comment`、`quickReply`、`answer`、`edit`、`history`、`reward` 或 `bookmark`；`commentId` 用于评论定位或 Comment 赞赏目标，`answer / answerPage / answerSort` 用于回答现场。普通公开来源、专题返回和分享复制继续使用 `history.state` 或 canonical 路径承载。
 - 公开 forum 的列表、搜索、标签、类型流、详情返回和状态卡动作都必须输出真实公开 `href`。普通点击可以保持 SPA 导航和来源返回；新开标签、复制链接、canonical、OpenGraph、JSON-LD 与 sitemap 不读取当前标签页来源状态。
+- 从论坛浏览页打开详情时，返回链接和点击动作优先使用该历史条目里的 `forumDetailSourceRoute`，刷新详情仍能回到原排序和页码。跨应用来源沿用原返回动作，直接访问无来源的详情默认回到 `/forum`。
 - 公开标签页的相关主题只读取服务端公开共现聚合，loading / empty / error / retry 保持局部边界；标签 canonical 始终使用无 `sort / page` 的 `/forum/tag/:canonicalSlug`。
 - 公开标签被禁用、删除或不存在时，运行时必须使用 `noindex, nofollow`，并移除 canonical、OpenGraph URL 和 JSON-LD；不可索引态不得保留先前标签的可索引元数据。
 - 公开详情的“回答 / 轻回应 / 编辑 / 历史 / 评论”入口必须以真实 `href` 表达对应 intent，不再用纯按钮承担跳转语义；当前标签页普通点击可以拦截为原地展开、加载作者态或聚焦输入区，辅助点击和复制链接仍保留完整回流路径。收藏和赞赏同样使用受控登录 return path，但回流后不得自动写入。

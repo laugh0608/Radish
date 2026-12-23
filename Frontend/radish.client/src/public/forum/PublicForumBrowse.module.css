@@ -242,6 +242,10 @@
   min-width: 0;
 }
 
+.typeSortOptions {
+  display: contents;
+}
+
 .segmentButton,
 .categoryChip,
 .paginationButton,
@@ -634,6 +638,16 @@
 
   .segmented {
     padding-bottom: 2px;
+  }
+
+  [data-public-forum-browse='question'] .segmented {
+    flex-wrap: wrap;
+  }
+
+  [data-public-forum-browse='question'] .typeSortOptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: inherit;
   }
 
   .segmentButton,

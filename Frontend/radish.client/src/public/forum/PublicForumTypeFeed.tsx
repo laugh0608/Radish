@@ -74,8 +74,8 @@ function getTypeRouteHeader(
       countLabel: (count) => t('forum.public.questionCount', { count }),
       sortOptions: [
         { value: 'newest', label: t('forum.sort.newest') },
-        { value: 'pending', label: t('forum.filter.pending') },
-        { value: 'answers', label: t('forum.postCard.stat.answer') }
+        { value: 'pending', label: t('forum.sort.pendingFirst') },
+        { value: 'answers', label: t('forum.sort.answers') }
       ]
     };
   }
@@ -309,7 +309,11 @@ export const PublicForumTypeFeed = ({
             <span className={styles.readOnlyBadge}>{t('forum.public.readOnlyBadge')}</span>
           </div>
           <h1 className={styles.pageTitle}>{header.title}</h1>
-          <p className={styles.pageIntro}>{header.intro}</p>
+          <p className={styles.pageIntro}>
+            {routeState.kind === 'question' && sortBy === 'pending'
+              ? t('forum.public.questionPendingIntro')
+              : header.intro}
+          </p>
           {totalPosts > 0 && (
             <div className={styles.searchSummaryRail}>
               <span className={styles.detailMetaChip}>{header.countLabel(totalPosts)}</span>
@@ -334,19 +338,22 @@ export const PublicForumTypeFeed = ({
             >
               {t('forum.allPosts')}
             </PublicForumRouteLink>
-            {header.sortOptions.map((option) => (
-              <PublicForumRouteLink
-                key={`${routeState.kind}-${option.value}`}
-                className={`${styles.segmentButton} ${sortBy === option.value ? styles.segmentButtonActive : ''}`}
-                route={buildTypeRoute(1, option.value)}
-                onNavigate={() => {
-                  setSortBy(option.value);
-                  setCurrentPage(1);
-                }}
-              >
-                {option.label}
-              </PublicForumRouteLink>
-            ))}
+            <div className={styles.typeSortOptions}>
+              {header.sortOptions.map((option) => (
+                <PublicForumRouteLink
+                  key={`${routeState.kind}-${option.value}`}
+                  className={`${styles.segmentButton} ${sortBy === option.value ? styles.segmentButtonActive : ''}`}
+                  route={buildTypeRoute(1, option.value)}
+                  ariaCurrent={sortBy === option.value ? 'page' : undefined}
+                  onNavigate={() => {
+                    setSortBy(option.value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  {option.label}
+                </PublicForumRouteLink>
+              ))}
+            </div>
           </div>
         </div>
 

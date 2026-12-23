@@ -309,6 +309,15 @@ export function createPublicRouteSourceState(
   return nextState;
 }
 
+export function resolveForumBrowseFallback(
+  route: PublicForumRoute,
+  sourceState: PublicRouteSourceState,
+  lastBrowseRoute: PublicForumBrowseRoute
+): PublicForumBrowseRoute {
+  const source = sourceState.forumDetailSourceRoute ?? null;
+  return route.kind === 'detail' && isForumBrowseDescriptor(source) ? source.route : lastBrowseRoute;
+}
+
 export function resolveForumDetailBackMode(sourceRoute: PublicRouteDescriptor | null): PublicDetailBackMode | null {
   if (!sourceRoute || isForumBrowseDescriptor(sourceRoute)) {
     return null;

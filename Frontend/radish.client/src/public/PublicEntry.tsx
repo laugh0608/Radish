@@ -71,6 +71,7 @@ import {
   consumePublicRouteSourceTransfer,
   createPublicRouteSourceState,
   resolveDocsDetailBackMode,
+  resolveForumBrowseFallback,
   resolveForumDetailBackMode,
   resolveProfileBackMode,
   resolveShopDetailBackMode,
@@ -658,7 +659,7 @@ export const PublicEntry = () => {
   ) : (
     <PublicForumApp
       route={route.route}
-      fallbackBrowseRoute={lastForumBrowseRoute}
+      fallbackBrowseRoute={resolveForumBrowseFallback(route.route, routeSourceState, lastForumBrowseRoute)}
       routeSourceState={routeSourceState}
       detailBackAction={forumDetailBackAction}
       navigationLocked={isForumDetailNavigationLocked}

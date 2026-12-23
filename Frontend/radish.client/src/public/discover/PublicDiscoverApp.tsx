@@ -45,6 +45,7 @@ import { usePublicShareLink } from '../hooks/usePublicShareLink';
 import styles from './PublicDiscoverApp.module.css';
 
 const DISCOVER_PAGE_SIZE = 10;
+const pendingQuestionsRoute: PublicForumRoute = { kind: 'question', sortBy: 'pending', page: 1 };
 
 interface PublicDiscoverAppProps {
   route: PublicDiscoverRoute;
@@ -742,13 +743,22 @@ export const PublicDiscoverApp = ({
                 <h2>{t('discover.public.participationTitle')}</h2>
                 <p>{t('discover.public.participationDescription')}</p>
               </div>
-              <a
-                href={forumHotHref}
-                onClick={(event) => handlePublicDiscoverLinkClick(event, () => onNavigateToForum(forumHotRoute))}
-              >
-                {t('discover.public.participationAction')}
-                <Icon icon="mdi:arrow-right" size={17} />
-              </a>
+              <div className={styles.participationLinks}>
+                <a
+                  href={buildPublicForumPath(pendingQuestionsRoute)}
+                  onClick={(event) => handlePublicDiscoverLinkClick(event, () => onNavigateToForum(pendingQuestionsRoute))}
+                >
+                  {t('discover.public.pendingQuestionsAction')}
+                  <Icon icon="mdi:arrow-right" size={17} />
+                </a>
+                <a
+                  href={forumHotHref}
+                  onClick={(event) => handlePublicDiscoverLinkClick(event, () => onNavigateToForum(forumHotRoute))}
+                >
+                  {t('discover.public.participationAction')}
+                  <Icon icon="mdi:arrow-right" size={17} />
+                </a>
+              </div>
             </section>
           </aside>
         </div>

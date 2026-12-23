@@ -6,6 +6,7 @@ import {
   getPublicDetailBackLabelKey,
   rememberPublicRouteSourceTransfer,
   resolveDocsDetailBackMode,
+  resolveForumBrowseFallback,
   resolveForumDetailBackMode,
   resolveProfileBackMode,
   resolveShopDetailBackMode,
@@ -373,6 +374,19 @@ test('resolveForumDetailBackMode 对 forum 列表来源不覆盖默认返回，�
 
   assert.equal(resolveForumDetailBackMode(forumBrowseSource), null);
   assert.equal(resolveForumDetailBackMode(discoverSource), 'discover');
+});
+
+test('刷新详情后按当前历史记录返回待解决优先第 2 页，不覆盖其他入口', () => {
+  const questions = { app: 'forum', route: { kind: 'question', sortBy: 'pending', page: 2 } } as const;
+  const detail = { app: 'forum', route: { kind: 'detail', postId: '42' } } as const;
+  const fallback = { kind: 'list', categoryId: null, sortBy: 'newest', page: 1 } as const;
+  const state = createPublicRouteSourceState({}, questions, detail);
+
+  assert.deepEqual(resolveForumBrowseFallback(detail.route, structuredClone(state), fallback), questions.route);
+  assert.equal(resolveForumBrowseFallback(detail.route, {}, fallback), fallback);
+  assert.equal(resolveForumBrowseFallback({ kind: 'compose', categoryId: null }, state, fallback), fallback);
+  const fromDiscover = createPublicRouteSourceState({}, { app: 'discover', route: { kind: 'home' } }, detail);
+  assert.equal(resolveForumBrowseFallback(detail.route, fromDiscover, fallback), fallback);
 });
 
 test('resolveDocsDetailBackMode 对 docs 搜索来源不覆盖默认返回，对 profile 来源回上一入口', () => {

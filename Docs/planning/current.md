@@ -5,11 +5,11 @@ status: open
 
 # 当前进行中
 
-**Phase 4 · F4 既有功能持续完成**。[Flutter 评论通知回流](../features/notification-center-deepening.md#flutter-forum-target)已通过共享层自动回归与[Android 双 AVD 专用包实测](../records/f4-flutter-android-notification-return-2026-12-22.md)。原包和新版默认入口均受本机 CA 信任阻塞。[通知面板窄屏布局](../features/notification-center-deepening.md#flutter-notification-layout)已通过共享层回归与离屏复核，设备复验待做。Web F4-B 继续关闭。
+**Phase 4 · F4 既有功能持续完成**。[Web 发现页的待解决优先问答入口](../features/discover-public-app.md#discover-pending-questions)已通过本机 Gateway 访客验收。[Flutter 评论通知回流](../features/notification-center-deepening.md#flutter-forum-target)已通过共享层自动回归与[Android 双 AVD 专用包实测](../records/f4-flutter-android-notification-return-2026-12-22.md)。原包和新版默认入口均受本机 CA 信任阻塞。[通知面板窄屏布局](../features/notification-center-deepening.md#flutter-notification-layout)已通过共享层回归与离屏复核，设备复验待做。Web F4-B 继续关闭。
 
 ## 接下来的事项
 
-1. **下一项功能候选为 [Web 发现页的待解决问答入口](backlog.md#discovery-review)。** 先确认参与区是否增加“待解决优先”链接并统一落地页排序文案。保留最新问答、热门讨论和公开混合流的顺序。登录态推荐已有基础排序，扩大入口前单独核对禁用帖可见性。
+1. **下一项候选为[登录态内容分发可见性复核](backlog.md#discovery-review)。** 用隔离样本对照关注、最新、热门和推荐列表与帖子详情，核对禁用和恢复、跨租户、双向屏蔽及分页总数。先确认静态差异是否影响实际结果，再决定修复范围。暂不扩大推荐入口或调整排序。
 2. **有共同受信的 HTTPS 环境后，复验 [Android 默认入口](../frontend/client-server-connection-plan.md#android-notification-return)。** 单独确认启动和清理范围，按 APK 摘要分别验证第五批原包的发现、登录与切站，以及新版默认入口从真实评论通知打开本站帖子、已读隔离和来源返回。同批在手机核对操作提示可见，在平板对照布局。保留严格证书校验。
 3. **断站提示单独评估。** [断站对照](../records/f4-flutter-android-notification-return-2026-12-22.md#对照结果与剩余问题)表明错误提示受反向转发影响。调整共享连接错误分类前单独确认范围。
 
@@ -94,6 +94,7 @@ status: open
 
 ## 最近结论
 
+- 2026-12-23 [发现页参与区](../features/discover-public-app.md#discover-pending-questions)可直达待解决优先问答，保留最新问答、热门讨论和匿名流顺序。中英文 PC 与移动 Web 已验证列表翻页、刷新详情后返回原页和失败重试。
 - 2026-12-23 [通知面板](../features/notification-center-deepening.md#flutter-notification-layout)改用本地短时间与分组换行。静态分析、619 项测试及四种主题的离屏样本通过。另完成[发现、牧场与受信插件复评](backlog.md#discovery-review)，未新增产品规则或接口。
 - 2026-12-22 [Flutter 最近通知](../features/notification-center-deepening.md#flutter-forum-target)改用 `GetInbox` 与单组已读，补齐会话保护和双站同编号自动回归。静态分析、全套 614 项测试和专用包手机、平板 A → B → A 实测通过。
 - 2026-12-22 [文档整理](../records/document-governance-review-2026-12-22.md)涉及[固定文档同步](../guide/document-system.md)、[文档检查](../guide/validation-baseline.md)和[专题归属](topics.md)。仅调整文档及配套检查、元数据呈现，产品顺位、发布记录和生产开关保持原状。

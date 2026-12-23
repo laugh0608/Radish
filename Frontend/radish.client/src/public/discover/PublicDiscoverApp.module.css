@@ -653,12 +653,18 @@
   line-height: 1.55;
 }
 
-.participationCard > a {
+.participationLinks {
   grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.participationLinks a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  width: fit-content;
+  min-height: 40px;
   color: var(--theme-action-primary);
   font-size: 0.78rem;
   font-weight: 680;
@@ -876,6 +882,14 @@
 
   .contributorCard {
     display: none;
+  }
+
+  .participationLinks {
+    grid-column: 1 / -1;
+  }
+
+  .participationLinks a {
+    min-height: 44px;
   }
 
   .pulseCard,

@@ -369,6 +369,20 @@ test('buildPublicLeaderboardPath 应稳定回写默认与非默认榜单路径',
   assert.equal(typedPath, '/leaderboard/post-count?page=3');
 });
 
+test('公开问答入口应区分最新和待解决优先，并在分享与分页时保留排序', () => {
+  for (const [path, sortBy, page] of [
+    ['/forum/question', 'newest', 1],
+    ['/forum/question?sort=pending', 'pending', 1],
+    ['/forum/question?sort=pending&page=2', 'pending', 2],
+    ['/forum/question?sort=answers', 'answers', 1],
+  ] as const) {
+    const url = new URL(path, 'https://radish.local');
+    const route = parsePublicForumRoute(url.pathname, url.search);
+    assert.deepEqual(route, { kind: 'question', sortBy, page });
+    assert.equal(buildPublicForumPath(route), path);
+  }
+});
+
 test('parsePublicForumRoute 应解析公开帖子详情评论定位与参与意图', () => {
   const route = parsePublicForumRoute(
     '/forum/post/PST_018F6B6F7C7D70008F8F8F8F8F8F8F8F',

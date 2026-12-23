@@ -235,6 +235,19 @@ test('公开社区发现页应为跨入口导航提供公开链接并保留壳�
   assert.match(source, /handlePublicDiscoverLinkClick\(event,/);
 });
 
+test('发现页参与区应直达待解决优先问答，保留原有最新问答和热门讨论', () => {
+  const discover = readFileSync(resolve(clientRoot, 'src/public/discover/PublicDiscoverApp.tsx'), 'utf8');
+  const feed = readFileSync(resolve(clientRoot, 'src/public/forum/PublicForumTypeFeed.tsx'), 'utf8');
+  const participation = discover.slice(discover.indexOf('styles.participationCard'));
+
+  assert.match(discover, /kind: 'question', sortBy: 'newest', page: 1/);
+  assert.match(discover, /kind: 'question', sortBy: 'pending', page: 1/);
+  assert.match(participation, /href=\{buildPublicForumPath\(pendingQuestionsRoute\)\}/);
+  assert.match(participation, /handlePublicDiscoverLinkClick\(event, \(\) => onNavigateToForum\(pendingQuestionsRoute\)\)/);
+  assert.match(participation, /href=\{forumHotHref\}/);
+  assert.match(feed, /value: 'pending', label: t\('forum\.sort\.pendingFirst'\)/);
+});
+
 test('公开社区发现页应由统一读模型驱动单一连续内容流', () => {
   const source = readFileSync(resolve(clientRoot, 'src/public/discover/PublicDiscoverApp.tsx'), 'utf8');
   const contractSource = readFileSync(resolve(clientRoot, '../radish.http/src/public-discover-contract.ts'), 'utf8');
