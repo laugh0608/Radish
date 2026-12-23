@@ -95,7 +95,7 @@ status: open
 ## 最近结论
 
 - 2026-12-23 [Web 发现页](../features/discover-public-app.md#discover-feed-pagination)切换语言后，旧续页不能再跳过内容、覆盖新游标和统计或显示过期错误。桌面与移动端均用模拟接口复现原问题并验证了修复及重试。
-- 2026-12-23 [Web 圈子](../features/circle.md#circle-page-recovery)在列表缩页后保留分区、修正 URL 并重读有效页，旧响应不再覆盖当前结果。桌面和移动端均用模拟接口验证了详情返回、取消关注、屏蔽和重试。真实登录与关系写入未复验。
+- 2026-12-23 [Web 圈子](../features/circle.md#circle-page-recovery)在列表缩页后保留分区、修正 URL 并重读有效页，旧响应不再覆盖当前结果。关注和粉丝列表区分总数为零与本页无可见用户。桌面和移动端均用模拟接口验证了中英文空态、详情返回、取消关注、屏蔽和重试。真实登录与关系写入未复验。
 - 2026-12-23 按[登录态分发复核](../records/feed-visibility-review-2026-12-23.md)分两步修复。四类列表均在计数和分页前排除禁用帖，热门与推荐在截取候选前排除双向屏蔽作者。[SQLite 与 PostgreSQL 隔离复验](../features/forum-features.md#feed-visibility)覆盖禁用、恢复、分页和候选占满场景。
 - 2026-12-23 [发现页参与区](../features/discover-public-app.md#discover-pending-questions)可直达待解决优先问答，保留最新问答、热门讨论和匿名流顺序。中英文 PC 与移动 Web 已验证列表翻页、刷新详情后返回原页和失败重试。
 - 2026-12-23 [通知面板](../features/notification-center-deepening.md#flutter-notification-layout)改用本地短时间与分组换行。静态分析、619 项测试及四种主题的离屏样本通过。另完成[发现、牧场与受信插件复评](backlog.md#discovery-review)，未新增产品规则或接口。

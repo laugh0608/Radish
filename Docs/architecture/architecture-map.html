@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-23">2026-12-23</time> · dev 基线 <code>1e0a11f2</code> + 发现页续页修复</small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-23">2026-12-23</time> · dev 基线 <code>a15387fa</code> + 圈子空态修复</small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -160,7 +160,7 @@ noscript {display:block;padding:20px}
   {"id": "bookmark", "parent": "forum", "title": "私有收藏库", "status": "阶段已验", "stage": "F4-P", "note": "本人收藏、取消和回访帖子，可见性随帖子状态重新裁决。", "source": "features/forum-post-bookmark-personal-library-design.md", "upstream": ["posts", "user"], "code": "Radish.Service/UserPostBookmarkService.cs"},
   {"id": "tag-seo", "parent": "content", "title": "公开标签发现", "status": "阶段已验", "stage": "F4-Q", "note": "标签将公开列表、帖子发现、分享与 SEO 连接在一起，按可见内容生成公开信息。", "source": "features/forum-tag-public-discovery-seo-design.md", "upstream": ["taxonomy", "posts", "seo"]},
   {"id": "recommend", "parent": "content", "title": "个性化推荐", "status": "已后置", "stage": "长期扩展", "note": "公开发现不使用个人权重。登录态热门与推荐已在截取候选前排除禁用帖和双向屏蔽作者，保留既有时间窗口与计分规则。", "source": "planning/backlog.md#discovery-review", "upstream": ["discover"]},
-  {"id": "follow", "parent": "relations", "title": "关注与个人圈子", "status": "已实现", "stage": "Web · /circle", "note": "动态可见性已通过双库回归。动态、关注与粉丝列表可从越界页恢复，旧响应不能覆盖新结果。桌面与移动端已用模拟接口验证。", "source": "features/circle.md#circle-page-recovery", "upstream": ["posts", "block"], "code": "Frontend/radish.client/src/circle/CircleApp.tsx"},
+  {"id": "follow", "parent": "relations", "title": "关注与个人圈子", "status": "已实现", "stage": "Web · /circle", "note": "动态可见性已通过双库回归。列表可从越界页恢复，旧响应不能覆盖新结果。关注和粉丝列表区分总数为零与本页无可见用户。桌面与移动端已用模拟接口验证。", "source": "features/circle.md#circle-page-recovery", "upstream": ["posts", "block"], "code": "Frontend/radish.client/src/circle/CircleApp.tsx"},
   {"id": "chat", "parent": "relations", "title": "聊天与频道", "status": "阶段已验", "stage": "P0–P2 · 正式 /messages", "note": "频道列表、消息收发和撤回构成基础链路。实时推送配合历史补拉，已支持引用、图片、提及与草稿。", "source": "features/chat-app-roadmap.md", "upstream": ["chat-db", "realtime", "uploads"], "code": "Radish.Service/ChatService.cs"},
   {"id": "dm", "parent": "chat", "title": "一对一私聊", "status": "阶段已验", "stage": "F4 · 正式 Web", "note": "按参与者与关系策略建立、恢复会话并读取历史。", "source": "features/chat-direct-conversation-design.md", "upstream": ["chat", "block"], "code": "Radish.Service/DirectConversationService.cs"},
   {"id": "chat-search", "parent": "chat", "title": "消息搜索与定位", "status": "阶段已验", "stage": "F4-C", "note": "在有权读取的消息范围检索历史，再回到原会话目标。", "source": "features/chat-message-search-design.md", "upstream": ["chat"], "code": "Radish.Service/ChatMessageSearchService.cs"},

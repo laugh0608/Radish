@@ -45,7 +45,7 @@ import {
   type CircleTab
 } from './circleRouteState';
 import { createCircleLoader, type CirclePage } from './circleData';
-import { formatCircleDateTime, formatCircleNumber } from './circlePresentation';
+import { circleUserEmptyKeys, formatCircleDateTime, formatCircleNumber } from './circlePresentation';
 import styles from './CircleApp.module.css';
 
 type CircleSummaryLoadState = 'idle' | 'loading' | 'ready' | 'failed';
@@ -378,15 +378,16 @@ function CircleView({ apiBaseUrl, authReady, loggedIn }: CircleViewProps) {
     );
   };
 
-  const renderUsers = () => {
+  const renderUsers = (tab: 'following' | 'followers') => {
     if (userItems.length === 0) {
+      const empty = circleUserEmptyKeys(tab, total);
       return (
         <section className={styles.stateShell}>
           <WebStateSlot
             tone="empty"
-            icon={route.tab === 'following' ? 'mdi:account-heart-outline' : 'mdi:account-group-outline'}
-            title={t(route.tab === 'following' ? 'circle.empty.followingTitle' : 'circle.empty.followersTitle')}
-            description={route.tab === 'following' ? t('circle.followingEmpty') : t('circle.followersEmpty')}
+            icon={tabIcons[tab]}
+            title={t(empty.title)}
+            description={t(empty.description)}
           />
         </section>
       );
@@ -469,7 +470,7 @@ function CircleView({ apiBaseUrl, authReady, loggedIn }: CircleViewProps) {
       );
     }
 
-    return route.tab === 'feed' ? renderFeed() : renderUsers();
+    return route.tab === 'feed' ? renderFeed() : renderUsers(route.tab);
   };
 
   const renderCircleRail = () => {

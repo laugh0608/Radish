@@ -74,6 +74,8 @@ export const zhCommunity = {
   'circle.empty.feedTitle': '暂无关注动态',
   'circle.empty.followingTitle': '暂无关注',
   'circle.empty.followersTitle': '暂无粉丝',
+  'circle.empty.noVisibleUsersTitle': '本页暂无可见用户',
+  'circle.empty.noVisibleUsersDescription': '总数包含暂时无法显示的账号。',
   'circle.loadingTitle': '正在载入圈子',
   'circle.loadingDescription': '正在准备关注动态和关系列表。',
   'circle.authLoadingTitle': '正在检查登录状态',

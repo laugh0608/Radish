@@ -74,6 +74,8 @@ export const enCommunity = {
   'circle.empty.feedTitle': 'No feed updates',
   'circle.empty.followingTitle': 'No following yet',
   'circle.empty.followersTitle': 'No followers yet',
+  'circle.empty.noVisibleUsersTitle': 'No users to show on this page',
+  'circle.empty.noVisibleUsersDescription': 'The total includes accounts you can’t see right now.',
   'circle.loadingTitle': 'Loading circle',
   'circle.loadingDescription': 'Preparing follow updates and relationship lists.',
   'circle.authLoadingTitle': 'Checking sign-in state',
