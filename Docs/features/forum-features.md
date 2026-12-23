@@ -44,7 +44,21 @@ maintenance: living
 
 [发现页](./discover-public-app.md)、[圈子](./circle.md)的关注动态和 `/u/:id` 的公开资料都可回到帖子。`UserFollow/GetMyDistributionFeed` 的 `recommend / hot / newest` 属于社区分发，和论坛的类型流、常规列表排序各有独立参数。
 
-**登录态分发已知问题。** [本地复核](../records/feed-visibility-review-2026-12-23.md)确认，仍已发布且未删除的禁用帖在详情和普通论坛列表中不可读，但关注动态及三类社区分发仍可能返回其正文。热门与推荐在截取候选后排除屏蔽作者，可能遗漏时间窗口内较早的可见帖。
+<a id="feed-visibility"></a>
+
+### 登录态内容分发
+
+关注动态、最新、热门和推荐只返回当前租户内已发布、已启用且未删除的帖子，并排除[双向屏蔽](./circle.md#屏蔽与关系隔离)的作者。禁用帖不计入 `voTotal`，列表也不返回它的标题、摘要或正文。屏蔽关系不改变公开详情本身的阅读资格。
+
+- `UserFollow/GetMyFollowingFeed` 只取仍在关注的作者，按创建时间倒序分页。`UserFollow/GetMyDistributionFeed` 的 `newest` 无须关注，先排置顶帖，再按创建时间倒序。两者均统计全部符合条件的帖子。
+- `hot`（含别名 `hottest`）和 `recommend` 先过滤帖子状态、屏蔽关系和时间窗口，再按创建时间倒序截取最近的可见帖。默认窗口 30 天、上限 500 条。`voTotal` 为截取后的候选数。置顶、计分和分页只作用于这些候选。
+
+2026-12-23 在 SQLite 与 PostgreSQL 17.11 上复验了[原问题](../records/feed-visibility-review-2026-12-23.md)。仓库测试 `UserFollowFeedVisibilityTest` 将候选上限设为 2，覆盖禁用、恢复、租户隔离、双向屏蔽、置顶顺序和跨页总数。相关定向测试 32 项通过，PostgreSQL 专项 58 项通过，两组均含新增的 PostgreSQL 用例。
+
+另以租户 0、9 的模拟登录身份调用控制器并检查序列化结果。两种数据库的结果一致，未经过 HTTP 鉴权、真实账号或浏览器。
+
+- 11 条中禁用 1 条后只剩一页 10 条，两种 ID 的详情均返回业务状态码 404。恢复后重新分为 10 条和 1 条。
+- 最近 500 条均来自被屏蔽作者时，热门和推荐均返回较早的 11 条合格帖。屏蔽名单增至 1,202 位作者时结果一致。
 
 ### 发帖、编辑与草稿
 

@@ -364,6 +364,7 @@ public class UserFollowService : BaseService<UserFollow, UserFollowVo>, IUserFol
             p => p.TenantId == Math.Max(0, tenantId) &&
                  followingIds.Contains(p.AuthorId) &&
                  p.IsPublished &&
+                 p.IsEnabled &&
                  !p.IsDeleted,
             safePageIndex,
             safePageSize,
@@ -403,6 +404,7 @@ public class UserFollowService : BaseService<UserFollow, UserFollowVo>, IUserFol
             var (newestPosts, newestTotal) = await _postService.QueryPageAsync(
                 p => p.TenantId == Math.Max(0, tenantId) &&
                      p.IsPublished &&
+                     p.IsEnabled &&
                      !barrierUserIds.Contains(p.AuthorId) &&
                      !p.IsDeleted,
                 safePageIndex,
@@ -419,9 +421,7 @@ public class UserFollowService : BaseService<UserFollow, UserFollowVo>, IUserFol
             };
         }
 
-        var candidates = (await LoadDistributionCandidatesAsync(tenantId))
-            .Where(post => !barrierUserIds.Contains(post.VoAuthorId))
-            .ToList();
+        var candidates = await LoadDistributionCandidatesAsync(tenantId, barrierUserIds);
         if (candidates.Count == 0)
         {
             return BuildEmptyPagedResult<PostVo>(safePageIndex, safePageSize, 0);
@@ -692,16 +692,19 @@ public class UserFollowService : BaseService<UserFollow, UserFollowVo>, IUserFol
         };
     }
 
-    private async Task<List<PostVo>> LoadDistributionCandidatesAsync(long tenantId)
+    private async Task<List<PostVo>> LoadDistributionCandidatesAsync(long tenantId, List<long> barrierUserIds)
     {
         var maxCandidateCount = NormalizeMaxCandidateCount(_feedDistributionOptions.MaxCandidateCount);
         var hasWindow = _feedDistributionOptions.CandidateWindowDays > 0;
         var windowStart = DateTime.Now.AddDays(-_feedDistributionOptions.CandidateWindowDays);
 
+        // 先排除不可见帖子，再截取最近的候选，避免被屏蔽作者占用名额。
         return await _postService.QueryWithOrderAsync(
             p => p.TenantId == Math.Max(0, tenantId) &&
                  p.IsPublished &&
+                 p.IsEnabled &&
                  !p.IsDeleted &&
+                 !barrierUserIds.Contains(p.AuthorId) &&
                  (!hasWindow || p.CreateTime >= windowStart),
             p => p.CreateTime,
             OrderByType.Desc,
