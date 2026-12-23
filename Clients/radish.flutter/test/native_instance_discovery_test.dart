@@ -287,20 +287,34 @@ void main() {
     }
   });
 
-  test('distinguishes transport and TLS failures without exposing their detail',
-      () async {
-    for (final (error, reason) in [
-      (
-        const HandshakeException('certificate'),
-        InstanceDiscoveryFailure.untrustedCertificate
-      ),
-      (const SocketException('network'), InstanceDiscoveryFailure.network),
-    ]) {
+  for (final (error, reason) in [
+    (
+      const CertificateException('untrusted'),
+      InstanceDiscoveryFailure.untrustedCertificate,
+    ),
+    (
+      const HandshakeException('Connection terminated during handshake'),
+      InstanceDiscoveryFailure.secureConnectionFailed,
+    ),
+    (
+      const HandshakeException('CERTIFICATE_VERIFY_FAILED'),
+      InstanceDiscoveryFailure.secureConnectionFailed,
+    ),
+    (
+      const TlsException('TLS failed'),
+      InstanceDiscoveryFailure.secureConnectionFailed,
+    ),
+    (const SocketException('network'), InstanceDiscoveryFailure.network),
+    (TimeoutException('deadline'), InstanceDiscoveryFailure.timeout),
+  ]) {
+    test('discovery maps $error to ${reason.name} and closes the client',
+        () async {
       final client = _Client(_Response.text(fixture), error: error);
       await expectLater(client.discover(), throwsA(reason));
+      expect(client.requests, hasLength(1));
       expect(client.forceClosed, isTrue);
-    }
-  });
+    });
+  }
 
   testWidgets('the total deadline includes a stalled body', (tester) async {
     final client =

@@ -11,7 +11,7 @@ status: open
 
 1. **[登录态分发可见性](../features/forum-features.md#feed-visibility)已通过双库回归，[圈子分页恢复](../features/circle.md#circle-page-recovery)和[发现页续页](../features/discover-public-app.md#discover-feed-pagination)已通过前端回归。** 后续按[内容发现候选](backlog.md#discovery-review)复评。只有读者需要完全排除已解决问题时，才评估独立筛选。保留“待解决优先”，暂不扩大推荐入口或调整计分。
 2. **有共同受信的 HTTPS 环境后，复验 [Android 默认入口](../frontend/client-server-connection-plan.md#android-notification-return)。** 单独确认启动和清理范围，按 APK 摘要分别验证第五批原包的发现、登录与切站，以及新版默认入口从真实评论通知打开本站帖子、已读隔离和来源返回。同批在手机核对操作提示可见，在平板对照布局。保留严格证书校验。
-3. **断站提示单独评估。** [断站对照](../records/f4-flutter-android-notification-return-2026-12-22.md#对照结果与剩余问题)表明错误提示受反向转发影响。调整共享连接错误分类前单独确认范围。
+3. **[Flutter 断站提示](../frontend/client-server-connection-plan.md#discovery-failures)待 Android 设备复验。** 下次获准复验时，使用包含修复的构建，按[已有对照](../records/f4-flutter-android-notification-return-2026-12-22.md#对照结果与剩余问题)核对停服后保留和撤下反向转发时的提示。与旧包结果分开记录。
 
 ## 条件满足后再启动
 
@@ -36,7 +36,7 @@ status: open
 | 产品 / 平台 | 已成立的结论 | 仍未关闭的边界 |
 | --- | --- | --- |
 | Web（PC / mobile） | 正式 Web 已发布；F4-B 至 F4-Q、F4-S 与 F4-R Web 页面族 / 主题门禁已关闭 | 后续维护、每批候选回归和独立发布 / 部署复核 |
-| Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛返回保护、回答回执、评论通知回流与窄屏布局已通过自动回归 | 新改动仍按影响面复核；共享测试不替代平台验收 |
+| Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛返回保护、回答回执、评论通知回流、窄屏布局与断站提示已通过自动回归 | 新改动仍按影响面复核；共享测试不替代平台验收 |
 | Android | P6 的 `Android UI AVD RC Go` 保留。专用包双 AVD 分批验证登录、切站、进程重建、故障恢复及真实评论通知回流 | 原包与新版默认入口受信 HTTPS 复验、P6-C 真机、正式签名与外部分发 |
 | iOS | P7-C `Simulator Go`、P7-D1 minimal readiness 已关闭 | 无付费会员与测试真机，P7-D2 / D3 暂缓；External TestFlight / App Store 后置 |
 | macOS | P8-B1 工程与 P8-B2 单实例本地运行态 `Go`。应用下限 13.0，双架构 Release 已在 Apple Silicon 复验本地双实例、论坛详情、会话恢复与登录回调 | 最低系统实机兼容性、正式签名与跨版本登录延续、公证、安装包与分发 |
@@ -94,6 +94,7 @@ status: open
 
 ## 最近结论
 
+- 2026-12-23 [Flutter 实例发现](../frontend/client-server-connection-plan.md#discovery-failures)仅在明确的证书异常时提示证书问题，其他 TLS 异常提示安全连接失败。静态分析和 626 项测试通过。本机对照中，握手中断和不受信的自签证书均触发握手异常，自签证书仍被拒绝。
 - 2026-12-23 [Web 发现页](../features/discover-public-app.md#discover-feed-pagination)切换语言后，旧续页不能再跳过内容、覆盖新游标和统计或显示过期错误。桌面与移动端均用模拟接口复现原问题并验证了修复及重试。
 - 2026-12-23 [Web 圈子](../features/circle.md#circle-page-recovery)在列表缩页后保留分区、修正 URL 并重读有效页，旧响应不再覆盖当前结果。关注和粉丝列表区分总数为零与本页无可见用户。桌面和移动端均用模拟接口验证了中英文空态、详情返回、取消关注、屏蔽和重试。真实登录与关系写入未复验。
 - 2026-12-23 按[登录态分发复核](../records/feed-visibility-review-2026-12-23.md)分两步修复。四类列表均在计数和分页前排除禁用帖，热门与推荐在截取候选前排除双向屏蔽作者。[SQLite 与 PostgreSQL 隔离复验](../features/forum-features.md#feed-visibility)覆盖禁用、恢复、分页和候选占满场景。

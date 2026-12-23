@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-23">2026-12-23</time> · dev 基线 <code>a15387fa</code> + 圈子空态修复</small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-23">2026-12-23</time> · dev 基线 <code>36326a36</code> + Flutter 断站提示修复</small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -227,7 +227,7 @@ noscript {display:block;padding:20px}
   {"id": "windows", "parent": "native", "title": "Windows", "status": "已暂停", "stage": "P8-C · readiness", "note": "原 ARM64 VM 盘点仅作历史参考。发布准备期按届时机器复核工具链、空间和用户会话。当前 runtime 为 unsupported 内存壳。", "source": "features/flutter-native-p8c-windows-plan.md", "upstream": ["native-ui"]},
   {"id": "linux", "parent": "native", "title": "Linux", "status": "已暂停", "stage": "P8-D · 平台待建设", "note": "共享 expanded UI 可复用，平台 runtime 为 unsupported 内存壳。认证、安全存储和重启待验。", "source": "planning/current.md", "upstream": ["native-ui"]},
   {"id": "group-gate", "parent": "native", "title": "桌面成组验收", "status": "已暂停", "stage": "P8-E", "note": "发布准备期按 Windows、Linux 平台建设结果与 macOS 既有范围组批验收。", "source": "planning/current.md", "upstream": ["windows", "linux", "macos"]},
-  {"id": "instances", "parent": "native", "title": "官方与自部署实例连接", "status": "分期交付", "stage": "Android 第六批 · 双 AVD 实测", "note": "Android 专用包完成 A → B → A，验证同编号帖子评论、草稿保护与单站故障恢复。原包须在客户端与浏览器均信任的两站复验。macOS 同包双实例主流程已实测。官方端点未开放。", "source": "frontend/client-server-connection-plan.md#android-dual-instance", "upstream": ["android", "macos", "gateway", "auth"], "code": "Clients/radish.flutter/lib/app/native_server_host.dart"},
+  {"id": "instances", "parent": "native", "title": "官方与自部署实例连接", "status": "分期交付", "stage": "双 AVD 实测 · 断站提示共享层已验", "note": "断站提示已通过共享层回归和本机网络对照，Android 设备待复验。此前 Android 专用包完成 A → B → A，验证同编号帖子评论、草稿保护与单站故障恢复。原包须在客户端与浏览器均信任的两站复验。macOS 同包双实例主流程已实测。官方端点未开放。", "source": "frontend/client-server-connection-plan.md#discovery-failures", "upstream": ["android", "macos", "gateway", "auth"], "code": "Clients/radish.flutter/lib/app/native_server_host.dart"},
   {"id": "legacy", "parent": "experience", "title": "历史壳层", "status": "兼容维护", "stage": "产品线收束", "note": "早期桌面壳有不同维护边界。正式产品继续使用 Web 和 Flutter Native。", "source": "frontend/shell-strategy.md", "upstream": []},
   {"id": "webos", "parent": "legacy", "title": "WebOS · /desktop", "status": "兼容维护", "stage": "仅阻断级修复", "note": "保留 Dock、窗口与旧应用入口，供历史兼容和迁移使用。", "source": "frontend/webos-shell-architecture.md", "upstream": ["web-client"], "code": "Frontend/radish.client/src/desktop"},
   {"id": "tauri", "parent": "legacy", "title": "Tauri", "status": "已弃用", "stage": "历史资产", "note": "旧安装壳退出开发、CI、构建、签名、发布和验收范围。", "source": "planning/current.md", "upstream": [], "code": "Clients/radish-tauri"},

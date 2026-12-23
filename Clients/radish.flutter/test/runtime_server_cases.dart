@@ -44,6 +44,7 @@ class _ServerTraffic {
 
   final Map<String, dynamic> document;
   final identities = {_serverA.origin: _serverA, _serverB.origin: _serverB};
+  Exception? discoveryError;
   final requests = <(Uri, _Request)>[];
   final browser = <Uri>[];
   String? callback;
@@ -221,6 +222,10 @@ class _RuntimeClient extends _Client {
       _ => request,
     };
     traffic.requests.add((url, result));
+    final error = traffic.discoveryError;
+    if (url.path == '/connect/radish-instance' && error != null) {
+      throw error;
+    }
     return result;
   }
 

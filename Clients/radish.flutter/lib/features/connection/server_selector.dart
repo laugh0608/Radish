@@ -405,6 +405,8 @@ String discoveryFailureText(InstanceDiscoveryFailure error) => switch (error) {
       InstanceDiscoveryFailure.invalidAddress =>
         '请输入完整的 HTTPS 站点地址，不含路径、参数或账号。',
       InstanceDiscoveryFailure.untrustedCertificate => '无法验证服务器证书，请核对域名和证书。',
+      InstanceDiscoveryFailure.secureConnectionFailed =>
+        '无法建立安全连接，请确认服务器正在运行，并检查网络、域名和证书后重试。',
       InstanceDiscoveryFailure.timeout => '验证超时，请稍后重试。',
       InstanceDiscoveryFailure.network => '无法连接服务器，请检查网络和地址。',
       InstanceDiscoveryFailure.redirect => '服务器要求跳转，请直接填写最终地址。',

@@ -8,6 +8,7 @@ import '../config/app_environment.dart';
 enum InstanceDiscoveryFailure implements Exception {
   invalidAddress,
   untrustedCertificate,
+  secureConnectionFailed,
   timeout,
   network,
   redirect,
@@ -117,8 +118,11 @@ final class NativeInstanceDiscovery {
       return await _request(client, gateway).timeout(_deadline);
     } on TimeoutException {
       throw InstanceDiscoveryFailure.timeout;
-    } on TlsException {
+    } on CertificateException {
       throw InstanceDiscoveryFailure.untrustedCertificate;
+    } on TlsException {
+      // 握手可能在收到证书前中断，不能仅凭 HandshakeException 判定证书不可信。
+      throw InstanceDiscoveryFailure.secureConnectionFailed;
     } on FormatException {
       throw InstanceDiscoveryFailure.invalidResponse;
     } on HttpException {

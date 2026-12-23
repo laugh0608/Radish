@@ -531,6 +531,71 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
                   isTrue);
             }));
 
+    for (final (error, message, size) in [
+      (
+        const HandshakeException('Connection terminated during handshake'),
+        '无法建立安全连接，请确认服务器正在运行，并检查网络、域名和证书后重试。',
+        const Size(390, 844),
+      ),
+      (
+        const CertificateException('untrusted'),
+        '无法验证服务器证书，请核对域名和证书。',
+        const Size(800, 960),
+      ),
+    ]) {
+      testWidgets(
+          '${error.runtimeType} during restore, verification and switch preserves both sites and credentials',
+          (tester) => traffic.run(() async {
+                prepare(tester, size);
+                final active = jsonEncode(_serverA.toJson());
+                final saved = jsonEncode(_serverB.toJson());
+                await preferences.write(activeKey, active);
+                await preferences.write(savedKey, saved);
+                await secure.write(attemptKey, 'pending');
+                await secure.write(sessionKey, 'suspended');
+
+                traffic.discoveryError = error;
+                await launch(tester);
+                expect(find.text('未能恢复服务器'), findsOneWidget);
+                expect(find.text(message), findsOneWidget);
+                expect(traffic.requests.single.$1.origin, _serverA.origin);
+
+                await tap(tester, find.text('重新选择服务器'));
+                await tap(tester, find.text('验证地址'));
+                expect(
+                    find.descendant(
+                        of: find
+                            .byType(size.width < 600 ? BottomSheet : Dialog),
+                        matching: find.text(message)),
+                    findsOneWidget);
+                expect(find.text('确认保存'), findsNothing);
+                expect(find.text('切换到已保存的服务器'), findsNothing);
+
+                traffic.discoveryError = null;
+                await tap(tester, find.text('重新验证'));
+                await tap(tester, find.text('切换到已保存的服务器'));
+                traffic.discoveryError = error;
+                await tap(tester, find.text('确认切换'));
+                expect(
+                    find.descendant(
+                        of: find.byType(AlertDialog),
+                        matching: find.text(message)),
+                    findsOneWidget);
+                expect(find.byType(RadishApp), findsNothing);
+                expect(traffic.browser, isEmpty);
+                // 只复验当前站一次，随后在目标站验证、重试、确认切换。
+                expect(traffic.requests.map((entry) => entry.$1), [
+                  for (final site in [_serverA, _serverB, _serverB, _serverB])
+                    Uri.parse('${site.origin}/connect/radish-instance'),
+                ]);
+                expect(preferences.writes, 2);
+                expect(await preferences.read(activeKey), active);
+                expect(await preferences.read(savedKey), saved);
+                expect(await secure.read(sessionKey), 'suspended');
+                expect(await secure.read(attemptKey), 'pending');
+              }));
+    }
+
     test(
         'the local Android development TLS exception never applies to discovery',
         () async {
@@ -545,14 +610,24 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
       addTearDown(selection.dispose);
       await selection.restore();
       // _Client 未实现 badCertificateCallback，设置证书例外会直接导致测试失败。
-      final client = _Client(_Response.json(document),
-          error: const HandshakeException('untrusted'));
-      await HttpOverrides.runZoned(() => selection.verify(_local),
-          createHttpClient: (_) => client);
-      expect(client.requests.single.path, '/connect/radish-instance');
-      expect(selection.failure, InstanceDiscoveryFailure.untrustedCertificate);
-      expect(selection.candidate, isNull);
-      expect(await preferences.read(savedKey), isNull);
+      for (final (error, reason) in [
+        (
+          const HandshakeException('untrusted'),
+          InstanceDiscoveryFailure.secureConnectionFailed,
+        ),
+        (
+          const CertificateException('untrusted'),
+          InstanceDiscoveryFailure.untrustedCertificate,
+        ),
+      ]) {
+        final client = _Client(_Response.json(document), error: error);
+        await HttpOverrides.runZoned(() => selection.verify(_local),
+            createHttpClient: (_) => client);
+        expect(client.requests.single.path, '/connect/radish-instance');
+        expect(selection.failure, reason);
+        expect(selection.candidate, isNull);
+        expect(await preferences.read(savedKey), isNull);
+      }
     });
 
     testWidgets(
