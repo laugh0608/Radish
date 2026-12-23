@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isApiResponseNotFoundError } from '@radish/http';
 import { Icon } from '@radish/ui/icon';
-import { followUser, getFollowStatus, unfollowUser, type UserFollowStatus } from '@/api/userFollow';
+import { followUser, getFollowStatus, unfollowUser } from '@/api/userFollow';
 import { getOrCreateDirectConversation } from '@/api/chat';
 import { blockUser, unblockUser } from '@/api/userBlock';
 import {
@@ -54,6 +54,7 @@ import {
   resolvePublicProfilePostForumTarget,
   resolvePublicProfileRouteIdentifier,
 } from './publicProfileNavigation';
+import { createProfileRelationship, emptyRelationship } from './profileRelationship';
 import { PublicPetCard } from './PublicPetCard';
 import { CommunityBadgesSection } from './CommunityBadgesSection';
 import { WebStateSlot, type WebStateSlotAction } from '@/components/web-shell';
@@ -244,14 +245,16 @@ export const PublicProfileApp = ({
   const profileRequestIdRef = useRef(0);
   const statsRequestIdRef = useRef(0);
   const contentRequestIdRef = useRef(0);
+  const messageRequestIdRef = useRef(0);
   const messageIntentHandledRef = useRef<string | null>(null);
-  const activeRouteUserIdRef = useRef(route.userId);
-  activeRouteUserIdRef.current = route.userId;
   const displayTimeZone = useMemo(() => getBrowserTimeZoneId(DEFAULT_TIME_ZONE), []);
   const authAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const currentUserId = useUserStore((state) => state.userId);
+  const tenantId = useUserStore((state) => state.tenantId);
   const loggedIn = authAuthenticated && currentUserId.trim().length > 0;
-  const [profile, setProfile] = useState<PublicUserProfile | null>(null);
+  const [loadedProfile, setProfile] = useState<PublicUserProfile | null>(null);
+  // 路由先于资料请求切换。不能用上一位用户的公开 ID 重写新地址或发起关系操作。
+  const profile = loadedProfile && isCurrentProfileHeadSource(route, loadedProfile) ? loadedProfile : null;
   const [stats, setStats] = useState<PublicUserStats | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -266,14 +269,21 @@ export const PublicProfileApp = ({
   const [profileReloadToken, setProfileReloadToken] = useState(0);
   const [statsReloadToken, setStatsReloadToken] = useState(0);
   const [contentReloadToken, setContentReloadToken] = useState(0);
-  const [followStatus, setFollowStatus] = useState<UserFollowStatus | null>(null);
-  const [followLoading, setFollowLoading] = useState(false);
-  const [followError, setFollowError] = useState<string | null>(null);
+  const [relationship, setRelationship] = useState(emptyRelationship);
+  const [requests] = useState(() => createProfileRelationship(setRelationship, (kind, message) => {
+    if (kind === 'read') log.warn('PublicProfileApp', '加载公开主页关注状态失败', message);
+    if (kind === 'follow') log.warn('PublicProfileApp', '更新公开主页关注状态失败', message);
+    if (kind === 'block') log.warn('PublicProfileApp', '更新用户屏蔽关系失败', message);
+  }));
+  const {
+    status: followStatus,
+    loading: followLoading,
+    error: followError,
+    action: relationshipAction,
+    pending: relationshipPending,
+  } = relationship;
   const [messageLoading, setMessageLoading] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
-  const [relationshipReloadToken, setRelationshipReloadToken] = useState(0);
-  const [relationshipAction, setRelationshipAction] = useState<'block' | 'unblock' | null>(null);
-  const [relationshipPending, setRelationshipPending] = useState(false);
 
   useEffect(() => {
     pageRef.current?.scrollTo({ top: 0, behavior: 'auto' });
@@ -282,13 +292,7 @@ export const PublicProfileApp = ({
   useEffect(() => {
     messageIntentHandledRef.current = null;
     setMessageError(null);
-    setRelationshipAction(null);
-  }, [route.userId]);
-
-  useEffect(() => subscribeUserInteractionChanged(() => {
-    setRelationshipReloadToken((current) => current + 1);
-    setMessageError(null);
-  }), []);
+  }, [route.userId, currentUserId, tenantId]);
 
   useEffect(() => {
     if (!relationshipAction) {
@@ -297,12 +301,12 @@ export const PublicProfileApp = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !relationshipPending) {
-        setRelationshipAction(null);
+        requests.select(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [relationshipAction, relationshipPending]);
+  }, [relationshipAction, relationshipPending, requests]);
 
   useEffect(() => {
     const requestId = ++profileRequestIdRef.current;
@@ -406,43 +410,31 @@ export const PublicProfileApp = ({
   }, [onNavigate, profile, profileRouteIdentifier, route.intent, route.page, route.tab, route.userId]);
 
   const isOwnProfile = Boolean(profile && loggedIn && String(profile.voUserId) === currentUserId);
+  const invalidateMessage = useCallback(() => {
+    messageRequestIdRef.current++;
+  }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    setFollowStatus(null);
-    setFollowError(null);
-
-    if (!profile || !loggedIn || isOwnProfile) {
-      setFollowLoading(false);
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    setFollowLoading(true);
-    getFollowStatus(profile.voUserId, t)
-      .then((status) => {
-        if (!cancelled) {
-          setFollowStatus(status);
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          const message = error instanceof Error ? error.message : String(error);
-          setFollowError(message);
-          log.warn('PublicProfileApp', '加载公开主页关注状态失败', message);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setFollowLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
+  useLayoutEffect(() => {
+    setMessageLoading(false);
+    void requests.attach(profile && loggedIn && !isOwnProfile ? () => getFollowStatus(profile.voUserId, t) : null);
+    const refresh = () => {
+      invalidateMessage();
+      setMessageLoading(false);
+      setMessageError(null);
+      void requests.refresh();
     };
-  }, [isOwnProfile, loggedIn, profile, relationshipReloadToken, t]);
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) refresh();
+    };
+    const unsubscribe = subscribeUserInteractionChanged(refresh);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      invalidateMessage();
+      requests.detach();
+      unsubscribe();
+      window.removeEventListener('pageshow', restore);
+    };
+  }, [currentUserId, tenantId, profile, loggedIn, isOwnProfile, requests, invalidateMessage, t]);
 
   useEffect(() => {
     const requestId = ++contentRequestIdRef.current;
@@ -528,7 +520,7 @@ export const PublicProfileApp = ({
   );
 
   const publicHeadSnapshot = useMemo(() => {
-    if (!profile || !isCurrentProfileHeadSource(route, profile)) {
+    if (!profile) {
       return null;
     }
 
@@ -594,6 +586,7 @@ export const PublicProfileApp = ({
     if (
       !profile
       || messageLoading
+      || relationshipPending
       || isOwnProfile
       || (loggedIn && followStatus?.voCanDirectMessage !== true)
     ) {
@@ -610,10 +603,12 @@ export const PublicProfileApp = ({
       return;
     }
 
+    const request = ++messageRequestIdRef.current;
     setMessageLoading(true);
     setMessageError(null);
     try {
       const conversation = await getOrCreateDirectConversation(profile.voUserId);
+      if (request !== messageRequestIdRef.current) return;
       const channelId = normalizeEntityId(conversation.voChannelId);
       if (!channelId) {
         throw new Error(t('profile.public.messageStartFailed'));
@@ -621,13 +616,14 @@ export const PublicProfileApp = ({
 
       window.location.href = buildMessagesPath({ channelId });
     } catch (error) {
+      if (request !== messageRequestIdRef.current) return;
       const message = error instanceof Error ? error.message : t('profile.public.messageStartFailed');
       setMessageError(message);
       log.warn('PublicProfileApp', '从公开个人页发起私聊失败', message);
     } finally {
-      setMessageLoading(false);
+      if (request === messageRequestIdRef.current) setMessageLoading(false);
     }
-  }, [followStatus?.voCanDirectMessage, isOwnProfile, loggedIn, messageLoading, profile, profileRouteIdentifier, t]);
+  }, [followStatus?.voCanDirectMessage, isOwnProfile, loggedIn, messageLoading, profile, profileRouteIdentifier, relationshipPending, t]);
 
   useEffect(() => {
     if (route.intent !== 'message' || !profile || !loggedIn || isOwnProfile) {
@@ -678,69 +674,43 @@ export const PublicProfileApp = ({
       return;
     }
 
-    setFollowLoading(true);
-    setFollowError(null);
-    try {
-      const nextStatus = followStatus?.voIsFollowing
-        ? await unfollowUser(profile.voUserId, t)
-        : await followUser(profile.voUserId, t);
-      setFollowStatus(nextStatus);
-
-      if (route.intent === 'follow') {
-        onNavigate({
-          kind: 'detail',
-          userId: profileRouteIdentifier,
-          tab: route.tab,
-          page: route.page,
-        }, { replace: true, preserveSourceState: true });
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      setFollowError(message);
-      log.warn('PublicProfileApp', '更新公开主页关注状态失败', message);
-    } finally {
-      setFollowLoading(false);
-    }
+    const sourceUrl = window.location.href;
+    await requests.toggleFollow(
+      () => followStatus?.voIsFollowing
+        ? unfollowUser(profile.voUserId, t)
+        : followUser(profile.voUserId, t),
+      () => {
+        if (route.intent === 'follow' && window.location.href === sourceUrl) {
+          onNavigate({
+            kind: 'detail',
+            userId: profileRouteIdentifier,
+            tab: route.tab,
+            page: route.page,
+          }, { replace: true, preserveSourceState: true });
+        }
+      },
+    );
   };
 
   const handleRelationshipAction = async () => {
     const targetUserPublicId = profile?.voPublicId?.trim();
-    if (!targetUserPublicId || !relationshipAction || relationshipPending) {
-      return;
-    }
+    if (!targetUserPublicId || !loggedIn || isOwnProfile) return;
 
-    setRelationshipPending(true);
-    setFollowError(null);
-    const targetRouteUserId = route.userId;
-    try {
-      const operationKey = getStableUserInteractionOperationKey(relationshipAction, targetUserPublicId);
-      const result = relationshipAction === 'block'
+    await requests.confirm(async action => {
+      invalidateMessage();
+      setMessageLoading(false);
+      setMessageError(null);
+      const operationKey = getStableUserInteractionOperationKey(action, targetUserPublicId);
+      const result = action === 'block'
         ? await blockUser(targetUserPublicId, operationKey, t)
         : await unblockUser(targetUserPublicId, operationKey, t);
-      completeUserInteractionOperation(relationshipAction, targetUserPublicId);
-      if (activeRouteUserIdRef.current === targetRouteUserId) {
-        setFollowStatus((current) => current ? {
-          ...current,
-          voIsFollowing: false,
-          voIsFollower: false,
-          voCanFollow: result.voCapabilities.voCanFollow,
-          voCanDirectMessage: result.voCapabilities.voCanDirectMessage,
-          voCanInteract: result.voCapabilities.voCanInteract,
-          voInteractionUnavailable: result.voCapabilities.voInteractionUnavailable,
-          voIsBlockedByCurrentUser: result.voCapabilities.voIsBlockedByCurrentUser,
-        } : current);
-        setRelationshipAction(null);
-      }
-      publishUserInteractionChanged({
-        voRelationshipVersion: result.voRelationshipVersion,
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      setFollowError(message);
-      log.warn('PublicProfileApp', '更新用户屏蔽关系失败', message);
-    } finally {
-      setRelationshipPending(false);
-    }
+
+      // 离开主页后仍需完成原操作并通知同账号页面，不能代新账号清理或广播。
+      completeUserInteractionOperation(action, targetUserPublicId, { accountKey: currentUserId.trim(), operationKey });
+      const viewer = useUserStore.getState();
+      if (!useAuthStore.getState().isAuthenticated || viewer.userId !== currentUserId || viewer.tenantId !== tenantId) return;
+      publishUserInteractionChanged({ voRelationshipVersion: result.voRelationshipVersion });
+    });
   };
 
   const handleBackLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -900,7 +870,7 @@ export const PublicProfileApp = ({
                             type="button"
                             className={styles.primaryButton}
                             onClick={() => void handleStartMessage()}
-                            disabled={messageLoading || (loggedIn && followStatus?.voCanDirectMessage !== true)}
+                            disabled={messageLoading || relationshipPending || (loggedIn && followStatus?.voCanDirectMessage !== true)}
                           >
                             <Icon icon={messageLoading ? 'mdi:progress-clock' : 'mdi:message-text-outline'} size={16} />
                             <span>{messageLoading
@@ -915,7 +885,7 @@ export const PublicProfileApp = ({
                             type="button"
                             className={styles.secondaryButton}
                             onClick={() => void handleToggleFollow()}
-                            disabled={followLoading || (loggedIn && followStatus?.voCanFollow !== true)}
+                            disabled={followLoading || relationshipPending || (loggedIn && followStatus?.voCanFollow !== true)}
                             aria-pressed={loggedIn ? followStatus?.voIsFollowing === true : undefined}
                           >
                             <Icon icon={followStatus?.voIsFollowing ? 'mdi:account-check-outline' : 'mdi:account-plus-outline'} size={16} />
@@ -929,7 +899,7 @@ export const PublicProfileApp = ({
                           </button>
                         ) : null}
                         {!isOwnProfile && loggedIn && followStatus?.voIsBlockedByCurrentUser ? (
-                          <button type="button" className={styles.secondaryButton} onClick={() => setRelationshipAction('unblock')}>
+                          <button type="button" className={styles.secondaryButton} onClick={() => requests.select('unblock')}>
                             <Icon icon="mdi:shield-check-outline" size={16} />
                             <span>{t('userBlock.action.unblock')}</span>
                           </button>
@@ -939,7 +909,7 @@ export const PublicProfileApp = ({
                           && followStatus
                           && !followStatus.voInteractionUnavailable
                           && profile?.voPublicId ? (
-                            <button type="button" className={styles.secondaryButton} onClick={() => setRelationshipAction('block')}>
+                            <button type="button" className={styles.secondaryButton} onClick={() => requests.select('block')}>
                               <Icon icon="mdi:account-cancel-outline" size={16} />
                               <span>{t('userBlock.action.block')}</span>
                             </button>
@@ -970,7 +940,16 @@ export const PublicProfileApp = ({
                       {shareState === 'success' ? t('profile.public.shareSuccess') : t('profile.public.shareFailed')}
                     </p>
                   ) : null}
-                  {followError ? <p className={styles.followFeedback} role="status">{followError}</p> : null}
+                  {followError && !relationshipAction ? (
+                    <div className={styles.followFeedback} role="status">
+                      {followError}
+                      {!followStatus && (
+                        <button type="button" className={styles.inlineLinkButton} onClick={() => void requests.refresh()}>
+                          {t('common.retry')}
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
                   {messageError ? (
                     <p className={styles.messageFeedback} role="alert">
                       {messageError} {t('profile.public.messageRetryHint')}
@@ -1262,8 +1241,9 @@ export const PublicProfileApp = ({
               <li>{t('userBlock.confirm.directImpact')}</li>
               <li>{t('userBlock.confirm.publicImpact')}</li>
             </ul>
+            {followError && <p role="alert">{followError}</p>}
             <div className={styles.relationshipConfirmActions}>
-              <button type="button" autoFocus disabled={relationshipPending} onClick={() => setRelationshipAction(null)}>
+              <button type="button" autoFocus disabled={relationshipPending} onClick={() => requests.select(null)}>
                 {t('common.cancel')}
               </button>
               <button

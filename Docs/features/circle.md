@@ -111,7 +111,7 @@ Radish.Api/Controllers/UserFollowController.cs
 - 屏蔽与双方已有 `UserFollow` 软删除处于同一 Main 事务；解除屏蔽不会恢复任何一方关注，也不会恢复屏蔽前的 feed、通知或私信请求。
 - `feed / following / followers`、关系摘要和关系推荐都排除任一方向屏蔽。屏蔽期间新关注请求使用稳定 `UserBlock.InteractionUnavailable` 拒绝。
 - 屏蔽不删除公开主页、帖子或评论。执行者本人可以在 `/me/blocked` 查看方向和时间；目标用户及公共接口只得到通用不可互动状态，不能得知谁执行了屏蔽。
-- 关系版本变化后页面重新读取摘要、列表和动作能力；Back / Forward 或本地缓存不能恢复旧的可写状态。
+- 收到关系变更通知后，圈子重新读取摘要和列表，[公开主页](./user-block-relationship-isolation-design.md#profile-relationship)重新读取关注状态和动作能力。Back / Forward 或本地缓存不能恢复旧的可写状态。
 
 ## 维护约束
 

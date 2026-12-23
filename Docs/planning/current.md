@@ -94,6 +94,7 @@ status: open
 
 ## 最近结论
 
+- 2026-12-23 [Web 公开主页](../features/user-block-relationship-isolation-design.md#profile-relationship)在屏蔽后重读互动权限和关注者数，迟到的关注响应不能覆盖新状态，切换用户时旧资料不再改回地址。桌面与移动 Web 各通过 13 个模拟场景，真实登录与持久化关系写入仍待联验。
 - 2026-12-23 [Flutter 实例发现](../frontend/client-server-connection-plan.md#discovery-failures)仅在明确的证书异常时提示证书问题，其他 TLS 异常提示安全连接失败。静态分析和 626 项测试通过。本机对照中，握手中断和不受信的自签证书均触发握手异常，自签证书仍被拒绝。
 - 2026-12-23 [Web 发现页](../features/discover-public-app.md#discover-feed-pagination)切换语言后，旧续页不能再跳过内容、覆盖新游标和统计或显示过期错误。桌面与移动端均用模拟接口复现原问题并验证了修复及重试。
 - 2026-12-23 [Web 圈子](../features/circle.md#circle-page-recovery)在列表缩页后保留分区、修正 URL 并重读有效页，旧响应不再覆盖当前结果。关注和粉丝列表区分总数为零与本页无可见用户。桌面和移动端均用模拟接口验证了中英文空态、详情返回、取消关注、屏蔽和重试。真实登录与关系写入未复验。

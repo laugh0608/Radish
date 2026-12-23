@@ -38,6 +38,13 @@ test('关系失效同步只广播版本并保留稳定 operation key', () => {
   assert.doesNotMatch(syncSource, /isBlockedByCurrentUser/);
 });
 
+test('公开主页在地址规范化和关系读取前排除上一位用户的资料', () => {
+  // publicHead.test.ts 覆盖数字 ID、公开 ID 与错配。此处约束同一份校验后的资料用于路由和关系动作。
+  assert.match(profileSource, /const profile = loadedProfile && isCurrentProfileHeadSource\(route, loadedProfile\) \? loadedProfile : null/);
+  assert.match(profileSource, /resolvePublicProfileRouteIdentifier\(profile, route\.userId\)/);
+  assert.match(profileSource, /requests\.attach\(profile && loggedIn && !isOwnProfile/);
+});
+
 test('公开主页与 Direct 应共同消费 UserBlock 权威契约', () => {
   assert.match(profileSource, /blockUser/);
   assert.match(profileSource, /voCanDirectMessage/);

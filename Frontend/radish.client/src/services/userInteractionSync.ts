@@ -15,7 +15,6 @@ const BROADCAST_CHANNEL_NAME = 'radish:user-interaction';
 const STORAGE_EVENT_KEY = 'radish:user-interaction:revision';
 const listeners = new Set<UserInteractionListener>();
 const memoryOperationKeys = new Map<string, string>();
-const latestVersionByAccount = new Map<string, string>();
 let channel: BroadcastChannel | null = null;
 let browserListenersReady = false;
 
@@ -37,28 +36,9 @@ function buildOperationStorageKey(
   return `${OPERATION_STORAGE_PREFIX}:${accountKey}:${action}:${targetUserPublicId}`;
 }
 
-function normalizeVersion(value: string): string {
-  const normalized = value.trim().replace(/^0+(?=\d)/, '');
-  return /^\d+$/.test(normalized) ? normalized : '';
-}
-
-function isNewerVersion(current: string | undefined, incoming: string): boolean {
-  if (!current) {
-    return true;
-  }
-  return incoming.length !== current.length
-    ? incoming.length > current.length
-    : incoming > current;
-}
-
 function emit(change: UserInteractionChangedVo): void {
-  const accountKey = getAccountKey();
-  const incoming = normalizeVersion(change.voRelationshipVersion);
-  if (!incoming || !isNewerVersion(latestVersionByAccount.get(accountKey), incoming)) {
-    return;
-  }
-
-  latestVersionByAccount.set(accountKey, incoming);
+  // 版本只在同一条屏蔽关系内递增。广播没有目标身份，不能按账号比较版本。
+  if (!/^\d+$/.test(change.voRelationshipVersion.trim())) return;
   listeners.forEach((listener) => listener(change));
 }
 
@@ -136,11 +116,17 @@ export function getStableUserInteractionOperationKey(
 export function completeUserInteractionOperation(
   action: UserInteractionAction,
   targetUserPublicId: string,
+  completed?: { accountKey: string; operationKey: string },
 ): void {
-  const storageKey = buildOperationStorageKey(getAccountKey(), action, targetUserPublicId);
-  memoryOperationKeys.delete(storageKey);
+  const storageKey = buildOperationStorageKey(completed?.accountKey ?? getAccountKey(), action, targetUserPublicId);
+  const operationKey = completed?.operationKey;
+  if (!operationKey || memoryOperationKeys.get(storageKey) === operationKey) {
+    memoryOperationKeys.delete(storageKey);
+  }
   try {
-    window.localStorage.removeItem(storageKey);
+    if (!operationKey || window.localStorage.getItem(storageKey) === operationKey) {
+      window.localStorage.removeItem(storageKey);
+    }
   } catch {
     // 内存副本已经清理；存储不可用时无需额外兜底。
   }
@@ -158,6 +144,8 @@ export function publishUserInteractionChanged(change: UserInteractionChangedVo):
     channel.postMessage(payload);
   } else {
     try {
+      // 相邻两次变更可能同版本，重复写入相同值不会产生 storage 事件。
+      window.localStorage.removeItem(STORAGE_EVENT_KEY);
       window.localStorage.setItem(STORAGE_EVENT_KEY, JSON.stringify(payload));
     } catch {
       // 当前标签页已经完成失效通知，跨标签页通道不可用时等待返回/刷新校准。
