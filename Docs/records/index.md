@@ -8,6 +8,7 @@ maintenance: living
 
 ## 近期验收与专题
 
+- [12 月 22–23 日提交与文档复核](day-end-doc-review-2026-12-23.md) · [登录态分发问题复现](feed-visibility-review-2026-12-23.md) · [修复与双库回归](../features/forum-features.md#feed-visibility)
 - [Android 双站真实评论通知回流与默认入口证书对照](f4-flutter-android-notification-return-2026-12-22.md)
 - [12 月文档整改与固定文档同步复核](document-governance-review-2026-12-22.md)
 - [12 月 16–17 日提交与复核](day-end-doc-review-2026-12-17.md) · [Gateway 发现与 JWKS](gateway-oidc-https-2026-12-17.md)

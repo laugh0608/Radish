@@ -96,7 +96,7 @@ maintenance: living
 - 需要正式切换 `PublicId` 的对象按 [ID 与联邦路线图](/architecture/id-and-federation-roadmap) 推进；当前要求先保证仍暴露的 LongId 字符串安全。
 - 当前已进入 PublicId 首批的对象：
   - `Post.PublicId`：公开 forum 详情、分享、canonical、通知和回流优先使用。
-  - `User.PublicId`：公开主页和公开榜单用户跳转优先使用；公开帖子 / 评论 / 统计等内部接口仍使用 LongId 字符串。
+  - 公开主页、榜单用户跳转及主页的帖子、评论和统计查询优先使用 `User.PublicId`。关注与私聊仍按接口要求传递内部用户 ID 字符串，详见[用户身份语义](../architecture/user-identity-semantics.md#profile-identifiers)。
 - 用户公开展示不使用登录名或邮箱。公开页面、公开榜单、提及搜索和关系链结果优先展示 `DisplayName#PublicIndex` 派生出的 `DisplayHandle`；`PublicIndex` 只用于展示、搜索和人工辨识，不替代 `PublicId` 作为公开路由主键。
 
 ## 3. 当前模块索引
@@ -127,7 +127,8 @@ maintenance: living
 
 对应范围：
 
-- 社区分发
+- [公开发现](../features/discover-public-app.md#discover-feed-pagination)的 `PublicDiscover/GetFeed` 按时间和游标续读。待解决优先问答进入 `Post/GetList`，排序为 `pending`，仍保留已解决问题。
+- [登录态分发](../features/forum-features.md#feed-visibility)使用 `UserFollow/GetMyFollowingFeed` 与 `UserFollow/GetMyDistributionFeed`。禁用帖不计入总数，热门与推荐在截取候选前排除双向屏蔽作者。
 - 帖子 / 评论
 - 投票 / 问答 / 抽奖
 - 公开与登录态下的核心论坛接口
@@ -140,7 +141,7 @@ maintenance: living
 
 - 当前用户资料
 - 公开资料：`User/GetPublicProfile` 的 `identifier` 支持 `usr_...` PublicId 与旧 LongId 字符串双读，返回 `UserPublicProfileVo.VoPublicId / VoPublicIndex / VoDisplayName / VoDisplayHandle / VoUserId`，以及只读安全投影 `VoCurrentLevel / VoCurrentLevelName`；不返回经验、进度、排名或冻结状态
-- 公开资料内容：`User/GetPublicUserStats`、`Post/GetPublicUserPosts`、`Comment/GetPublicUserComments` 均使用 `identifier` 查询公开用户内容，公开页面不得再通过 `UserPublicProfileVo.VoUserId` 串接后续请求
+- 公开资料内容使用 `User/GetPublicUserStats`、`Post/GetPublicUserPosts` 和 `Comment/GetPublicUserComments`。三者均通过 `identifier` 查询，优先使用公开 ID，不从 `VoUserId` 拼接这三类内容请求。登录后的关系操作另按现有接口传入目标用户 ID。
 - 当前用户资料：`User/GetMyProfile` 返回 `VoPublicId / VoPublicIndex / VoDisplayHandle`，同时保留本人可见的 `VoUserName / VoUserEmail`
 - 提及搜索：`User/SearchForMention` 只面向登录态用户，搜索范围限定为 `DisplayName`、`PublicIndex`、完整 `DisplayName#PublicIndex` 或 `PublicId`；不得把 `LoginName`、`Email` 或内部 `Id` 做普通用户公开搜索字段
 - 我的浏览历史 / 最近访问
@@ -227,6 +228,7 @@ Console 用户详情另提供 `PUT /api/v1/User/DisableAccount/{id}`。操作者
 - `POST UserBlock/Block`：以目标 `usr_...` PublicId 和 8–160 字符 `operationKey` 建立屏蔽；同键同参数幂等回放，同键异参冲突。
 - `POST UserBlock/Unblock`：只解除当前用户自己建立的方向关系；不恢复关注、Direct 请求、历史通知或其他关系状态。
 - `GET UserBlock/GetMine?pageIndex=&pageSize=`：只返回当前用户主动屏蔽的用户，不提供“谁屏蔽了我”查询。
+- `UserFollow/GetFollowStatus?targetUserId=` 读取当前关系和互动能力。关注和发起私聊用字符串形式的内部用户 ID，屏蔽操作用公开 ID。公开主页收到 `UserBlock.InteractionUnavailable` 后重读关系，其他冲突按各自的业务码处理。[双账号复验](public-navigation-regression.md#profile-denial-check)
 
 `UserBlock` 是 Main 库唯一真相源。任一方向存在有效屏蔽时，关注、圈子关系流、Direct 请求与发送、Reaction、Pin、阅读回执及关系型通知统一按服务端 `IUserInteractionPolicyService` 阻断或裁剪；公开资料和原本公开的论坛内容不会因此删除。旧 `DirectConversation/Block/{channelId}` 与 `Unblock/{channelId}` 只作为迁移兼容转发，新消费者使用 UserBlock API。前端统一从 `@radish/http` 消费 `user-block-contract.ts` 导出的契约；目标用户只接收通用 `UserBlock.InteractionUnavailable`，不能由响应推断屏蔽方向。
 

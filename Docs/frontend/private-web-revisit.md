@@ -1,8 +1,12 @@
+---
+maintenance: living
+---
+
 # 纯 Web 私域复访入口设计说明
 
 > 状态：执行中
 >
-> 最后更新：2026-12-07（Asia/Shanghai）
+> 最后更新：2026-12-23（Asia/Shanghai）
 >
 > 本文说明纯 Web 登录态私域复访入口的当前设计边界。阶段进度、验证流水和日结记录不写入本文。
 
@@ -135,7 +139,7 @@ WebOS `/desktop` 继续保留聊天、通知中心、个人中心、萝卜坑、
 复用能力：
 
 - 通知页面、Workbench、正式 Web header 与 WebOS Dock 复用 `Frontend/radish.client/src/apps/notification/NotificationCenter.tsx`、`notificationStore` 和 `notificationInboxSync`，不各自维护未读真值。
-- 圈子入口复用 `UserFollow` 关注关系接口，帖子入口优先使用 `Post.PublicId`，用户入口优先使用 `User.PublicId`。
+- 圈子入口复用 `UserFollow` 关注关系接口，帖子入口优先使用 `Post.PublicId`，用户入口优先使用 `User.PublicId`。返回时按[当前分区总数](../features/circle.md#circle-page-recovery)修正越界页码，保留原分区。有效页没有可见用户时保留翻页入口。
 - 消息入口复用 `Frontend/radish.client/src/apps/chat/ChatApp.tsx` 和 `ChatHub`。
 - 公开来源返回复用 `publicRouteNavigation` 的一次性来源转交。
 - 我的状态入口复用 `meRouteState`、`authReturnPath` 和正式 Web `/me/*` 子路径，不复用 WebOS `ProfileApp` 顶层窗口壳。
@@ -148,7 +152,7 @@ WebOS `/desktop` 继续保留聊天、通知中心、个人中心、萝卜坑、
 - 路由与登录恢复：`authReturnPath.test.ts`、`entryRoute.test.ts`。
 - 我的状态与个人中心：`meRouteState.test.ts`、`authReturnPath.test.ts`、`entryRoute.test.ts`、`realUsagePathContracts.test.ts`。
 - 商城私域与购买回流：`shopRouteState.test.ts`、`authReturnPath.test.ts`、`entryRoute.test.ts`、`notificationNavigation.test.ts`、`realUsagePathContracts.test.ts`。
-- 圈子入口：`circleRouteState.test.ts`、`authReturnPath.test.ts`、`publicRouteNavigation.test.ts`。
+- 圈子入口使用 `circleRouteState.test.ts`、`authReturnPath.test.ts` 和 `publicRouteNavigation.test.ts` 验证路由。分页恢复、异步刷新与空态分别见 `circleData.test.ts`、`circlePresentation.test.ts`。关系写入与来源返回按[双账号清单](../guide/public-navigation-regression.md#profile-denial-check)复验。
 - 电子宠物入口与展示派生：`authReturnPath.test.ts`、`entryRoute.test.ts`、`petPresentation.test.ts`。
 - 通知权威状态与分流：`notificationInbox.test.ts`、`notificationNavigation.test.ts`。
 - 正式 Web 私聊与 Hub 生命周期：`chatDirectConversationStatic.test.ts`、`messagesRouteState.test.ts`。

@@ -83,9 +83,9 @@ npm run validate:candidate
   - 将 Git `core.hooksPath` 指向仓库内的 `.githooks`
   - 启用 `pre-commit` 与 `commit-msg` 本地拦截
 - `check:docs`
-  - `./Scripts/check-docs.sh` 校验 `CLAUDE.md` 三行指针、根治理文件和 `Docs/` 文本卫生、已有 Frontmatter 的受控值，检查全仓 Markdown 相对链接与本机路径，以及固定文档 slug 冲突。包括未跟踪且未忽略的 Markdown 文件，存量无元数据的页面仍可通过。
+  - `./Scripts/check-docs.sh` 校验 `CLAUDE.md` 三行指针、根治理文件和 `Docs/` 文本卫生。受控元数据字段在 `Docs/` 内已有文件头的 Markdown 中校验。相对链接和本机路径检查覆盖仓库已跟踪、未跟踪且未忽略的 `.md` 文件，另枚举 `Docs/` 实际目录，包含其中被 Git 忽略的 Markdown。
   - 复用仓库卫生检查器，阻断非法 UTF-8、UTF-8 BOM、`U+FFFD`、常见乱码特征、错误换行和缺失末尾换行；该专用入口不输出篇幅治理提醒
-  - `npm run check:markdown-links:self-test` 复核链接与 slug 正反例。普通站内路由、外部网址、锚点和代码示例不按仓库文件检查。固定文档检查涵盖真实路径、目录节点和 80 字符截断，未连接数据库，无法证明线上 slug 可用或旧链接没有丢失。
+  - `npm run check:markdown-links:self-test` 复核链接与固定页冲突正反例。普通站内路由、外部网址、锚点和代码示例不按仓库文件检查。固定页排除各级 `README.md`，检查 `index.md` 归并后的路径键冲突，以及真实页面和生成目录的空 slug、归一化与 80 字符截断冲突。该检查不连接数据库，也不核对旧链接是否保留。
 - `check:repo-hygiene`
   - 全量检查仓库已跟踪文本文件的 UTF-8 / BOM / 换行符 / 末尾换行 / 尾随空格
   - 适合治理历史文本问题时使用

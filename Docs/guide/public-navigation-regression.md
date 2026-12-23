@@ -26,6 +26,21 @@ maintenance: living
 - 登录态识别：直接打开 `/u/:id` 时，公开壳层也会完成认证初始化；登录用户查看自己主页时，不会因为 `userStore` 未预热而误显示关注按钮
 - 公开个人页分享：`/u/:id` 顶部复制入口应优先复制 `/u/usr_...` canonical 链接，不包含 `/desktop`、窗口参数或临时来源状态；嵌入浏览器 / 权限受限上下文应走同步 textarea fallback，避免误报复制失败
 
+<a id="profile-denial-check"></a>
+
+### 双账号复验互动拒绝
+
+沿用[圈子联验](../features/circle.md#circle-live-relationships)的本机隔离环境和两个独立登录会话，记录两人原有的关注与私聊会话。桌面与移动 Web 交换角色，每个入口单独验证。
+
+1. A 打开 B 的公开主页，确认可以关注、发消息。B 在自己的会话屏蔽 A。保持 A 的页面打开，在关系通知到达前点“关注”。解除屏蔽、重读并确认可互动后，重新屏蔽，改点“发消息”。若通知已使按钮禁用，本次只能证明通知刷新，需另取样本验证拒绝路径。
+2. 以 `UserFollow/Follow` 或 `DirectConversation/GetOrCreate` 返回 `UserBlock.InteractionUnavailable` 为起点，核对页面立即禁用互动，撤下旧计数和屏蔽入口，主动读取 `GetFollowStatus`。记录拒绝、重读和通知的先后。只看 HTTP 409 无法区分业务原因。
+3. 读回后仅按服务端权限显示操作。A 看不到屏蔽方向或私聊重试提示，没有新增关注或会话。让旧的关注或私聊回执晚到，检查按钮、计数和地址保持正确。解除屏蔽后不自动恢复原关注。
+4. 单列[模拟异常回归](../features/user-block-relationship-isolation-design.md#profile-interaction-denied)。重读失败时重试只读关系，不重发写入。普通网络错误及其他冲突仍允许重试原操作。
+
+### 从圈子进入与返回
+
+从 `/circle` 的动态、关注和粉丝分区分别进入帖子或主页，返回后保留原分区和有效页码。列表缩页时按该列表的 `voTotal` 修正地址，必要时重新读取有效末页。总数大于零但本页无可见用户时保留页码和翻页入口。切换分区后，迟到的摘要、列表或错误不得覆盖当前视图。[分页恢复与异步刷新](../features/circle.md#circle-page-recovery)
+
 ## 公开榜单
 
 - 公开榜单：`/leaderboard` 与 `/leaderboard/:type` 直链在公开壳层下打开时，会直接进入榜单阅读页，而不是回到桌面 `Shell`
@@ -53,8 +68,9 @@ maintenance: living
 ## 公开社区分发页
 
 - 公开分发页：`/discover` 直链在公开壳层下打开时，会直接进入公开社区分发页，而不是回到桌面 `Shell`
-- 聚合跳转：forum / docs / leaderboard / shop 四个区块里的卡片与“查看全部”入口会继续落在 Public Content Shell，不会跳桌面或带出多窗口语义
-- 来源返回：从 `/discover` 进入 `/forum/post/:postId`、`/docs/:slug` 或 `/shop/product/:productId` 后，详情页返回动作会优先回到 `/discover`，而不是退回各专题默认列表
+- 按[公开发现](../features/discover-public-app.md#discover-feed-pagination)核对 `PublicDiscover/GetFeed` 混合流。帖子、问答、评论和文档进入对应公开详情，贡献者进入公开主页，频道摘要进入需登录的消息页。榜单与商城保留独立入口。
+- 从发现页普通点击进入帖子或文档详情后，核对来源返回。切换语言期间放行上一轮续页的成功与失败响应，当前内容、社区脉搏、游标和加载状态应保持不变。续页失败保留已读内容，以原游标重试并按 `voKey` 去重。
+- [待解决优先](../features/discover-public-app.md#discover-pending-questions)进入 `/forum/question?sort=pending`，置顶和普通问题各自优先展示未采纳答案的提问，仍可读已解决问题。翻至第二页，进入详情并刷新，再返回原排序和页码。另核对最新问答和热门讨论各自保留原排序。
 - 统一入口：forum / docs / leaderboard / shop / `u/:id` 顶部的“社区发现”轻入口会稳定回到 `/discover`，不会异常跳桌面或丢失公开壳层样式
 - 真实链接：公开内容卡片和用户内容入口保留真实公开 `href`；普通点击可保留来源返回，新标签打开和复制链接不应丢到桌面或带入来源状态
 - 只读边界：公开分发页当前只承载公开内容分发与只读跳转，不扩展登录后工作台动作、桌面治理入口或其他重交互能力

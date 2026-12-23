@@ -8,7 +8,7 @@ maintenance: living
 
 ## 总体边界
 
-Flutter Native 是 Web 之外唯一正式原生安装包产品线，但保持次级优先、mobile-first、desktop stage-gated，也不复刻 WebOS。Android 已验收 MVP 包含公开内容阅读、原生返回、登录续接、个人复访、基础个人资料编辑、通知列表与单条已读、forum 评论 / 问答回答 / 轻回应 / 纯文本发帖写入、作者帖子正文编辑、作者根评论编辑、公开商品浏览、登录态单商品购买、订单 / 背包查看、胡萝卜资产与经验记录只读查看、公开详情链接复制和 docs 原生阅读链路；iOS Simulator 已验证相同 Dart UI 的系统浏览器 OIDC、Keychain / preferences、phone / tablet 三档、旋转、真实键盘和四主题，但没有真机、Apple Team、正式签名、provisioning、TestFlight 或 App Store 结论。
+Flutter Native 是 Web 之外唯一正式原生安装包产品线，但保持次级优先、mobile-first、desktop stage-gated，也不复刻 WebOS。Android 已验收 MVP 包含公开内容阅读、原生返回、登录续接、个人复访、基础个人资料编辑、最近通知与单组已读、forum 评论 / 问答回答 / 轻回应 / 纯文本发帖写入、作者帖子正文编辑、作者根评论编辑、公开商品浏览、登录态单商品购买、订单 / 背包查看、胡萝卜资产与经验记录只读查看、公开详情链接复制和 docs 原生阅读链路；iOS Simulator 已验证相同 Dart UI 的系统浏览器 OIDC、Keychain / preferences、phone / tablet 三档、旋转、真实键盘和四主题，但没有真机、Apple Team、正式签名、provisioning、TestFlight 或 App Store 结论。
 
 当前不包含：
 
@@ -78,7 +78,7 @@ Flutter 通过 `HttpRadishApiClient` 复用 Radish API 的 `MessageModel` 响应
 
 - 选择可用的 `ForumPost` 目标时优先按 `voPostPublicId` 打开原生详情，缺少公开 ID 时使用目标内的 `voPostId`。有 `voCommentId` 时尝试定位该评论。Android Back 返回打开通知前所在标签页。
 - 不可用或未支持的目标可阅读、可手动标为已读，不提供详情跳转。
-- 手动或打开未读论坛通知时按 `voGroupId` 标记一组已读，聚合组可以包含多条事件。写入失败保留原状态并提示。目标和会话仍有效时，自动已读失败不阻断打开帖子。
+- 手动或打开未读论坛通知时按 `voGroupId` 标记一组已读，聚合组可以包含多条事件。写入失败保留原状态并提示。自动已读失败后，只有会话、原事件、目标和来源仍有效时才继续打开帖子。
 - 退出、重登或切站会使原面板失效。旧会话回执不能更新当前列表或打开详情。等待期间用户切换标签页时尊重新的选择。
 - [双实例实测](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)使用迁移前的列表，新评论当时无法打开。[新版专用包](../records/f4-flutter-android-notification-return-2026-12-22.md)已通过双站真实评论回流，默认入口仍需共同受信的 HTTPS。完整通知中心、推送、批量操作、删除和设置仍在范围外。
 
@@ -254,9 +254,9 @@ Flutter 原生 forum detail、docs detail 与 shop detail 使用与 Web 公开�
 - 经验榜用户条目打开公开主页后，Android Back 回榜单。
 - 从 discover 或 forum 作者入口打开公开主页后，Android Back 回原来源 tab。
 - 从公开主页打开帖子 / 评论详情并返回后，再按 Android Back 仍回到公开主页原来源 tab。
-- 从非 forum tab 打开通知列表并选择 forum 通知进入详情后，返回回到原 tab；系统等不可跳通知保持只读展示。
-- 标记一组已读后，按服务端摘要核对未读组数和事件数。失败保留原状态并提示，其他站点同编号分组不受影响。
-- 打开未读 forum 通知时，即使标记已读失败，也应继续进入目标详情并保留来源返回。
+- 从非 forum tab 打开通知并进入论坛详情，返回原 tab。不可跳转的通知不打开详情，未读组仍可手动标记已读。
+- 标记一组已读后，按服务端摘要核对未读组数和事件数。两站帖子内部编号相同，评论和分组按本站 ID 核对。另一站对应分组及未读数应保持不变。
+- 自动已读失败时保留未读并提示。会话、事件、目标和来源仍有效时继续打开详情，换站、失效或离开原页面后不再跳转。
 - 目标携带 `voCommentId` 时，应落到评论上下文或给出可理解的定位失败提示。
 - 已登录态从 forum tab 发布纯文本帖子后，应刷新列表并打开新帖子详情；失败时不丢失输入。
 - 匿名态从发帖表单提交并完成登录回调后，应回到发帖表单并保留页面存活期间的草稿。

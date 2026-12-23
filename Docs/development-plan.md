@@ -80,7 +80,7 @@ Radish 是面向小规模兴趣或创作社区的可独立部署社区产品：�
 | 判断 | 结论所需证据 | 不能据此推断 |
 | --- | --- | --- |
 | Web 与平台功能 | 已关闭范围按改动回归。日志 L1–L6 对照[四批范围](features/unified-logging-governance-design.md#closeout-batches)与[隔离出口](records/unified-logging-exit-review-2026-11-21.md)，核对登记来源、诊断、告警、升级、恢复和回滚 | 普通 Web 会话、API Key 与日志候选的验证不代表已启用或上线 |
-| Native 关键路径 | [同包双站](frontend/client-server-connection-plan.md#dual-instance)逐平台核对发现、认证、隔离、切换和恢复。[Android](frontend/client-server-connection-plan.md#android-dual-instance)分开记录原包 TLS、专用包切站和修复候选真实通知定位、已读及返回 | 旧字段样例不能替代两站真实评论，专用包不能代签原包 |
+| Native 关键路径 | [同包双站](frontend/client-server-connection-plan.md#dual-instance)逐平台核对发现、认证、隔离、切换和恢复。Android 分开核对[第五批双站切换](frontend/client-server-connection-plan.md#android-dual-instance)和[第六批真实评论定位、已读及返回](frontend/client-server-connection-plan.md#android-notification-return) | 旧字段样例不能替代两站真实评论，专用包不能代签原包 |
 | 平台准备 | [Native 专题](features/flutter-native-product-ui-design.md)分别记录模拟器、真机、签名和分发。iOS D2 / D3 取决于会员与设备，P8-C / D / E 在发布准备期按当时机器集中核对 | 共享层构建不能代签单平台运行，未具备的分发条件只能限制相应声明 |
 | 实例与官方交付 | [连接标准](frontend/client-server-connection-plan.md#验收标准)允许单列自部署验收。完整交付需要官方端点开放后两侧都有真实证据 | 本机两套自部署实例仅证明机制 |
 | 转入维护为主 | 对已确认范围逐项登记通过、阻塞、后置或缺少条件及影响。计划内范围通过后由项目所有者确认切换，改变总出口前单独裁决 | 主动生产采集仍按[维护策略](planning/post-release-maintenance-feature-completion.md)冻结 |

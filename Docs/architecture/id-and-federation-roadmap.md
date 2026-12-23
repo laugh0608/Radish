@@ -1,8 +1,12 @@
+---
+maintenance: living
+---
+
 # 标识体系与社区联邦长期路线
 
 > 状态：已确认方向，User / Post 首批 PublicId 已进入运行时契约
 >
-> 最后更新：2026-06-23（Asia/Shanghai）
+> 最后更新：2026-12-23（Asia/Shanghai）
 >
 > 关联文档：
 >
@@ -27,6 +31,7 @@ Radish 当前运行时仍保留多租户与 Snowflake 相关实现，但长期�
 
 - 当前大多数核心实体仍以 `RootEntityTKey<long>` 作为数据库主键基础。
 - `Post.PublicId` 已作为公开 forum 详情首批试点；`User.PublicId` 已作为公开主页和公开榜单跳转首批试点。
+- [公开主页标识](user-identity-semantics.md#profile-identifiers)按用途区分。统计、帖子和评论查询优先使用公开标识。屏蔽与解除屏蔽使用公开标识，关注和私聊仍使用内部用户 ID 字符串。
 - `User.PublicIndex` 与 `DisplayHandle` 已作为用户公开展示、人工辨识、提及搜索和榜单展示的首批可读索引；后续 `1000` 之后可由 Console 维护靓号保留列表 / 规则并让普通注册分配跳过；它们不是公开路由主键，也不是未来联邦对象 ID。
 - API 与 SignalR 已经因为前端 `Number` 精度边界，将 `long / long?` 统一按字符串传输，说明 `long` 作为前端公开标识已出现契约失配。
 - forum 公开直链已在当前主线中出现过真实故障：`/forum/post/:postId` 因前端把 Snowflake 大整数按 `Number` 解析，导致帖子实际存在却被误判为“不存在”。
@@ -246,7 +251,7 @@ Radish 未来联邦的最小公共节点定义为：
 - `2026-06-04` LongId 自动化守护已补授权资源 ID 集合扫描：`resourceIds / voGrantedResourceIds / selectedResourceIds` 等集合不得声明为 `number[]`、`string[] | number[]`，也不得通过 `.map(Number)` 批量数值化
 - `2026-06-06` Flutter 背包来源订单 / 商品、Console 商品 / 订单 / 胡萝卜流水排障 URL 状态继续纳入 Phase A：外部对象 ID 查询参数、来源返回和业务上下文字段都按字符串传递，禁止通过 `int.tryParse`、`Number(...)` 或 `.map(Number)` 数值化；forum 旧 LongId 公开详情加载后刷新 canonical 到 `VoPublicId` 属于 `Post` 既有 PublicId 试点守护，不代表启动完整 `PublicId` 全量迁移
 - `2026-06-07` Flutter 商品购买、余额展示、订单 / 背包来源回流和 Console 商品 / 订单 / 用户 / 胡萝卜流水排障继续按字符串 LongId 传递；公开 forum 详情、公开集合页和结构化数据优先使用已有 `Post.PublicId` 与 canonical 口径，当日 docs / shop / user 尚未进入 PublicId 首批，不代表启动完整 `PublicId` 全量迁移
-- `2026-06-08` User 公开主页进入 PublicId 首批：`/u/:identifier` 同时支持 `usr_...` 与旧 LongId 字符串，前端加载成功后规范化到 `/u/usr_...`；公开榜单用户项输出 `VoUserPublicId` 并优先用于跳转。公开帖子 / 评论 / 统计等内部接口仍使用 `VoUserId` / LongId 字符串，不把 `usr_...` 误传给内部接口。
+- `2026-06-08` User 公开主页进入 PublicId 首批：`/u/:identifier` 同时支持 `usr_...` 与旧 LongId 字符串，前端加载成功后规范化到 `/u/usr_...`；公开榜单用户项输出 `VoUserPublicId` 并优先用于跳转。当时公开帖子 / 评论 / 统计等内部接口仍使用 `VoUserId` / LongId 字符串，不把 `usr_...` 误传给内部接口。
 - 上述冻结要求不是“远期优化建议”，而是当前主线稳定性约束；forum 公开阅读链路已经因大整数精度丢失发生过真实回归
 
 ### Phase B：核心聚合双标识

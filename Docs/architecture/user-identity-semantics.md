@@ -1,8 +1,12 @@
+---
+maintenance: living
+---
+
 # 用户身份语义与公开索引
 
 > 状态：专题方案已确认，首批实现已落地
 >
-> 最后更新：2026-07-14（Asia/Shanghai）
+> 最后更新：2026-12-23（Asia/Shanghai）
 >
 > 关联文档：
 >
@@ -175,9 +179,16 @@ Badge 与 Title 是公开身份的可选展示层，不改变 `PublicId`、`Disp
 
 用户本人页面和 Console 可查看邮箱，但应按页面上下文做必要脱敏。日志、审计和错误信息中默认避免输出完整邮箱；如确需排障，应使用结构化字段并控制日志级别和访问权限。
 
-公开用户资料 DTO 后续应逐步移除 `VoUserId`，以 `VoPublicId`、`VoDisplayName`、`VoPublicIndex` 和派生 `VoDisplayHandle` 为主。
+<a id="profile-identifiers"></a>
 
-当前治理批次先完成公开资料后续内容查询的解耦：公开资料页加载统计、帖子和评论时应使用 `PublicId` / 公开 identifier，不再读取资料 DTO 中的 `VoUserId` 作为后续请求参数。`VoUserId` 暂时保留在 DTO 中仅用于兼容窗口和内部排障，等公开页面、公开 API 和索引入口全部不再依赖内部 LongId 后，再单独安排字段退场。
+### 公开主页的用户标识
+
+Web 公开主页按[现有接口](../guide/api-index.md#用户与个人中心)区分标识用途。页面展示优先使用 `VoDisplayHandle`，内部用户 ID 不作为可见文案。
+
+- 个人主页路由以及统计、帖子和评论查询使用 `identifier`，优先传 `VoPublicId`，兼容旧 LongId 字符串。
+- 屏蔽与解除屏蔽使用目标的 `VoPublicId`。本人判断、关系状态读取、关注、取消关注和发起私聊仍依赖 `VoUserId`，全程按字符串处理。
+
+公开资料 DTO 仍返回 `VoUserId`。后续移除该字段前需要先迁移这些使用点，并复核[公开主页关系操作](../features/user-block-relationship-isolation-design.md#profile-relationship)。
 
 ## 9. 注册与登录流程
 

@@ -117,7 +117,7 @@ Radish.Api/Controllers/UserFollowController.cs
 
 - 不新增 `CirclePost`、短动态、转发、引用或私信模型。
 - 不在圈子页内重写帖子详情、评论、点赞、神评或分类搜索。
-- 不把推荐 / 热门 / 最新公共分发流并入圈子主职责；公共分发仍归 `/discover` 或 forum 分发接口。
+- 圈子只承接关注动态和关系列表。[登录态推荐、热门和最新](forum-features.md#feed-visibility)由 `UserFollow/GetMyDistributionFeed` 提供。[公开发现](discover-public-app.md#discover-feed-pagination)另用 `PublicDiscover/GetFeed`。
 - 不直接实现 ActivityPub / WebFinger。若后续进入联邦方向，先单独评审对象标识、隐私边界和协议映射。
 - 不把 `UserBlock` 合并进 `UserFollow`，也不在圈子页面另存屏蔽方向、理由或本地用户黑名单。
 - Flutter 后续可承接同一关系链契约，但不要求复刻 Web 页面结构。

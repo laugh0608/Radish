@@ -29,7 +29,7 @@ statusNote: 等待上游契约确认（仅 partial / blocked 时必填）
 
 - **判定顺序**：目录级参考/归档分区（如 `reference/`、`third-party/`、`archive/`、`deprecated/`）优先于单文件字段。外来参考材料如需升级为正式规范，必须按本规范完成内容改造后再移出，禁止只删 `authority` 的“假提级”。
 - **豁免文件**：`AGENTS.md`、`CLAUDE.md`、`README.md`、`CHANGELOG.md`、`SKILL.md`、第三方原件与自动生成产物不加上述 frontmatter。
-- **机械校验**：仓库检查脚本对所有包含 frontmatter 的文档校验受控枚举值与 `statusNote` 约束，确保机器与人工口径一致。
+- **机械校验**：`npm run check:docs` 在 `Docs/` 内校验已有文件头的受控枚举值与 `statusNote` 约束。全仓 Markdown 链接扫描与固定页路径检查的范围见[验证基线](guide/validation-baseline.md)。
 
 ## 2. 三类文档入口与职责分离
 
@@ -51,7 +51,7 @@ A、B 级如涉及模块、依赖关系、进度或验收结论变化，同批�
 
 ## 4. 纯导航索引、`deprecated/` 留档与方案写法
 
-- **纯导航 `README.md`**：`Docs/README.md` 及各子目录 `README.md` 仅承担导航职责（链接 + 简短标题），不在索引内堆叠长摘要、历史流水或易漂移的文档篇数；子目录已有独立 `README.md` 时，上级索引收敛为一行指针。
+- **仓库目录导航**：`Docs/README.md` 及各子目录 `README.md` 仅承担导航职责（链接 + 简短标题），不在索引内堆叠长摘要、历史流水或易漂移的文档篇数；子目录已有独立 `README.md` 时，上级索引收敛为一行指针。Wiki 同步排除各级 `README.md`，站内目录入口使用 `index.md`。
 - **`deprecated/` 留档区**：已评估并明确决定不再实施、但保留了有价值实测数据或排错证据的方案，归入 `Docs/deprecated/`（若尚未建立则按需新建）并标注 `status: closed` 与 `maintenance: frozen`，避免留在活跃规划目录误导后续会话。
 - **方案与 ADR 写法**：
   - 待执行的实施计划直接给出唯一最优方案（不并列多方案推给执行者），写清**契约、边界、数据流与可验证验收标准**，不写死易过期的源码行号与整段改前改后代码；
