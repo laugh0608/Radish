@@ -1,8 +1,8 @@
-# 个人圈子
+---
+maintenance: living
+---
 
-> Radish 登录态个人圈子 `/circle` 的产品边界、职责分工与维护约束。
->
-> **最后更新**: 2026.07.25
+# 个人圈子
 
 ## 定位
 
@@ -32,6 +32,16 @@
 `/circle` 属于纯 Web 登录态页面，但不属于 public content shell。入口识别应和 `/discover`、`/forum`、`/u/:identifier` 分开维护。
 
 从 `/circle` 普通点击进入 `/forum/post/:postPublicId` 或 `/u/:userPublicId` 时，前端可写入一次性来源转交，让公开详情页或公开个人页显示“返回我的圈子”。该状态只服务当前标签页的返回语义，不进入公开 URL、canonical、分享链接、sitemap 或 JSON-LD。
+
+<a id="circle-page-recovery"></a>
+
+### 分页恢复与异步刷新
+
+关注动态、关注和粉丝每页 10 条。页面按各列表的 `voTotal` 计算末页。关注和粉丝关系分页后还会过滤停用用户，当前页为空时仍要用总数判断是否越界。关注动态的帖子资格见[登录态内容分发](./forum-features.md#feed-visibility)。
+
+- 有效页保留原分区和页码。页码越界时用 `replaceState` 修正当前历史记录，保留 `history.state`，在同一分区重读末页。总数归零时直接显示第一页空态。补读失败时从修正页重试。
+- 例如从第 2 页进入公开主页，取消关注后列表从 11 条减至 10 条。返回时先读取原页，再将地址改为 `/circle?tab=following` 并加载第一页。随后打开的详情使用修正后的来源。
+- 切换分区、翻页、重试、浏览器前进后退、从往返缓存恢复或收到屏蔽关系变化通知时，只有最新请求可更新列表、摘要、错误和地址。慢摘要不阻塞列表。摘要失败时只保留同一账号和租户已确认的数值，并提示可能过期。没有既有数值时显示未知。换号、切换租户或退出时清空原视图。
 
 ## 页面信息结构
 
@@ -79,7 +89,9 @@ Frontend/radish.client/src/circle/
 ├── CircleEntry.tsx             # 圈子业务入口；顶层 BrowserAppRouter 统一承接 BootstrapGate
 ├── CircleApp.tsx               # 登录态、路由、数据加载与渲染
 ├── CircleApp.module.css        # 圈子页面样式
-└── circleRouteState.ts         # /circle tab/page 路由解析
+├── circleData.ts               # 请求失效、摘要与分页补读
+├── circlePresentation.ts       # 日期和数字本地化
+└── circleRouteState.ts         # /circle 路由解析、页大小和末页计算
 ```
 
 后端：
@@ -110,6 +122,8 @@ Radish.Api/Controllers/UserFollowController.cs
 - Flutter 后续可承接同一关系链契约，但不要求复刻 Web 页面结构。
 
 ## 验证要点
+
+2026-12-23 新增 `circleData.test.ts` 9 项回归，覆盖连续缩页、合法空页、补读失败、来源返回、乱序响应与卸载失效。客户端 598 项测试通过。使用正式前端构建和模拟登录、模拟接口，在无头 Chromium 桌面 `1920×1080` 与移动 `390×844 @ DPR 3` 检查三个分区、帖子详情返回、公开主页取消关注和屏蔽后返回、浏览器后退、失败重试及延迟响应。往返缓存恢复通过模拟 `pageshow.persisted` 事件检查。未经过真实 Gateway、OIDC 或持久化关系写入。
 
 - 匿名访问 `/circle` 后登录回流仍回到圈子页。
 - `/circle?tab=following&page=2` 只保留合法 tab/page 参数。

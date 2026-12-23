@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@radish/ui/icon';
 import { getApiBaseUrl } from '@/config/env';
@@ -37,16 +37,18 @@ import { resolveVisibleUserDisplayName, resolveVisibleUserHandle } from '@/utils
 import { log } from '@/utils/logger';
 import {
   buildCirclePath,
+  CIRCLE_PAGE_SIZE,
+  circlePageCount,
   createDefaultCircleRoute,
   parseCircleRoute,
   type CircleRoute,
   type CircleTab
 } from './circleRouteState';
+import { createCircleLoader, type CirclePage } from './circleData';
 import { formatCircleDateTime, formatCircleNumber } from './circlePresentation';
 import styles from './CircleApp.module.css';
 
-const PAGE_SIZE = 10;
-type CircleSummaryLoadState = 'idle' | 'loading' | 'ready' | 'unavailable' | 'stale';
+type CircleSummaryLoadState = 'idle' | 'loading' | 'ready' | 'failed';
 
 const tabIcons: Record<CircleTab, string> = {
   feed: 'mdi:newspaper-variant-outline',
@@ -108,26 +110,12 @@ function buildAvatarStyle(seed: string) {
 }
 
 export const CircleApp = () => {
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? i18n.language;
   const apiBaseUrl = useMemo(() => getApiBaseUrl(), []);
-  const displayTimeZone = useMemo(() => getBrowserTimeZoneId(DEFAULT_TIME_ZONE), []);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
-  const sessionRecovering = useAuthStore(state => state.isSessionRecovering);
   const userId = useUserStore(state => state.userId);
+  const tenantId = useUserStore(state => state.tenantId);
   const loggedIn = isAuthenticated && userId.trim().length > 0;
-  const [route, setRoute] = useState<CircleRoute>(() => resolveInitialCircleRoute());
   const [authReady, setAuthReady] = useState(false);
-  const [redirecting, setRedirecting] = useState(false);
-  const [summary, setSummary] = useState<UserFollowSummary | null>(null);
-  const summaryRef = useRef<UserFollowSummary | null>(null);
-  const [summaryLoadState, setSummaryLoadState] = useState<CircleSummaryLoadState>('idle');
-  const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [feedItems, setFeedItems] = useState<PostItem[]>([]);
-  const [userItems, setUserItems] = useState<UserFollowUser[]>([]);
-  const [total, setTotal] = useState(0);
-  const [avatarErrorUserIds, setAvatarErrorUserIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const cleanup = bootstrapAuth({ apiBaseUrl });
@@ -150,28 +138,45 @@ export const CircleApp = () => {
     };
   }, [apiBaseUrl]);
 
+  // 认证初始化只做一次。换账号、租户或退出时丢弃整个私域视图及其请求。
+  const accountKey = loggedIn ? `${tenantId}:${userId}` : 'anonymous';
+  return <CircleView key={accountKey} apiBaseUrl={apiBaseUrl} authReady={authReady} loggedIn={loggedIn} />;
+};
+
+interface CircleViewProps {
+  apiBaseUrl: string;
+  authReady: boolean;
+  loggedIn: boolean;
+}
+
+function CircleView({ apiBaseUrl, authReady, loggedIn }: CircleViewProps) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const displayTimeZone = useMemo(() => getBrowserTimeZoneId(DEFAULT_TIME_ZONE), []);
+  const sessionRecovering = useAuthStore(state => state.isSessionRecovering);
+  const [loader] = useState(createCircleLoader);
+  const [route, setRoute] = useState(resolveInitialCircleRoute);
+  const [redirecting, setRedirecting] = useState(false);
+  const [summary, setSummary] = useState<UserFollowSummary | null>(null);
+  const [summaryLoadState, setSummaryLoadState] = useState<CircleSummaryLoadState>('idle');
+  const [pageData, setPageData] = useState<CirclePage | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const loading = pageData === null && errorMessage === null;
+  const { feedItems = [], userItems = [], total = 0 } = pageData ?? {};
+  const [avatarErrorUserIds, setAvatarErrorUserIds] = useState<Set<string>>(new Set());
+
   useEffect(() => {
     document.title = `${t('circle.title')} · Radish`;
   }, [t]);
 
-  useEffect(() => {
-    const handlePopState = () => {
-      setRoute(resolveInitialCircleRoute());
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, []);
-
-  useEffect(() => {
-    const canonicalPath = buildCirclePath(route);
+  const replaceRoute = useCallback((nextRoute: CircleRoute) => {
+    const canonicalPath = buildCirclePath(nextRoute);
     const currentPath = `${window.location.pathname}${window.location.search}`;
     if (currentPath !== canonicalPath) {
       window.history.replaceState(window.history.state, '', canonicalPath);
     }
-  }, [route]);
+    setRoute(nextRoute);
+  }, []);
 
   useEffect(() => {
     if (!authReady || loggedIn || redirecting || sessionRecovering) {
@@ -185,84 +190,78 @@ export const CircleApp = () => {
     });
   }, [authReady, loggedIn, redirecting, sessionRecovering, route.page, route.tab]);
 
-  const navigateToRoute = useCallback((nextRoute: CircleRoute) => {
-    const nextPath = buildCirclePath(nextRoute);
-    const currentPath = `${window.location.pathname}${window.location.search}`;
-    if (currentPath !== nextPath) {
-      window.history.pushState(window.history.state, '', nextPath);
-    }
-
-    setRoute(nextRoute);
-  }, []);
-
-  const loadCircleData = useCallback(async (nextRoute: CircleRoute) => {
-    setLoading(true);
-    setErrorMessage(null);
-    setSummaryLoadState('loading');
-
-    try {
-      const summaryPromise = getMyFollowSummary(t)
-        .then((nextSummary) => {
-          summaryRef.current = nextSummary;
-          setSummary(nextSummary);
-          setSummaryLoadState('ready');
-        })
-        .catch((error) => {
-          setSummaryLoadState(summaryRef.current ? 'stale' : 'unavailable');
-          log.warn('CircleApp', '加载圈子汇总失败', error);
-        });
-
-      const pageResult = nextRoute.tab === 'feed'
-        ? await getMyFollowingFeed(nextRoute.page, PAGE_SIZE, t)
-        : nextRoute.tab === 'following'
-          ? await getMyFollowing(nextRoute.page, PAGE_SIZE, t)
-          : await getMyFollowers(nextRoute.page, PAGE_SIZE, t);
-
-      await summaryPromise;
-
-      if (nextRoute.tab === 'feed') {
-        setFeedItems(pageResult.voItems as PostItem[]);
-        setUserItems([]);
-      } else {
-        setFeedItems([]);
-        setUserItems(pageResult.voItems as UserFollowUser[]);
-      }
-
-      setTotal(pageResult.voTotal || 0);
-    } catch (error) {
-      log.error('CircleApp', '加载圈子内容失败', error);
-      setFeedItems([]);
-      setUserItems([]);
-      setTotal(0);
-      setErrorMessage(error instanceof Error ? error.message : t('circle.loadFailedDescription'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
+  const loadCircleData = useCallback(async () => {
+    const nextRoute = resolveInitialCircleRoute();
+    replaceRoute(nextRoute);
     if (!authReady || !loggedIn) {
       return;
     }
+    setPageData(null);
+    setErrorMessage(null);
+    setSummaryLoadState('loading');
 
-    void loadCircleData(route);
-  }, [authReady, loadCircleData, loggedIn, route]);
+    await loader.load(nextRoute, {
+      replaceRoute,
+      readSummary: () => getMyFollowSummary(t),
+      readPage: async page => {
+        if (nextRoute.tab === 'feed') {
+          const result = await getMyFollowingFeed(page, CIRCLE_PAGE_SIZE, t);
+          return { total: result.voTotal, feedItems: result.voItems, userItems: [] };
+        }
+        const readUsers = nextRoute.tab === 'following' ? getMyFollowing : getMyFollowers;
+        const result = await readUsers(page, CIRCLE_PAGE_SIZE, t);
+        return { total: result.voTotal, feedItems: [], userItems: result.voItems };
+      },
+      onSummary: value => {
+        setSummary(value);
+        setSummaryLoadState('ready');
+      },
+      onSummaryError: error => {
+        setSummaryLoadState('failed');
+        log.warn('CircleApp', '加载圈子汇总失败', error);
+      },
+      onPage: setPageData,
+      onPageError: error => {
+        log.error('CircleApp', '加载圈子内容失败', error);
+        setErrorMessage(error instanceof Error && error.message ? error.message : t('circle.loadFailedDescription'));
+      },
+    });
+  }, [authReady, loggedIn, loader, replaceRoute, t]);
 
-  useEffect(() => subscribeUserInteractionChanged(() => {
-    if (authReady && loggedIn) {
-      void loadCircleData(resolveInitialCircleRoute());
+  useLayoutEffect(() => {
+    const refresh = () => void loadCircleData();
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        refresh();
+      }
+    };
+    refresh();
+    window.addEventListener('popstate', refresh);
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('pagehide', loader.invalidate);
+    const unsubscribe = subscribeUserInteractionChanged(refresh);
+    return () => {
+      loader.invalidate();
+      window.removeEventListener('pagehide', loader.invalidate);
+      window.removeEventListener('popstate', refresh);
+      window.removeEventListener('pageshow', handlePageShow);
+      unsubscribe();
+    };
+  }, [loadCircleData, loader]);
+
+  const navigateToRoute = (nextRoute: CircleRoute) => {
+    const nextPath = buildCirclePath(nextRoute);
+    if (`${window.location.pathname}${window.location.search}` !== nextPath) {
+      window.history.pushState(window.history.state, '', nextPath);
     }
-  }), [authReady, loadCircleData, loggedIn]);
+    void loadCircleData();
+  };
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = circlePageCount(total);
   const hasAuthoritativeSummary = summary !== null;
-  const summaryStatusKey = summaryLoadState === 'unavailable'
-    ? 'circle.summaryUnavailable'
-    : summaryLoadState === 'stale'
-      ? 'circle.summaryStale'
-      : summaryLoadState === 'ready'
-        ? null
-        : 'circle.summaryLoading';
+  const summaryStatusKey = summaryLoadState === 'failed'
+    ? (hasAuthoritativeSummary ? 'circle.summaryStale' : 'circle.summaryUnavailable')
+    : summaryLoadState === 'ready' ? null : 'circle.summaryLoading';
   const mutualUserCount = userItems.filter(item => item.voIsMutualFollow).length;
   const feedEngagementCount = feedItems.reduce(
     (sum, item) => sum + (item.voCommentCount || 0) + (item.voLikeCount || 0),
@@ -463,7 +462,7 @@ export const CircleApp = () => {
             description={errorMessage}
             actions={[{
               label: t('common.retry'),
-              onClick: () => void loadCircleData(route),
+              onClick: () => void loadCircleData(),
             }]}
           />
         </section>
@@ -642,7 +641,7 @@ export const CircleApp = () => {
             {summaryStatusKey ? (
               <p
                 className={styles.summaryState}
-                data-tone={summaryLoadState === 'unavailable' || summaryLoadState === 'stale' ? 'warning' : 'loading'}
+                data-tone={summaryLoadState === 'failed' ? 'warning' : 'loading'}
                 role="status"
               >
                 {t(summaryStatusKey)}
@@ -693,7 +692,7 @@ export const CircleApp = () => {
                 <h2 id="circle-section-title">{t(`circle.section.${route.tab}.title`)}</h2>
                 <p>{t(`circle.section.${route.tab}.description`)}</p>
               </div>
-              {authReady && loggedIn && !errorMessage ? (
+              {authReady && loggedIn && !loading && !errorMessage ? (
                 <span className={styles.resultCount}>{t('circle.resultCount', {
                   count: total,
                   formattedCount: formatCircleNumber(total, language),
@@ -757,4 +756,4 @@ export const CircleApp = () => {
       </main>
     </div>
   );
-};
+}

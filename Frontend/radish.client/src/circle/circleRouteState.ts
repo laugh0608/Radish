@@ -1,4 +1,5 @@
 export const CIRCLE_ENTRY_PATH = '/circle';
+export const CIRCLE_PAGE_SIZE = 10;
 
 export type CircleTab = 'feed' | 'following' | 'followers';
 
@@ -12,6 +13,15 @@ export function createDefaultCircleRoute(): CircleRoute {
     tab: 'feed',
     page: 1
   };
+}
+
+export function circlePageCount(total: number): number {
+  return Math.max(1, Math.ceil(total / CIRCLE_PAGE_SIZE));
+}
+
+export function resolveCirclePage(route: CircleRoute, total: number): CircleRoute {
+  const lastPage = circlePageCount(total);
+  return route.page > lastPage ? { ...route, page: lastPage } : route;
 }
 
 export function isCirclePathname(pathname: string): boolean {
