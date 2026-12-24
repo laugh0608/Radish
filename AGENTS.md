@@ -34,6 +34,7 @@
 - 若[当前进行中](Docs/planning/current.md)标注 `PAUSED`、`FROZEN` 或 `MAINTENANCE`，默认降级为只读，除非用户明确覆盖。
 - 两级方案确认：需求明确且不触及架构、契约、安全、依赖或硬件/许可边界时直接实施。
 - 仅在只读任务、存在实质歧义或触及高风险边界时，先完成独立只读查证，再一次性集中列出方案与待确认项。
+- 遇到无法确定、需要项目所有者决策的事项时，提出问题的同时须附带推荐方案或建议及简短理由。
 - 优先根因修复，不做无关重构或无收益抽象。
 - 未要求提交时只交付本地差异与验证结果，不自动 commit；用户可一次授权整条“精确提交 → 推 `dev` → PR → 合入 `master` → 快进回流 `dev`”原子流。
 - 默认不把 push、PR 或部署作为下一步建议，也不反复追问。
@@ -84,6 +85,7 @@
 - `master` 仅经 PR 合入（允许 merge / rebase，禁用 squash），合入后须先按 ADR 将最新 `origin/master` 回流 `dev`。
 - 遵循 Conventional Commits，使用当前用户 Git 身份（提交信息不附 AI 署名，由钩子校验）；自有文本编码/换行（UTF-8 无 BOM / LF）、单文件篇幅与前端统一 `log` 工具等基线以[开发规范](Docs/architecture/specifications.md)与本地门禁为准。
 - 真实 Smoke 仅在专题/阶段验收或用户明确要求时执行，默认覆盖 PC 与 mobile；模块或进度变化时同批更新[项目架构与进度图](Docs/architecture/architecture-map.html)，活跃开发周收尾按[同步细则](Docs/guide/agent-collaboration.md#architecture-map-sync)复核。
+- 单文件源码与文档体量由共享门禁 `.radish-size/check.sh`（`.radish-size/policy.tsv`）在 Git 钩子与 CI 强制约束（行数、UTF-8 字节数、最长单行与非空行平均字节数四维硬上限；存量超标文件只许缩小或持平，禁止压成长行规避）。
 
 ```bash
 npm run check:docs                 # 文档卫生、链接与 CLAUDE.md 指针检查

@@ -45,5 +45,6 @@
 
 # Repository asset checks
 /.radish-assets/* text eol=lf
+/.radish-size/* text eol=lf
 /.githooks/pre-commit text eol=lf
 /.githooks/pre-push text eol=lf

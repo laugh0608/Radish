@@ -9,6 +9,7 @@ fi
 
 cd "$repo_root" || exit 1
 bash .radish-assets/check.sh --staged || exit $?
+bash .radish-size/check.sh --staged || exit $?
 npm run check:repo-hygiene:staged
 status=$?
 
