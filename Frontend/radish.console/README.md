@@ -84,7 +84,7 @@ npm run check:console-permissions
 
 ## 相关文档
 
-- `Docs/guide/console-system.md`
-- `Docs/guide/console-permission-governance.md`
-- `Docs/guide/console-permission-coverage-matrix.md`
-- `Docs/planning/current.md`
+- `docs/guide/console-system.md`
+- `docs/guide/console-permission-governance.md`
+- `docs/guide/console-permission-coverage-matrix.md`
+- `docs/planning/current.md`

@@ -19,12 +19,12 @@
 - [ ] 本次改动符合当前阶段主线，或已明确说明为何属于例外
 - [ ] 已优先从根因、长期维护性和系统一致性出发处理问题，而不是仅做最小修补
 - [ ] 已执行与本次改动匹配的最小验证
-- [ ] 若目标分支为 `master`，本轮已完成 [`PR -> master` 最小执行清单](../Docs/records/master-pr-minimal-checklist.md)（仓库路径 `Docs/records/master-pr-minimal-checklist.md`）
+- [ ] 若目标分支为 `master`，本轮已完成 [`PR -> master` 最小执行清单](../docs/records/master-pr-minimal-checklist.md)（仓库路径 `docs/records/master-pr-minimal-checklist.md`）
 - [ ] 如需在本地复现当前 `Repo Quality` 最小门禁，已按需执行 `npm run validate:ci`
 - [ ] 如目标分支为 `master`，合并前已确认聚合 `Candidate Quality` 通过
 - [ ] 如触达后端宿主 / API / 服务 / 模型 / DbMigrate / 后端测试，已补 `npm run validate:backend` 或说明 `Backend Guard` 结果
 - [ ] 如触达身份语义 / Claim / Auth 协议输出 / Token 解析，已补 `npm run validate:identity`，并按需记录 `Radish.Api.AuthFlow.http` 与官方顺序回归结果
-- [ ] 如修改了架构、规则、接口、流程、视觉口径或协作规范，已同步更新 `Docs/` 与相关协作文件
+- [ ] 如修改了架构、规则、接口、流程、视觉口径或协作规范，已同步更新 `docs/` 与相关协作文件
 - [ ] 如修改了宿主、配置、数据库结构、种子或 `DbMigrate`，已说明影响范围与处理方式
 - [ ] 未直接向 `master` 提交常规功能改动
 - [ ] 默认目标分支为 `dev`；只有阶段性集成、发布或明确收口事项才面向 `master`
@@ -42,7 +42,7 @@ npm run validate:ci
 npm run validate:backend
 npm run validate:identity
 dotnet build Radish.slnx -c Debug
-dotnet test Radish.Api.Tests
+dotnet test tests/Radish.Api.Tests
 npm run build --workspace=radish.client
 npm run build --workspace=radish.console
 ```
@@ -50,7 +50,7 @@ npm run build --workspace=radish.console
 如本轮触达身份语义 / Claim / Auth 协议输出，请再补记：
 
 ```text
-Radish.Api.Tests/HttpTest/Radish.Api.AuthFlow.http
+tests/Radish.Api.Tests/HttpTest/Radish.Api.AuthFlow.http
 radish-client -> radish-console -> Radish.Api.AuthFlow.http -> radish-scalar
 ```
 
@@ -91,7 +91,7 @@ radish-client -> radish-console -> Radish.Api.AuthFlow.http -> radish-scalar
 
 - 文档影响：
   - [ ] 无
-  - [ ] 有，已同步更新 `Docs/`
+  - [ ] 有，已同步更新 `docs/`
 - 配置影响：
   - [ ] 无
   - [ ] 有，已说明 `appsettings` / 环境变量 / 运行时配置变更

@@ -1,7 +1,7 @@
 # Radish
 
 <p align="center">
-  <img src="./Docs/images/RadishAcg-256.png" alt="萝卜娘" width="256">
+  <img src="./docs/images/RadishAcg-256.png" alt="萝卜娘" width="256">
 </p>
 
 Radish 是面向小规模兴趣与创作者群体的现代社区产品。它以帖子、评论和问答承载内容生产与讨论，以聊天、关注和通知形成复访闭环，以 Docs 沉淀可长期阅读的知识；宠物、经验、资产和商城是可选激励层，不取代社区主轴。
@@ -12,10 +12,10 @@ Radish 是面向小规模兴趣与创作者群体的现代社区产品。它以�
 
 正式 Web 已发布，当前进入发布后的维护与功能完善；Flutter Native 按平台推进产品化，构建、设备运行与分发分别验收。
 
-- [当前进行中](Docs/planning/current.md)：即时顺位、各平台成熟度、候选版本、最近发布与停止线的唯一详细入口。
-- [开发路线图](Docs/development-plan.md)：产品定位、阶段目标与 Web / Native 分工。
-- [工程改进候选](Docs/planning/engineering-improvement-candidates.md)：全面审阅后待确认的改进范围与完成标准。
-- [验证基线](Docs/guide/validation-baseline.md)：快速、完整和宿主检查入口，以及当前已知覆盖限制。
+- [当前进行中](docs/planning/current.md)：即时顺位、各平台成熟度、候选版本、最近发布与停止线的唯一详细入口。
+- [开发路线图](docs/development-plan.md)：产品定位、阶段目标与 Web / Native 分工。
+- [工程改进候选](docs/planning/engineering-improvement-candidates.md)：全面审阅后待确认的改进范围与完成标准。
+- [验证基线](docs/guide/validation-baseline.md)：快速、完整和宿主检查入口，以及当前已知覆盖限制。
 
 生产部署与长期运维由项目所有者独立负责，不作为当前功能开发前置。本页不复制各平台批次状态，避免与当前规划漂移。
 
@@ -25,7 +25,7 @@ Radish 是面向小规模兴趣与创作者群体的现代社区产品。它以�
 - **数据库**：PostgreSQL 16（本地开发可用 SQLite）
 - **前端**：React 19、Vite (Rolldown)、TypeScript
 - **测试**：xUnit + Shouldly（后端）、`node --test` + TypeScript 类型检查 + `HttpTest`（前端 / 联调资产）
-- **容器化**：已提供 `Radish.DbMigrate / Radish.Api / Radish.Auth / Radish.Gateway / Frontend` 五个 Dockerfile，以及本地容器验证 `Deploy/docker-compose.local.yaml` 与部署态 `Deploy/docker-compose.yaml`
+- **容器化**：已提供 `src/Radish.DbMigrate / src/Radish.Api / src/Radish.Auth / src/Radish.Gateway / Frontend` 五个 Dockerfile，以及本地容器验证 `deploy/docker-compose.local.yaml` 与部署态 `deploy/docker-compose.yaml`
 
 ## 快速开始
 
@@ -37,21 +37,21 @@ Radish 是面向小规模兴趣与创作者群体的现代社区产品。它以�
 
 ### 启动项目
 
-第一次运行请先按[快速开始](Docs/guide/getting-started.md)安装前端依赖，并确认目标是本地开发库。新库在启动服务前先执行 [`Radish.DbMigrate apply`](Docs/guide/getting-started.md#local-database-init)。已就绪的库可直接选择对应平台的启动脚本，菜单 `10` 启动全部服务。
+第一次运行请先按[快速开始](docs/guide/getting-started.md)安装前端依赖，并确认目标是本地开发库。新库在启动服务前先执行 [`Radish.DbMigrate apply`](docs/guide/getting-started.md#local-database-init)。已就绪的库可直接选择对应平台的启动脚本，菜单 `10` 启动全部服务。
 
 ```bash
 pwsh ./start.ps1    # Windows / PowerShell
 ./start.sh          # Linux / macOS
 ```
 
-分开启动、端口检查和故障定位见[本地运行与排障](Docs/guide/operations-runbook.md)。
+分开启动、端口检查和故障定位见[本地运行与排障](docs/guide/operations-runbook.md)。
 
 启动后常见入口：
 - **Gateway 门户**：https://localhost:5000/server  （服务状态）
 - **纯 Web 默认入口**：https://localhost:5000/        （普通浏览器默认进入 `/discover`）
 - **Web 功能地图**：https://localhost:5000/workbench  （正式 Web 功能总入口）
 - **WebOS 历史入口**：https://localhost:5000/desktop  （保留桌面工作台能力）
-- **固定文档源**：`Docs/`                              （仓库内固定项目文档）
+- **固定文档源**：`docs/`                              （仓库内固定项目文档）
 - **文档应用**：https://localhost:5000/docs  （浏览固定文档与在线文档）
 - **API 文档（Scalar）**：https://localhost:5000/scalar  （Gateway 转发到 Radish.Api 的 `/scalar`，`/api/docs` 作为旧路径已重定向到 `/scalar`）
 - **控制台（radish.console）**：https://localhost:5000/console
@@ -66,36 +66,27 @@ pwsh ./start.ps1    # Windows / PowerShell
 
 ```bash
 # 后端开发
-dotnet watch --project Radish.Api           # 热重载
-dotnet test Radish.Api.Tests                # 运行测试
-dotnet build Radish.slnx -c Debug           # 构建解决方案
-dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- doctor  # 只读检查 DbMigrate 环境
-dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- verify  # 严格只读检查
+dotnet watch --project src/Radish.Api                                        # 热重载
+dotnet test tests/Radish.Api.Tests                                           # 运行测试
+dotnet build Radish.slnx -c Debug                                            # 构建解决方案
+dotnet run --project src/Radish.DbMigrate/Radish.DbMigrate.csproj -- doctor  # 只读检查 DbMigrate 环境
+dotnet run --project src/Radish.DbMigrate/Radish.DbMigrate.csproj -- verify  # 严格只读检查
 
-# 前端开发（必须在项目根目录运行）
-npm run dev --workspace=radish.client       # 前端开发服务器
-npm run dev --workspace=radish.console      # 控制台开发服务器
+# 前端开发（在根目录按 npm workspace 执行，避免子目录依赖解析漂移）
+npm run dev:frontend                        # 启动 radish.client（等价于 --workspace=radish.client）
+npm run dev:console                         # 启动 radish.console（等价于 --workspace=radish.console）
 npm run build --workspace=radish.client     # 生产构建
 npm run lint --workspace=radish.client      # 代码检查
 npm run test --workspace=radish.client      # 当前前端测试脚本
-
-# 或使用快捷脚本
-npm run dev:frontend                        # 启动 radish.client
-npm run dev:console                         # 启动 radish.console
-
-# UI 组件库开发
-npm run type-check --workspace=@radish/ui   # 类型检查
-npm run lint --workspace=@radish/ui         # 代码检查
-
-# Windows 用户注意：
-# 优先在仓库根目录通过 npm workspace 参数执行子项目命令，避免子目录依赖解析口径漂移。
+npm run type-check --workspace=@radish/ui   # UI 组件库类型检查
+npm run lint --workspace=@radish/ui         # UI 组件库代码检查
 ```
 
 在当前仓库环境中，若本机 `dotnet` 受用户目录、NuGet 审计或并发还原影响，优先使用根目录脚本包装命令：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Scripts\dotnet-local.ps1 build Radish.slnx -c Debug
-powershell -ExecutionPolicy Bypass -File Scripts\dotnet-local.ps1 test Radish.Api.Tests
+powershell -ExecutionPolicy Bypass -File scripts\dotnet-local.ps1 build Radish.slnx -c Debug
+powershell -ExecutionPolicy Bypass -File scripts\dotnet-local.ps1 test tests/Radish.Api.Tests
 ```
 
 当前更推荐的统一验证入口是：
@@ -111,7 +102,7 @@ npm run validate:baseline:host
 - 仓库自有文本文件默认使用 `UTF-8` 无 `BOM`
 - 默认使用 `LF`；`*.sln`、`*.slnx`、`*.ps1`、`*.psm1`、`*.psd1`、`*.bat`、`*.cmd` 使用 `CRLF`
 - 保持文件末尾换行；Markdown 以外的文本避免尾随空格
-- 规则来源：仓库根 `.editorconfig`、`.gitattributes` 与 `Scripts/check-repo-hygiene.mjs`
+- 规则来源：仓库根 `.editorconfig`、`.gitattributes` 与 `scripts/check-repo-hygiene.mjs`
 - 日常改动后优先运行 `npm run check:repo-hygiene:changed`；做历史文本治理时再运行 `npm run check:repo-hygiene`
 
 ### 配置文件约束
@@ -125,61 +116,65 @@ npm run validate:baseline:host
 
 ```
 Radish/
-├── Docs/                            # 📚 固定项目文档（开发规范、架构设计、部署指南等）
-├── Clients/radish.flutter/          # 📱 Flutter Native（移动优先，桌面分阶段建设）
-├── Clients/radish-tauri/            # Tauri 已弃用的历史资产
-├── Frontend/radish.client/               # ⚛️ React 正式 Web 应用（含 WebOS 历史兼容入口）
-├── Frontend/radish.console/              # 🎛️ 管理控制台前端
-├── Frontend/radish.ui/                   # 🎨 UI 组件库（共享组件、Hooks、工具函数）
-├── Radish.Gateway/              # 🚪 API 网关（YARP 反向代理）
-├── Radish.Api/                  # 🌐 ASP.NET Core API 宿主
-├── Radish.Auth/                 # 🔐 OIDC 认证服务器（OpenIddict）
-├── Radish.Service/              # 💼 应用服务层（业务逻辑编排）
-├── Radish.Repository/           # 💾 数据访问层（SQLSugar 实现）
-├── Radish.Core/                 # 🏛️ 领域模型层
-├── Radish.Model/                # 📦 实体、DTO、视图模型
-├── Radish.Common/               # 🔧 通用工具（日志、配置、缓存）
-├── Radish.Extension/            # 🔌 扩展功能（Swagger、Autofac、AOP）
-├── Radish.Infrastructure/       # 🏗️ 基础设施（SqlSugar 扩展、多租户）
-├── Radish.IService/             # 📋 服务接口契约
-├── Radish.IRepository/          # 📋 仓储接口契约
-├── Radish.Shared/               # 🌍 后端共享常量、枚举（C#）
-├── Radish.Api.Tests/            # 🧪 单元测试
-└── Radish.slnx                  # 📁 解决方案文件
+├── docs/                            # 📚 固定项目文档（开发规范、架构设计、部署指南等）
+├── assets/defaults/                 # 🖼️ 随版本发布的静态默认头像、站点图标与商城默认图
+├── clients/radish.flutter/          # 📱 Flutter Native（移动优先，桌面分阶段建设）
+├── Frontend/radish.client/          # ⚛️ React 正式 Web 应用（含 WebOS 历史兼容入口）
+├── Frontend/radish.console/         # 🎛️ 管理控制台前端
+├── Frontend/radish.ui/              # 🎨 UI 组件库（共享组件、Hooks、工具函数）
+├── Frontend/radish.http/            # 🌐 统一 API 与类型边界
+├── Lib/radish.lib/                  # 🦀 Rust 原生扩展（图片处理 ABI 等）
+├── src/
+│   ├── Radish.Gateway/                              # 🚪 API 网关（YARP 反向代理）
+│   ├── Radish.Api/                                  # 🌐 ASP.NET Core API 宿主
+│   ├── Radish.Auth/ (+ Persistence / Migrations.*)  # 🔐 OIDC 认证服务器（OpenIddict）
+│   ├── Radish.DbMigrate/                            # 🗄️ 数据库迁移与初始化工具
+│   ├── Radish.{Service,IService}/                   # 💼 应用服务层与接口契约
+│   ├── Radish.{Repository,IRepository}/             # 💾 SQLSugar 数据访问层与接口契约
+│   ├── Radish.{Core,Model,Shared}/                  # 🏛️ 领域模型、实体、DTO/Vo 与共享常量
+│   └── Radish.{Common,Extension*,Infrastructure}/   # 🔧 通用工具、扩展与基础设施
+├── tests/Radish.Api.Tests/          # 🧪 单元测试
+├── deploy/                          # 🚀 Compose 与生产发布编排
+├── scripts/                         # ⚙️ 仓库验证与工程脚本
+├── tools/                           # 🛠️ 独立构建/验证辅助工具工程
+├── third_party/nuget/               # 📄 随包开源许可证与归属声明
+└── Radish.slnx                      # 📁 解决方案文件
 ```
+
+> 注：已正式弃用的 Tauri 桌面历史壳层已归档至仓外 `../HistoricalAssets/Radish/radish-tauri/`；本地运行态 SQLite 与上传文件位于被 `.gitignore` 忽略的 `DataBases/` 目录。
 
 ## 文档导航
 
-完整的固定项目文档现位于 `Docs/` 目录：
+完整的固定项目文档现位于 `docs/` 目录：
 
 ### 核心文档
-- 📘 [**开发规范**](Docs/architecture/specifications.md) - 目录职责、分层依赖、代码约定
-- 📗 [**架构设计**](Docs/architecture/framework.md) - 技术选型、分层架构、数据持久化
-- [**项目架构与进度图**](Docs/architecture/architecture-map.html) - 在本地浏览器展开模块、查看交付阶段和上下游
-- [**专题索引**](Docs/planning/topics.md) - 按能力查找专题、子专题与验收依据
+- 📘 [**开发规范**](docs/architecture/specifications.md) - 目录职责、分层依赖、代码约定
+- 📗 [**架构设计**](docs/architecture/framework.md) - 技术选型、分层架构、数据持久化
+- [**项目架构与进度图**](docs/architecture/architecture-map.html) - 在本地浏览器展开模块、查看交付阶段和上下游
+- [**专题索引**](docs/planning/topics.md) - 按能力查找专题、子专题与验收依据
 
-- 📗 [**前端多壳层策略**](Docs/frontend/shell-strategy.md) - 公开内容、桌面工作台与 Flutter 客户端分工
-- 📓 [**当前进行中**](Docs/planning/current.md) - 当前正式主线与并行维护项
-- 📔 [**已完成摘要**](Docs/planning/archive.md) - 第一开发阶段与历史里程碑收口
-- 📕 [**开发日志**](Docs/changelog/) - 按月份/周记录的开发历程
-- ✅ [**验证基线**](Docs/guide/validation-baseline.md) - 当前统一验证入口、分层使用建议与边界说明
+- 📗 [**前端多壳层策略**](docs/frontend/shell-strategy.md) - 公开内容、桌面工作台与 Flutter 客户端分工
+- 📓 [**当前进行中**](docs/planning/current.md) - 当前正式主线与并行维护项
+- 📔 [**已完成摘要**](docs/planning/archive.md) - 第一开发阶段与历史里程碑收口
+- 📕 [**开发日志**](docs/changelog/) - 按月份/周记录的开发历程
+- ✅ [**验证基线**](docs/guide/validation-baseline.md) - 当前统一验证入口、分层使用建议与边界说明
 
 ### 专项文档
-- 🔐 [**认证与权限**](Docs/guide/authentication.md) - OIDC 认证流程与权限体系
-- 🎨 [**前端设计**](Docs/frontend/design.md) - 正式 Web、Flutter 与历史兼容壳层的设计边界
-- 🚪 [**Gateway 服务网关**](Docs/guide/gateway.md) - 统一服务入口与路由转发
-- 🚀 [**部署指南**](Docs/deployment/guide.md) - 容器化、CI/CD、生产部署
-- [**生产数据库迁移与发布编排**](Docs/guide/production-database-migration-deployment.md) - 生产固定与发布记录匹配的 `v*-release` 镜像。仅[首次空环境](Docs/deployment/guide.md#deployment-paths)可直接启动 Compose，已有生产库升级使用 `Deploy/deploy-production.sh`。
-- 🧩 [**文件上传设计**](Docs/features/file-upload-design.md) - 文件上传与图片处理方案
-- 🦀 [**Rust 扩展**](Docs/guide/rust-extensions.md) - radish-lib 使用指南
+- 🔐 [**认证与权限**](docs/guide/authentication.md) - OIDC 认证流程与权限体系
+- 🎨 [**前端设计**](docs/frontend/design.md) - 正式 Web、Flutter 与历史兼容壳层的设计边界
+- 🚪 [**Gateway 服务网关**](docs/guide/gateway.md) - 统一服务入口与路由转发
+- 🚀 [**部署指南**](docs/deployment/guide.md) - 容器化、CI/CD、生产部署
+- [**生产数据库迁移与发布编排**](docs/guide/production-database-migration-deployment.md) - 生产固定与发布记录匹配的 `v*-release` 镜像。仅[首次空环境](docs/deployment/guide.md#deployment-paths)可直接启动 Compose，已有生产库升级使用 `deploy/deploy-production.sh`。
+- 🧩 [**文件上传设计**](docs/features/file-upload-design.md) - 文件上传与图片处理方案
+- 🦀 [**Rust 扩展**](docs/guide/rust-extensions.md) - radish-lib 使用指南
 
 ### 前端文档
-- 🎨 [**UI 组件库**](Docs/frontend/ui-library.md) - @radish/ui 入口文档
-- 🧱 [**组件说明**](Docs/frontend/components.md) - 组件与用法说明
-- ⚡ [**快速参考**](Docs/frontend/quick-reference.md) - 常用 API 速查表
+- 🎨 [**UI 组件库**](docs/frontend/ui-library.md) - @radish/ui 入口文档
+- 🧱 [**组件说明**](docs/frontend/components.md) - 组件与用法说明
+- ⚡ [**快速参考**](docs/frontend/quick-reference.md) - 常用 API 速查表
 
 ### 其他资源
-- 📖 [**文档首页**](Docs/index.md) - 文档地图与推荐阅读路径
+- 📖 [**文档首页**](docs/index.md) - 文档地图与推荐阅读路径
 - 🤝 [**贡献指南**](CONTRIBUTING.md) - 参与项目开发、提交与验证的公开指引
 - 🔐 [**安全策略**](SECURITY.md) - 安全漏洞的私下报告与协调披露流程
 - 🧭 [**社区行为准则**](CODE_OF_CONDUCT.md) - Issue、Pull Request 与评审中的协作边界
@@ -206,17 +201,17 @@ Radish/
 
 ### 其他特性
 - ✅ **Rust 扩展**：预留高性能原生模块支持
-- ✅ **统一文档系统**：`Docs/` 固定文档 + 正式 Web 公开阅读 / 作者态 + Markdown 导入导出链路
+- ✅ **统一文档系统**：`docs/` 固定文档 + 正式 Web 公开阅读 / 作者态 + Markdown 导入导出链路
 
 ## 配置说明
 
 ### 数据库配置
 
-本地默认使用 SQLite 和内存缓存。初始化由 `Radish.DbMigrate` 完成。切换数据库前先核对[数据库连接](Docs/guide/database-connection.md)、[OpenIddict 存储](Docs/guide/authentication-openiddict-database.md)及迁移工具与各宿主的实际配置。
+本地默认使用 SQLite 和内存缓存。初始化由 `Radish.DbMigrate` 完成。切换数据库前先核对[数据库连接](docs/guide/database-connection.md)、[OpenIddict 存储](docs/guide/authentication-openiddict-database.md)及迁移工具与各宿主的实际配置。
 
 ### 环境变量
 
-共享默认值、本地覆盖、环境变量优先级和各组件的配置键见[配置管理](Docs/guide/configuration.md)。
+共享默认值、本地覆盖、环境变量优先级和各组件的配置键见[配置管理](docs/guide/configuration.md)。
 
 ## 开发规范要点
 
@@ -226,11 +221,11 @@ Radish/
 - **配置统一读取**：使用 `AppSettings.RadishApp()` 或 `IOptions<T>`
 - **日志使用 Serilog 静态方法**：避免注入 `ILogger<T>`（除非框架要求）
 
-完整规范详见 [architecture/specifications.md](Docs/architecture/specifications.md)。
+完整规范详见 [architecture/specifications.md](docs/architecture/specifications.md)。
 
 ## 发版流程
 
-根目录 `version.json` 维护产品版本与 Flutter 构建号。按[版本与发布标识治理](Docs/guide/version-governance.md)同步生成字段、确认候选和发布记录，依[分支与 PR 治理](Docs/adr/0001-branch-and-pr-governance.md)完成合并与回灌。合并、打 tag 与部署分别决策。
+根目录 `version.json` 维护产品版本与 Flutter 构建号。按[版本与发布标识治理](docs/guide/version-governance.md)同步生成字段、确认候选和发布记录，依[分支与 PR 治理](docs/adr/0001-branch-and-pr-governance.md)完成合并与回灌。合并、打 tag 与部署分别决策。
 
 ## 贡献
 
@@ -238,7 +233,7 @@ Radish/
 
 参与前请阅读[贡献指南](CONTRIBUTING.md)与[社区行为准则](CODE_OF_CONDUCT.md)。安全漏洞不要创建公开 Issue，请按[安全策略](SECURITY.md)私下报告。
 
-提交 Pull Request 时，请确保改动符合[开发规范](Docs/architecture/specifications.md)，执行并如实记录与风险匹配的验证；重大变更还应同步更新对应专题文档。分支、提交、验证和许可证边界以贡献指南为准。
+提交 Pull Request 时，请确保改动符合[开发规范](docs/architecture/specifications.md)，执行并如实记录与风险匹配的验证；重大变更还应同步更新对应专题文档。分支、提交、验证和许可证边界以贡献指南为准。
 
 ## 许可
 
@@ -246,8 +241,8 @@ DaBaiLuoBo(laugh0608) 保留所有代码权利，详见 [LICENSE](LICENSE)。
 
 ## 相关链接
 
-- [Docs 文档目录](Docs/README.md) - 固定项目文档入口
+- [Docs 文档目录](docs/README.md) - 固定项目文档入口
 - [贡献指南](CONTRIBUTING.md) - 贡献流程、分支治理与验证要求
 - [安全策略](SECURITY.md) - 安全问题范围与私下报告渠道
 - [API 文档](https://localhost:5000/scalar) - Scalar 交互式文档（推荐通过 Gateway 访问，内部由 Radish.Api 提供 `/scalar`，旧 `/api/docs` 路径仅做重定向兼容）
-- [开发计划](Docs/development-plan.md) - 迭代规划与里程碑
+- [开发计划](docs/development-plan.md) - 迭代规划与里程碑

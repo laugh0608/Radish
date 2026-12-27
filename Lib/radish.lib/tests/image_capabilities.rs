@@ -6,7 +6,7 @@ use std::io::Cursor;
 #[test]
 fn bundled_chinese_variable_font_shapes_and_rasterizes_same_weight() {
     let bytes =
-        include_bytes!("../../../Clients/radish.flutter/assets/fonts/noto/NotoSansSC-VF.ttf");
+        include_bytes!("../../../clients/radish.flutter/assets/fonts/noto/NotoSansSC-VF.ttf");
     for weight in [400.0, 700.0] {
         let mut raster = FontRef::try_from_slice(bytes).unwrap();
         assert!(raster.set_variation(b"wght", weight));

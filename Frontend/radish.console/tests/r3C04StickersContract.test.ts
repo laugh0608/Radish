@@ -10,8 +10,8 @@ const readSource = (relativePath: string) => readFileSync(
 test('R3-C04-E Sticker 分组完整编辑与 toggle-only 应使用独立契约', () => {
   const api = readSource('src/api/stickerApi.ts');
   const page = readSource('src/pages/Stickers/StickerGroupList.tsx');
-  const controller = readSource('../../Radish.Api/Controllers/StickerController.cs');
-  const resources = readSource('../../Radish.DbMigrate/InitialDataSeeder.ConsoleAuthorization.cs');
+  const controller = readSource('../../src/Radish.Api/Controllers/StickerController.cs');
+  const resources = readSource('../../src/Radish.DbMigrate/InitialDataSeeder.ConsoleAuthorization.cs');
 
   assert.match(api, /UpdateGroupStatus\/\$\{id\}/);
   assert.match(page, /updateStickerGroupStatus\(group\.voId, enabled\)/);
@@ -28,8 +28,8 @@ test('R3-C04-E Sticker 分组完整编辑与 toggle-only 应使用独立契约',
 });
 
 test('R3-C04-E Sticker 后端应绑定租户化分组、排序分组与级联事务', () => {
-  const dto = readSource('../../Radish.Model/DtoModels/StickerDto.cs');
-  const service = readSource('../../Radish.Service/StickerService.cs');
+  const dto = readSource('../../src/Radish.Model/DtoModels/StickerDto.cs');
+  const service = readSource('../../src/Radish.Service/StickerService.cs');
 
   assert.match(dto, /class BatchUpdateStickerSortDto[\s\S]*?long GroupId/);
   assert.match(service, /\[UseTran\(Propagation = Propagation\.Required\)\]\s+public async Task<bool> DeleteGroupAsync/);

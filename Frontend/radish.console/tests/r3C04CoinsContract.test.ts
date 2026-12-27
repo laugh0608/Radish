@@ -43,8 +43,8 @@ test('R3-C04-F Coins 查询与筛选应由 URL 权威状态驱动', () => {
 test('R3-C04-F 调账必须绑定权威余额版本与稳定幂等键', () => {
   const api = readSource('src/api/coinAdminApi.ts');
   const page = readSource('src/pages/Coins/CoinAdminPage.tsx');
-  const dto = readSource('../../Radish.Model/DtoModels/CoinDto.cs');
-  const service = readSource('../../Radish.Service/CoinService.AdminAdjustments.cs');
+  const dto = readSource('../../src/Radish.Model/DtoModels/CoinDto.cs');
+  const service = readSource('../../src/Radish.Service/CoinService.AdminAdjustments.cs');
 
   assert.match(api, /expectedVersion: number;/);
   assert.match(api, /idempotencyKey: string;/);

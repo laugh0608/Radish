@@ -534,7 +534,7 @@ export const zhDocs = {
   'error.wiki.restore_rejected': '文档不存在或当前状态无法恢复。',
   'error.wiki.revision_not_found': '文档版本不存在。',
   'error.wiki.rollback_rejected': '版本不存在或文档已删除，无法回滚。',
-  'error.wiki.built_in_read_only': '内置文档为只读内容，请修改 Docs 目录中的源文件。',
+  'error.wiki.built_in_read_only': '内置文档为只读内容，请修改 docs 目录中的源文件。',
   'error.wiki.child_document_conflict': '请先处理子文档后再删除当前文档。',
   'error.wiki.revision_already_current': '当前文档已经是该版本内容，无需回滚。',
   'error.wiki.markdown_file_empty': 'Markdown 文件不能为空。',

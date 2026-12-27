@@ -3,12 +3,12 @@ set -euo pipefail
 
 CONFIGURATION="${CONFIGURATION:-Debug}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-API_PROJECT="$ROOT_DIR/Radish.Api/Radish.Api.csproj"
-AUTH_PROJECT="$ROOT_DIR/Radish.Auth/Radish.Auth.csproj"
+API_PROJECT="$ROOT_DIR/src/Radish.Api/Radish.Api.csproj"
+AUTH_PROJECT="$ROOT_DIR/src/Radish.Auth/Radish.Auth.csproj"
 CLIENT_DIR="$ROOT_DIR/Frontend/radish.client"
 CONSOLE_DIR="$ROOT_DIR/Frontend/radish.console"
-DBMIGRATE_PROJECT="$ROOT_DIR/Radish.DbMigrate/Radish.DbMigrate.csproj"
-TEST_PROJECT="$ROOT_DIR/Radish.Api.Tests/Radish.Api.Tests.csproj"
+DBMIGRATE_PROJECT="$ROOT_DIR/src/Radish.DbMigrate/Radish.DbMigrate.csproj"
+TEST_PROJECT="$ROOT_DIR/tests/Radish.Api.Tests/Radish.Api.Tests.csproj"
 
 if [[ ! -f "$API_PROJECT" ]]; then
   echo "Cannot find $API_PROJECT. Run this script from the repository root." >&2
@@ -272,8 +272,8 @@ start_api_no_build() {
   ( cd "$ROOT_DIR" && export ASPNETCORE_URLS="http://localhost:5100" && invoke_step "dotnet run API (no-build, http only)" dotnet run --no-build --project "$API_PROJECT" -c "$CONFIGURATION" --launch-profile http )
 }
 
-start_gateway() { ensure_dotnet; ( cd "$ROOT_DIR" && dotnet run --project Radish.Gateway/Radish.Gateway.csproj --launch-profile https ); }
-start_gateway_no_build() { ensure_dotnet; ( cd "$ROOT_DIR" && exec dotnet run --no-build --project Radish.Gateway/Radish.Gateway.csproj --launch-profile https ); }
+start_gateway() { ensure_dotnet; ( cd "$ROOT_DIR" && dotnet run --project src/Radish.Gateway/Radish.Gateway.csproj --launch-profile https ); }
+start_gateway_no_build() { ensure_dotnet; ( cd "$ROOT_DIR" && exec dotnet run --no-build --project src/Radish.Gateway/Radish.Gateway.csproj --launch-profile https ); }
 start_frontend() { ensure_npm; ( cd "$ROOT_DIR" && exec npm run dev --prefix "$CLIENT_DIR" ); }
 start_console() { ensure_npm; ( cd "$ROOT_DIR" && exec npm run dev --prefix "$CONSOLE_DIR" ); }
 

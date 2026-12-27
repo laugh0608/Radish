@@ -117,7 +117,7 @@ const WikiApp = createLazyWindowApp(wikiAppLoader);
  * - 部署灵活性: 公网 vs 内网
  * - 代码体积控制: 避免普通用户加载管理功能
  *
- * 详见: Docs/frontend/design.md 第 10.4 节
+ * 详见: docs/frontend/design.md 第 10.4 节
  */
 export const appRegistry: AppDefinition[] = [
   {

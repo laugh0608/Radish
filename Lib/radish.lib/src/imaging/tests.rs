@@ -103,7 +103,7 @@ fn chinese_and_image_watermark_are_real_operations() {
     let f = Fixture::new();
     let mut request = f.request("watermark", "text.png", "PNG");
     request["watermark"] = json!({
-        "kind":"text","text":"萝卜","fontPaths":[concat!(env!("CARGO_MANIFEST_DIR"),"/../../Clients/radish.flutter/assets/fonts/noto/NotoSansSC-VF.ttf")],
+        "kind":"text","text":"萝卜","fontPaths":[concat!(env!("CARGO_MANIFEST_DIR"),"/../../clients/radish.flutter/assets/fonts/noto/NotoSansSC-VF.ttf")],
         "fontSize":16,"opacity":0.5,"position":3,"color":[255,0,0,255],"padding":4,"scale":0.1
     });
     let response = f.execute(request);

@@ -10,8 +10,8 @@ const readSource = (relativePath: string) => readFileSync(
 test('R3-C04-D Product Create / Update 应禁止直接提交上下架状态', () => {
   const types = readSource('src/api/types.ts');
   const form = readSource('src/pages/Products/ProductForm.tsx');
-  const backendDto = readSource('../../Radish.Model/ViewModels/ProductVo.cs');
-  const backendService = readSource('../../Radish.Service/ProductService.cs');
+  const backendDto = readSource('../../src/Radish.Model/ViewModels/ProductVo.cs');
+  const backendService = readSource('../../src/Radish.Service/ProductService.cs');
 
   const frontendCreateDto = types.match(/export interface CreateProductDto \{[\s\S]*?\n\}/)?.[0] ?? '';
   const backendCreateDto = backendDto.match(/public class CreateProductDto[\s\S]*?\n\}/)?.[0] ?? '';

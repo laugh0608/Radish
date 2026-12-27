@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec node "$SCRIPT_DIR/../../Scripts/build-native-images.mjs" "$@"
+exec node "$SCRIPT_DIR/../../scripts/build-native-images.mjs" "$@"

@@ -10,9 +10,9 @@ const readSource = (relativePath: string) => readFileSync(
 test('R3-C05-D 经验写入应使用权威目标版本、幂等键和追加式治理事件', () => {
   const api = readSource('src/api/experienceAdminApi.ts');
   const page = readSource('src/pages/Experience/ExperienceAdminPage.tsx');
-  const adjustmentService = readSource('../../Radish.Service/ExperienceService.AdminAdjustments.cs');
-  const reviewService = readSource('../../Radish.Service/ExperienceService.AuthoritativeGovernance.cs');
-  const repository = readSource('../../Radish.Repository/ExperienceGovernanceRepository.cs');
+  const adjustmentService = readSource('../../src/Radish.Service/ExperienceService.AdminAdjustments.cs');
+  const reviewService = readSource('../../src/Radish.Service/ExperienceService.AuthoritativeGovernance.cs');
+  const repository = readSource('../../src/Radish.Repository/ExperienceGovernanceRepository.cs');
 
   assert.match(api, /interface AdminAdjustExperienceRequest[\s\S]*?expectedVersion: number[\s\S]*?idempotencyKey: string/);
   assert.match(api, /interface AdminRecordExperienceGovernanceReviewRequest[\s\S]*?expectedVersion: number[\s\S]*?idempotencyKey: string/);
@@ -65,8 +65,8 @@ test('R3-C05-D 写入表单应锁定已加载目标并保留读取分页上下�
 test('R3-C05-D 等级重算应预览指纹、事务复核并写入追加式审计', () => {
   const api = readSource('src/api/experienceAdminApi.ts');
   const section = readSource('src/pages/Experience/ExperienceLevelConfigSection.tsx');
-  const repository = readSource('../../Radish.Repository/ExperienceGovernanceRepository.cs');
-  const migration = readSource('../../Radish.DbMigrate/ExperienceAuthoritativeGovernanceSchemaMigration.cs');
+  const repository = readSource('../../src/Radish.Repository/ExperienceGovernanceRepository.cs');
+  const migration = readSource('../../src/Radish.DbMigrate/ExperienceAuthoritativeGovernanceSchemaMigration.cs');
 
   assert.match(api, /previewLevelConfigRecalculation/);
   assert.match(api, /expectedFingerprint: string/);

@@ -8,8 +8,8 @@ const readSource = (relativePath: string) => readFileSync(
 );
 
 test('R3-C05-B 历史接口应返回服务端真实分页并提供精确目标刷新', () => {
-  const controller = readSource('../../Radish.Api/Controllers/ChannelDiscoverabilityController.cs');
-  const repository = readSource('../../Radish.Repository/ChannelDiscoverabilityRepository.cs');
+  const controller = readSource('../../src/Radish.Api/Controllers/ChannelDiscoverabilityController.cs');
+  const repository = readSource('../../src/Radish.Repository/ChannelDiscoverabilityRepository.cs');
   const api = readSource('src/api/channelDiscoverabilityApi.ts');
 
   assert.match(controller, /MessageModel<PageModel<ChannelDiscoverVisibilityEventVo>>/);

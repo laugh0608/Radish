@@ -1,3 +1,3 @@
 $ErrorActionPreference = "Stop"
-node (Join-Path $PSScriptRoot "../../Scripts/build-native-images.mjs") @args
+node (Join-Path $PSScriptRoot "../../scripts/build-native-images.mjs") @args
 exit $LASTEXITCODE

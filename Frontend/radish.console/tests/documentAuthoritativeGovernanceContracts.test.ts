@@ -19,8 +19,8 @@ function readRepositorySource(relativePath: string): string {
 test('R3-C05-C 治理写入应绑定独立 CAS、原因与权威响应', () => {
   const apiSource = readConsoleSource('src/api/wikiGovernanceApi.ts');
   const pageSource = readConsoleSource('src/pages/Documents/DocumentGovernancePage.tsx');
-  const dtoSource = readRepositorySource('Radish.Model/DtoModels/WikiDocumentDto.cs');
-  const repositorySource = readRepositorySource('Radish.Repository/WikiDocumentRepository.cs');
+  const dtoSource = readRepositorySource('src/Radish.Model/DtoModels/WikiDocumentDto.cs');
+  const repositorySource = readRepositorySource('src/Radish.Repository/WikiDocumentRepository.cs');
 
   assert.match(apiSource, /expectedGovernanceVersion: number/);
   assert.match(apiSource, /expectedDocumentVersion: number/);
@@ -42,7 +42,7 @@ test('R3-C05-C 治理写入应绑定独立 CAS、原因与权威响应', () => {
 test('R3-C05-C 列表、审核、Revision 与事件应提供真实分页和独立读取状态', () => {
   const apiSource = readConsoleSource('src/api/wikiGovernanceApi.ts');
   const pageSource = readConsoleSource('src/pages/Documents/DocumentGovernancePage.tsx');
-  const controllerSource = readRepositorySource('Radish.Api/Controllers/WikiController.cs');
+  const controllerSource = readRepositorySource('src/Radish.Api/Controllers/WikiController.cs');
 
   assert.match(apiSource, /AdminGetReviewQueue\?pageIndex=\$\{pageIndex\}&pageSize=\$\{pageSize\}/);
   assert.match(apiSource, /GetRevisionList.*pageIndex=\$\{pageIndex\}&pageSize=\$\{pageSize\}/s);
@@ -75,9 +75,9 @@ test('R3-C05-C PC 与 Mobile 应共享快照但要求显式选择治理目标', 
 });
 
 test('R3-C05-C 迁移应注册治理版本和追加式事件表', () => {
-  const migrationSource = readRepositorySource('Radish.DbMigrate/WikiDocumentGovernanceSchemaMigration.cs');
-  const registrySource = readRepositorySource('Radish.DbMigrate/SchemaMigrationDefinition.cs');
-  const eventSource = readRepositorySource('Radish.Model/WikiDocumentGovernanceEvent.cs');
+  const migrationSource = readRepositorySource('src/Radish.DbMigrate/WikiDocumentGovernanceSchemaMigration.cs');
+  const registrySource = readRepositorySource('src/Radish.DbMigrate/SchemaMigrationDefinition.cs');
+  const eventSource = readRepositorySource('src/Radish.Model/WikiDocumentGovernanceEvent.cs');
 
   assert.match(migrationSource, /20260813_021_wiki_document_governance/);
   assert.match(migrationSource, /InitTables<WikiDocument, WikiDocumentGovernanceEvent>/);

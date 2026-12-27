@@ -120,12 +120,12 @@ jobs:
           node-version: '24'
 
       - name: Collect changed files
-        run: node Scripts/collect-changed-files.mjs --base="${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}" --head="${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}" --include-all-on-empty-base --write=changed-files.txt
+        run: node scripts/collect-changed-files.mjs --base="${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}" --head="${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}" --include-all-on-empty-base --write=changed-files.txt
 
       - name: Detect backend impact
         id: backend-impact
         shell: bash
-        run: node Scripts/check-backend-impact.mjs --stdin-z --format=github-output < changed-files.txt >> "$GITHUB_OUTPUT"
+        run: node scripts/check-backend-impact.mjs --stdin-z --format=github-output < changed-files.txt >> "$GITHUB_OUTPUT"
 
       - name: Setup .NET SDK
         if: steps.backend-impact.outputs.impacted == 'true'
@@ -164,12 +164,12 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Collect changed files
-        run: node Scripts/collect-changed-files.mjs --base="${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}" --head="${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}" --include-all-on-empty-base --write=changed-files.txt
+        run: node scripts/collect-changed-files.mjs --base="${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}" --head="${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}" --include-all-on-empty-base --write=changed-files.txt
 
       - name: Detect identity impact
         id: identity-impact
         shell: bash
-        run: node Scripts/check-identity-impact.mjs --stdin-z --format=github-output < changed-files.txt >> "$GITHUB_OUTPUT"
+        run: node scripts/check-identity-impact.mjs --stdin-z --format=github-output < changed-files.txt >> "$GITHUB_OUTPUT"
 
       - name: Setup .NET SDK
         if: steps.identity-impact.outputs.impacted == 'true'

@@ -87,16 +87,16 @@ jobs:
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.96.0 --profile minimal --component rustfmt --component clippy
       - name: Rust formatting, static analysis and tests
-        run: node Scripts/validate-native-images.mjs
+        run: node scripts/validate-native-images.mjs
       - name: Audit locked native dependencies
         if: matrix.runner == 'ubuntu-24.04'
-        run: node Scripts/check-native-image-security.mjs
+        run: node scripts/check-native-image-security.mjs
       - name: Real C# ABI and attachment tests
-        run: dotnet test Radish.Api.Tests -c Release --filter "FullyQualifiedName~ImageProcessorTest|FullyQualifiedName~OutboxNativeLoggingTests|FullyQualifiedName~AttachmentServiceUploadContractTest|FullyQualifiedName~AttachmentUploadLoggingTests|FullyQualifiedName~StickerControllerLoggingTests"
+        run: dotnet test tests/Radish.Api.Tests -c Release --filter "FullyQualifiedName~ImageProcessorTest|FullyQualifiedName~OutboxNativeLoggingTests|FullyQualifiedName~AttachmentServiceUploadContractTest|FullyQualifiedName~AttachmentUploadLoggingTests|FullyQualifiedName~StickerControllerLoggingTests"
       - name: Published API image self-test
         shell: bash
         run: |
-          dotnet publish Radish.Api -c Release --no-restore -o artifacts/image-publish
+          dotnet publish src/Radish.Api -c Release --no-restore -o artifacts/image-publish
           dotnet artifacts/image-publish/Radish.Api.dll --check-native-images
   native-docker:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.validation_scope == '' || inputs.validation_scope == 'native-images' }}
@@ -119,7 +119,7 @@ jobs:
           node-version: '24'
       - uses: docker/setup-buildx-action@v3
       - name: Build and execute without pushing
-        run: node Scripts/check-native-image-docker.mjs --platform=${{ matrix.platform }} --keep-image
+        run: node scripts/check-native-image-docker.mjs --platform=${{ matrix.platform }} --keep-image
       - name: Scan final API image
         if: inputs.scan_api_arm64 && matrix.platform == 'linux/arm64'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0, shared release scanner
@@ -136,7 +136,7 @@ jobs:
       - name: Evaluate existing image vulnerability policy
         if: inputs.scan_api_arm64 && matrix.platform == 'linux/arm64'
         run: |
-          node Scripts/evaluate-image-vulnerabilities.mjs \
+          node scripts/evaluate-image-vulnerabilities.mjs \
             --report native-image-vulnerabilities.json \
             --image radish-api \
             --exceptions .github/image-vulnerability-exceptions.json \
@@ -188,7 +188,7 @@ jobs:
           RAZOR_MSBUILD_SHA256: ${{ inputs.razor_expected_msbuild_sha256 }}
         run: |
           $root = Join-Path $env:RUNNER_TEMP "radish-hangfire-razor-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          ./Scripts/hangfire/windows/Invoke-Validation.ps1 -Phase $env:RAZOR_MODE -TaskRoot $root `
+          ./scripts/hangfire/windows/Invoke-Validation.ps1 -Phase $env:RAZOR_MODE -TaskRoot $root `
             -ExpectedCommit $env:EXPECTED_HEAD_SHA -ExpectedImageVersion $env:RAZOR_IMAGE `
             -ExpectedVsVersion $env:RAZOR_VS -ExpectedMsbuildVersion $env:RAZOR_MSBUILD `
             -ExpectedMsbuildSha256 $env:RAZOR_MSBUILD_SHA256
@@ -201,7 +201,7 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP "radish-hangfire-razor-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           if (Test-Path -LiteralPath (Join-Path $root 'owner.json')) {
-            ./Scripts/hangfire/windows/Invoke-Validation.ps1 -Phase Cleanup -TaskRoot $root -ExpectedCommit $env:EXPECTED_HEAD_SHA
+            ./scripts/hangfire/windows/Invoke-Validation.ps1 -Phase Cleanup -TaskRoot $root -ExpectedCommit $env:EXPECTED_HEAD_SHA
           }
       - name: Retain the checked evidence whitelist
         if: always() && steps.cleanup.outputs.publish_safe == 'true'
@@ -245,11 +245,11 @@ jobs:
         run: rustup toolchain install 1.96.0 --profile minimal --component rustfmt --component clippy
       - name: Check contracts and MSBuild argv, build, test, publish and probe the native platform
         timeout-minutes: 38
-        run: node Scripts/ci/validate-sqlite-platform.mjs --mode=native --rid=${{ matrix.rid }}
+        run: node scripts/ci/validate-sqlite-platform.mjs --mode=native --rid=${{ matrix.rid }}
       - name: Clean task resources and validate evidence
         id: finalize
         if: always()
-        run: node Scripts/ci/validate-sqlite-platform.mjs --mode=cleanup --rid=${{ matrix.rid }}
+        run: node scripts/ci/validate-sqlite-platform.mjs --mode=cleanup --rid=${{ matrix.rid }}
       - name: Retain reviewed evidence only
         if: always() && steps.finalize.outputs.publish_safe == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -288,11 +288,11 @@ jobs:
         run: rustup toolchain install 1.96.0 --profile minimal --component rustfmt --component clippy
       - name: Check contracts and container identity, build, probe and scan one final image without pushing
         timeout-minutes: 38
-        run: node Scripts/ci/validate-sqlite-platform.mjs --mode=docker --rid=linux-x64 --service=${{ matrix.service }}
+        run: node scripts/ci/validate-sqlite-platform.mjs --mode=docker --rid=linux-x64 --service=${{ matrix.service }}
       - name: Clean task resources and validate evidence
         id: finalize
         if: always()
-        run: node Scripts/ci/validate-sqlite-platform.mjs --mode=cleanup --rid=linux-x64 --service=${{ matrix.service }}
+        run: node scripts/ci/validate-sqlite-platform.mjs --mode=cleanup --rid=linux-x64 --service=${{ matrix.service }}
       - name: Retain reviewed evidence only
         if: always() && steps.finalize.outputs.publish_safe == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

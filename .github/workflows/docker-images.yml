@@ -59,7 +59,7 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           RADISH_RELEASE_TAG: ${{ github.ref_name }}
-        run: node Scripts/version-contract.mjs --tag "${RADISH_RELEASE_TAG}"
+        run: node scripts/version-contract.mjs --tag "${RADISH_RELEASE_TAG}"
 
       - name: Compute image namespace and publish mode
         id: vars
@@ -118,13 +118,13 @@ jobs:
       matrix:
         include:
           - image_name: radish-dbmigrate
-            dockerfile: Radish.DbMigrate/Dockerfile
+            dockerfile: src/Radish.DbMigrate/Dockerfile
           - image_name: radish-api
-            dockerfile: Radish.Api/Dockerfile
+            dockerfile: src/Radish.Api/Dockerfile
           - image_name: radish-auth
-            dockerfile: Radish.Auth/Dockerfile
+            dockerfile: src/Radish.Auth/Dockerfile
           - image_name: radish-gateway
-            dockerfile: Radish.Gateway/Dockerfile
+            dockerfile: src/Radish.Gateway/Dockerfile
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -163,7 +163,7 @@ jobs:
 
       - name: Evaluate backend image vulnerability policy
         run: |
-          node Scripts/evaluate-image-vulnerabilities.mjs \
+          node scripts/evaluate-image-vulnerabilities.mjs \
             --report "trivy-${{ matrix.image_name }}.json" \
             --image "${{ matrix.image_name }}" \
             --exceptions .github/image-vulnerability-exceptions.json \
@@ -289,7 +289,7 @@ jobs:
 
       - name: Evaluate frontend image vulnerability policy
         run: |
-          node Scripts/evaluate-image-vulnerabilities.mjs \
+          node scripts/evaluate-image-vulnerabilities.mjs \
             --report trivy-radish-frontend.json \
             --image radish-frontend \
             --exceptions .github/image-vulnerability-exceptions.json \

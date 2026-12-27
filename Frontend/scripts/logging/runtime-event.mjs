@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 // 与 .NET 嵌入资源使用同一个策略文件；禁止维护第二份等级 / 白名单。
-const contract = JSON.parse(readFileSync(new URL('../../../Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json', import.meta.url), 'utf8'));
+const contract = JSON.parse(readFileSync(new URL('../../../src/Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json', import.meta.url), 'utf8'));
 const rank = { Info: 0, Warning: 1, Error: 2 };
 const sourceToken = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/u;
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);

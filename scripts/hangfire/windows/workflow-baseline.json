@@ -1,0 +1,10 @@
+{
+  "description": "Reviewed native and SQLite jobs after moving macOS validation to local hosts.",
+  "jobs": {
+    "native-sanitizer": "d194d9b4280424bb8bfd74242521141fc934c794a24021b980d61ae9276a7a0f",
+    "native-platforms": "cecdc156971c10069485da0a6157cd3b3b2fea6d82dcdd491178a6b40791fcb5",
+    "native-docker": "cd2015fd25ac898dbb34d22662eb98cdf759a6bd6e5879cbb7b48986f674510e",
+    "sqlite-native-platforms": "acacaaa00296cb4d780bbf1fdf2631abd1fb5f59ff67acc974f953539bf1a9f5",
+    "sqlite-native-docker": "13d419f6275cda55278debf04d92aaa32517f6736086533d9cade6c71e97ba1d"
+  }
+}

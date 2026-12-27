@@ -4,12 +4,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = $PSScriptRoot
-$projectPath = Join-Path $repoRoot "Radish.Api/Radish.Api.csproj"
-$authProjectPath = Join-Path $repoRoot "Radish.Auth/Radish.Auth.csproj"
+$projectPath = Join-Path $repoRoot "src/Radish.Api/Radish.Api.csproj"
+$authProjectPath = Join-Path $repoRoot "src/Radish.Auth/Radish.Auth.csproj"
 $clientPath = Join-Path $repoRoot "Frontend/radish.client"
 $consolePath = Join-Path $repoRoot "Frontend/radish.console"
-$dbMigrateProjectPath = Join-Path $repoRoot "Radish.DbMigrate/Radish.DbMigrate.csproj"
-$testProjectPath = Join-Path $repoRoot "Radish.Api.Tests/Radish.Api.Tests.csproj"
+$dbMigrateProjectPath = Join-Path $repoRoot "src/Radish.DbMigrate/Radish.DbMigrate.csproj"
+$testProjectPath = Join-Path $repoRoot "tests/Radish.Api.Tests/Radish.Api.Tests.csproj"
 
 if (-not (Test-Path $projectPath)) {
     Write-Error "Radish.Api.csproj not found. Run this script from the repository root."
@@ -111,13 +111,13 @@ function Start-BackendNoBuild {
 
 function Start-Gateway {
     Push-Location $repoRoot
-    try { dotnet run --project (Join-Path $repoRoot "Radish.Gateway/Radish.Gateway.csproj") --launch-profile https }
+    try { dotnet run --project (Join-Path $repoRoot "src/Radish.Gateway/Radish.Gateway.csproj") --launch-profile https }
     finally { Pop-Location }
 }
 
 function Start-GatewayNoBuild {
     Push-Location $repoRoot
-    try { dotnet run --no-build --project (Join-Path $repoRoot "Radish.Gateway/Radish.Gateway.csproj") --launch-profile https }
+    try { dotnet run --no-build --project (Join-Path $repoRoot "src/Radish.Gateway/Radish.Gateway.csproj") --launch-profile https }
     finally { Pop-Location }
 }
 
@@ -205,16 +205,16 @@ function Start-BackgroundShell {
 function Start-GatewayAuthApi {
     Write-Host "[Combo] Gateway + Auth + API..."
     Build-All
-    Start-BackgroundShell "Gateway running at https://localhost:5000" "dotnet run --no-build --project Radish.Gateway/Radish.Gateway.csproj --launch-profile https"
-    Start-BackgroundShell "Auth running at http://localhost:5200" "dotnet run --no-build --project Radish.Auth/Radish.Auth.csproj --launch-profile http"
+    Start-BackgroundShell "Gateway running at https://localhost:5000" "dotnet run --no-build --project src/Radish.Gateway/Radish.Gateway.csproj --launch-profile https"
+    Start-BackgroundShell "Auth running at http://localhost:5200" "dotnet run --no-build --project src/Radish.Auth/Radish.Auth.csproj --launch-profile http"
     Start-BackendNoBuild
 }
 
 function Start-All {
     Write-Host "[Combo] ALL: Gateway + API + Auth + Frontend + Console..."
     Build-All
-    Start-BackgroundShell "Gateway running at https://localhost:5000" "dotnet run --no-build --project Radish.Gateway/Radish.Gateway.csproj --launch-profile https"
-    Start-BackgroundShell "Auth running at http://localhost:5200" "dotnet run --no-build --project Radish.Auth/Radish.Auth.csproj --launch-profile http"
+    Start-BackgroundShell "Gateway running at https://localhost:5000" "dotnet run --no-build --project src/Radish.Gateway/Radish.Gateway.csproj --launch-profile https"
+    Start-BackgroundShell "Auth running at http://localhost:5200" "dotnet run --no-build --project src/Radish.Auth/Radish.Auth.csproj --launch-profile http"
     Start-BackgroundShell "Frontend running at http://localhost:3000" "npm run dev --prefix Frontend/radish.client"
     Start-BackgroundShell "Console running at http://localhost:3100/console/" "npm run dev --prefix Frontend/radish.console"
     Start-BackendNoBuild

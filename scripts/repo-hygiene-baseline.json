@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "issues": [
+    {
+      "file": "docs/changelog/2026-01/week1.md",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "docs/changelog/2026-01/week4.md",
+      "issue": "包含 Unicode 替换字符（U+FFFD），疑似已有乱码。"
+    },
+    {
+      "file": "docs/changelog/2026-01/week4.md",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "docs/guide/hangfire-scheduled-jobs.md",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "docs/guide/radish-pit-system.md",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/public/vite.svg",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/public/webos.html",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/public/webos.html",
+      "issue": "存在行尾空格或制表符。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/AccountOverview/AccountOverview.module.css",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/AccountOverview/BalanceCard.module.css",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/AccountOverview/BalanceCard.tsx",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/AccountOverview/QuickActions.module.css",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/AccountOverview/RecentTransactions.module.css",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/AccountOverview/StatsCard.module.css",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/AccountOverview/StatsCard.tsx",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/Statistics/StatisticsOverview.tsx",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/Statistics/TrendAnalysis.tsx",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/TransactionHistory/TransactionDetail.module.css",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/Transfer/RecentTransfers.module.css",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/Transfer/Transfer.module.css",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/Transfer/TransferConfirm.module.css",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/components/Transfer/TransferConfirm.tsx",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/apps/radish-pit/index.ts",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.client/src/assets/react.svg",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.console/public/vite.svg",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.console/public/webos.html",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.console/public/webos.html",
+      "issue": "存在行尾空格或制表符。"
+    },
+    {
+      "file": "Frontend/radish.console/src/assets/react.svg",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.console/src/components/NotFound/index.ts",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.console/src/pages/Settings/index.ts",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.console/src/pages/SystemConfig/index.ts",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.console/src/pages/UserProfile/index.ts",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.console/src/pages/Users/index.ts",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.ui/src/api/index.ts",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "Frontend/radish.ui/src/components/Icon/mdi-subset.json",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "tsconfig.base.json",
+      "issue": "文件末尾缺少换行。"
+    }
+  ]
+}
