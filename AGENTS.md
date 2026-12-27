@@ -85,10 +85,11 @@
 - `master` 仅经 PR 合入（允许 merge / rebase，禁用 squash），合入后须先按 ADR 将最新 `origin/master` 回流 `dev`。
 - 遵循 Conventional Commits，使用当前用户 Git 身份（提交信息不附 AI 署名，由钩子校验）；自有文本编码/换行（UTF-8 无 BOM / LF）、单文件篇幅与前端统一 `log` 工具等基线以[开发规范](docs/architecture/specifications.md)与本地门禁为准。
 - 真实 Smoke 仅在专题/阶段验收或用户明确要求时执行，默认覆盖 PC 与 mobile；模块或进度变化时同批更新[项目架构与进度图](docs/architecture/architecture-map.html)，活跃开发周收尾按[同步细则](docs/guide/agent-collaboration.md#architecture-map-sync)复核。
-- 单文件源码与文档体量由共享门禁 `.radish-size/check.sh`（`.radish-size/policy.tsv`）在 Git 钩子与 CI 强制约束（行数、UTF-8 字节数、最长单行与非空行平均字节数四维硬上限；存量超标文件只许缩小或持平，禁止压成长行规避）。
+- 单文件源码与文档体量由共享门禁 `.radish-size/check.sh`（`.radish-size/policy.tsv`）在 Git 钩子与 CI 强制约束（行数、UTF-8 字节数、最长单行与非空行平均字节数四维硬上限；存量超标文件只许缩小或持平，禁止压成长行规避）；仓库目录布局由 `.radish-layout/check.sh`（`.radish-layout/policy.tsv`）同步门禁。
 
 ```bash
 npm run check:docs                 # 文档卫生、链接与 CLAUDE.md 指针检查
+bash .radish-layout/check.sh --audit # 仓库目录结构规范检查
 npm run validate:baseline:quick    # 快速类型检查、前端测试与合约自检
 npm run validate:ci                # 本地复现 Repo Quality 最小门禁
 git diff --check                   # 空白与冲突标记检查
