@@ -911,11 +911,11 @@ const getExpSourceDistribution = () => {
 3. **排行榜功能** ✅
    - `GetLeaderboardAsync` - 分页排行榜（后端）
    - `GetUserRankAsync` - 用户排名（后端）
-   - `LeaderboardApp` - 前端应用（Frontend/radish.client/src/apps/leaderboard）
+   - `LeaderboardApp` - 前端应用（frontend/radish.client/src/apps/leaderboard）
    - 前三名特殊样式、当前用户高亮
 
 4. **经验值详情页面** ✅
-   - `ExperienceDetailApp` - 前端应用（Frontend/radish.client/src/apps/experience-detail）
+   - `ExperienceDetailApp` - 前端应用（frontend/radish.client/src/apps/experience-detail）
    - 趋势图、来源饼图、明细列表
    - 集成 Recharts 图表库
 

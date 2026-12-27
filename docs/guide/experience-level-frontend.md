@@ -8,19 +8,19 @@
 
 | 展示面 | 位置 | 职责 |
 | --- | --- | --- |
-| `/me` 经验摘要 | `Frontend/radish.client/src/me/MeApp.tsx` | 当前等级、经验进度、最近经验流水和进入详情的正式入口 |
-| `/me/experience` | `Frontend/radish.client/src/apps/experience-detail/ExperienceDetailApp.tsx` | 等级进度、累计进度、趋势、来源分布和分页流水 |
-| WebOS `/desktop` | `Frontend/radish.client/src/desktop/AppRegistry.tsx` | 历史兼容窗口入口，复用同一个 `ExperienceDetailApp` |
-| 桌面状态展示 | `Frontend/radish.client/src/desktop/components/ExperienceDisplay.tsx` | 只读经验状态与共享经验条 |
-| 共享经验条 | `Frontend/radish.ui/src/components/ExperienceBar/ExperienceBar.tsx` | 纯展示组件，由宿主注入 labels 与 formatter |
-| 公开主页 | `Frontend/radish.client/src/apps/public-profile/PublicProfileApp.tsx` | 只读展示服务端安全投影的当前等级与等级名，不加载私有经验对象 |
-| 组件展示页 | `Frontend/radish.client/src/apps/showcase/ShowcaseApp.tsx` | 开发态组件示例，不属于正式业务入口 |
+| `/me` 经验摘要 | `frontend/radish.client/src/me/MeApp.tsx` | 当前等级、经验进度、最近经验流水和进入详情的正式入口 |
+| `/me/experience` | `frontend/radish.client/src/apps/experience-detail/ExperienceDetailApp.tsx` | 等级进度、累计进度、趋势、来源分布和分页流水 |
+| WebOS `/desktop` | `frontend/radish.client/src/desktop/AppRegistry.tsx` | 历史兼容窗口入口，复用同一个 `ExperienceDetailApp` |
+| 桌面状态展示 | `frontend/radish.client/src/desktop/components/ExperienceDisplay.tsx` | 只读经验状态与共享经验条 |
+| 共享经验条 | `frontend/radish.ui/src/components/ExperienceBar/ExperienceBar.tsx` | 纯展示组件，由宿主注入 labels 与 formatter |
+| 公开主页 | `frontend/radish.client/src/apps/public-profile/PublicProfileApp.tsx` | 只读展示服务端安全投影的当前等级与等级名，不加载私有经验对象 |
+| 组件展示页 | `frontend/radish.client/src/apps/showcase/ShowcaseApp.tsx` | 开发态组件示例，不属于正式业务入口 |
 
 纯 Web 是正式产品主线。WebOS 入口只做阻断级兼容，不再独立演进经验业务；Console 的经验配置和人工治理属于管理域，不从 client 展示实现反推。
 
 ## 7.2 API 与数据边界
 
-client 经验 API 位于 `Frontend/radish.client/src/api/experience.ts`，统一使用 `@radish/http`：
+client 经验 API 位于 `frontend/radish.client/src/api/experience.ts`，统一使用 `@radish/http`：
 
 - `getMyExperience(t)`：读取当前用户经验摘要；
 - `getTransactions(params, t)`：读取当前用户分页经验流水；
@@ -37,7 +37,7 @@ client 经验 API 位于 `Frontend/radish.client/src/api/experience.ts`，统一
 
 ## 7.3 稳定词元与原文内容
 
-集中展示逻辑位于 `Frontend/radish.client/src/experience/experiencePresentation.ts`。
+集中展示逻辑位于 `frontend/radish.client/src/experience/experiencePresentation.ts`。
 
 ### 7.3.1 系统经验类型
 
@@ -98,10 +98,10 @@ client 经验 API 位于 `Frontend/radish.client/src/api/experience.ts`，统一
 
 经验前端改动至少复核：
 
-- `Frontend/radish.client/tests/experienceApiContract.test.ts`：结构化错误和真实消费者字段边界；
-- `Frontend/radish.client/tests/experiencePresentation.test.ts`：稳定词元、未知值、long 数字、日期、百分比与时区分组；
-- `Frontend/radish.client/tests/i18nResources.test.ts`：中英文资源 parity 和 `0 / 1 / 2` 数量规则；
-- `Frontend/radish.ui/tests/experienceBarContract.test.ts`：共享组件的宿主 labels / formatter 契约。
+- `frontend/radish.client/tests/experienceApiContract.test.ts`：结构化错误和真实消费者字段边界；
+- `frontend/radish.client/tests/experiencePresentation.test.ts`：稳定词元、未知值、long 数字、日期、百分比与时区分组；
+- `frontend/radish.client/tests/i18nResources.test.ts`：中英文资源 parity 和 `0 / 1 / 2` 数量规则；
+- `frontend/radish.ui/tests/experienceBarContract.test.ts`：共享组件的宿主 labels / formatter 契约。
 
 维护时不得：
 

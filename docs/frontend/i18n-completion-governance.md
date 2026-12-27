@@ -288,15 +288,15 @@ F3-A + F3-B 共同构成首批可交付范围；只有基础库没有真实页�
 
 | 模块 | 已完成改动与后续职责 |
 | --- | --- |
-| `Frontend/radish.client` | 已完成 registry、language runtime / switcher、Web Header、B1 页面、B2 Messages / Me、C3 Docs 作者态、C4 圈子、C5 宠物、C6 经验、C7 萝卜资产、C8 低频页面 / 公开承诺 / head / 上传消费者与 F3-D 运行态代表矩阵；后续只按新增业务或真实回归扩展 |
-| `Frontend/radish.console` | 已完成 i18n 初始化、管理壳、route meta、Dashboard、用户 / 治理 / 订单、设置、商品、文档、权限、分类标签、表情、经验、萝卜、应用、个人资料与 Hangfire 资源；认证、无权限和管理员受权内页均已完成双语 PC / mobile 代表验收 |
-| `Frontend/radish.ui` | 已完成 `ThemeProvider` locale、共享 formatter、正式上传类型、Markdown / 裁切 / 弹层 labels 与处理期关闭契约；后续按正式宿主消费面扩展 |
-| `Frontend/radish.http` | 已完成 language / translator 配置、`Accept-Language`、`MessageArguments`、结构化响应与错误测试 |
+| `frontend/radish.client` | 已完成 registry、language runtime / switcher、Web Header、B1 页面、B2 Messages / Me、C3 Docs 作者态、C4 圈子、C5 宠物、C6 经验、C7 萝卜资产、C8 低频页面 / 公开承诺 / head / 上传消费者与 F3-D 运行态代表矩阵；后续只按新增业务或真实回归扩展 |
+| `frontend/radish.console` | 已完成 i18n 初始化、管理壳、route meta、Dashboard、用户 / 治理 / 订单、设置、商品、文档、权限、分类标签、表情、经验、萝卜、应用、个人资料与 Hangfire 资源；认证、无权限和管理员受权内页均已完成双语 PC / mobile 代表验收 |
+| `frontend/radish.ui` | 已完成 `ThemeProvider` locale、共享 formatter、正式上传类型、Markdown / 裁切 / 弹层 labels 与处理期关闭契约；后续按正式宿主消费面扩展 |
+| `frontend/radish.http` | 已完成 language / translator 配置、`Accept-Language`、`MessageArguments`、结构化响应与错误测试 |
 | `Radish.Auth` | 已完成 `.resx`、三张 Razor View、官方客户端稳定双语元数据、文化持久化、嵌套 OIDC 语言往返、Controller 反馈与测试 |
 | `Radish.Api / Radish.Shared / Radish.Model` | 已按真实消费面补齐订单 / 权益 / 治理、商品、Wiki、UserFollow、Pet、Experience、Coin / PaymentPassword 及 Console 管理错误键和稳定错误码；后续按新增业务扩展，不重做 Q1-B 已有错误管线 |
 | `Docs/` | 已建立专题说明、F3-D 最终验收记录并同步规划入口；后续只维护长期规范与真实回归证据 |
 
-Console 已按当前任务授权加入与 client 对齐的 i18next 依赖，并复核 `Frontend/radish.console/package.json` 与根 `package-lock.json`；后续依赖更新仍须重新说明命令、版本和 lockfile 影响并取得当轮授权。
+Console 已按当前任务授权加入与 client 对齐的 i18next 依赖，并复核 `frontend/radish.console/package.json` 与根 `package-lock.json`；后续依赖更新仍须重新说明命令、版本和 lockfile 影响并取得当轮授权。
 
 ## 8. 停止线
 

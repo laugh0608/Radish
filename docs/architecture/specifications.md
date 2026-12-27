@@ -42,7 +42,7 @@ maintenance: normative
 
 #### 特殊场景：上传进度回调
 
-需要监听上传进度时允许使用 `XMLHttpRequest`，正式实现统一维护在 `Frontend/radish.client/src/api/chunked-upload.ts`，不得在各页面复制。该例外仍必须遵守统一客户端契约：
+需要监听上传进度时允许使用 `XMLHttpRequest`，正式实现统一维护在 `frontend/radish.client/src/api/chunked-upload.ts`，不得在各页面复制。该例外仍必须遵守统一客户端契约：
 
 1. 通过 `getApiClientConfig()` 获取 `baseUrl`、timeout、token、当前语言和消息翻译器。
 2. 表单同时提交 `sessionId`、`chunkIndex` 与 `chunkData`，分片索引和内容必须与服务端会话契约一致。
@@ -107,7 +107,7 @@ maintenance: normative
 
 ## 项目结构约定
 
-工程清单、职责与用例接入见[开发框架](framework.md)。`docs/` 维护规范与计划，`Frontend/` 包含四个 npm workspaces，`clients/radish.flutter` 承载 Native，`Lib/radish.lib` 为 Rust 原生扩展。宿主与类库直接引用以 `Radish.slnx` 和各工程文件为准。
+工程清单、职责与用例接入见[开发框架](framework.md)。`docs/` 维护规范与计划，`frontend/` 包含四个 npm workspaces，`clients/radish.flutter` 承载 Native，`lib/radish.lib` 为 Rust 原生扩展。宿主与类库直接引用以 `Radish.slnx` 和各工程文件为准。
 
 ## 分层依赖约定
 
@@ -209,13 +209,13 @@ maintenance: normative
 
 ## 跨语言扩展（Rust 原生库）
 
-- 目的：为图片处理、文件哈希等 CPU 或 IO 密集任务提供 Rust 实现；统一扩展库位于 `Lib/radish.lib/`，并以 `[DllImport("radish_lib")]` 进行加载。生产 API 只承载真实业务能力，性能基准保留在 Rust 本地模块与测试入口，不通过 HTTP Controller 暴露。
+- 目的：为图片处理、文件哈希等 CPU 或 IO 密集任务提供 Rust 实现；统一扩展库位于 `lib/radish.lib/`，并以 `[DllImport("radish_lib")]` 进行加载。生产 API 只承载真实业务能力，性能基准保留在 Rust 本地模块与测试入口，不通过 HTTP Controller 暴露。
 - 构建流程：
   1. 安装 Rust 工具链（rustup + stable 均可）。
-  2. 在仓库根目录执行：`cd Lib/radish.lib && cargo build --release`（或使用 `build.sh` / `build.ps1`）。
+  2. 在仓库根目录执行：`cd lib/radish.lib && cargo build --release`（或使用 `build.sh` / `build.ps1`）。
   3. 构建产物位于 `target/release/`：`radish_lib.dll`（Windows）、`libradish_lib.so`（Linux）、`libradish_lib.dylib`（macOS）。需要拷贝到 `Radish.Api/bin/<Configuration>/net10.0/` 或发布目录以便运行期自动加载（脚本已自动复制到 Debug 输出目录）。
-  4. 在 `Lib/radish.lib/` 执行 `cargo test` 验证 `src/benchmark/` 等本地模块；若需新增 C# / Rust 对比，应建立独立测试或 benchmark 工程，不得重新暴露生产 HTTP 端点。
-- 目录规划：Rust 扩展库已迁移到根目录 `Lib/radish.lib/`，与其他前端项目保持一致的目录结构，便于管理和维护。
+  4. 在 `lib/radish.lib/` 执行 `cargo test` 验证 `src/benchmark/` 等本地模块；若需新增 C# / Rust 对比，应建立独立测试或 benchmark 工程，不得重新暴露生产 HTTP 端点。
+- 目录规划：Rust 扩展库已迁移到根目录 `lib/radish.lib/`，与其他前端项目保持一致的目录结构，便于管理和维护。
 - 提交规范：Rust `target/` 目录与生成的 `.dll/.so/.dylib` 依旧忽略；若需要在 CI 中编译 Rust，请在构建脚本中加入 `cargo build --release` 与共享库复制步骤。
 
 ## 枚举与魔术数字规范

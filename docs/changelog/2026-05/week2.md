@@ -92,8 +92,8 @@
   - 通过。
   - 该结果承接当日批次中的后端 / Console 治理提交，没有发现本轮新增编译错误。
 - `npx tsc -b`
-  - `Frontend/radish.console` 通过。
-  - `Frontend/radish.client` 通过。
+  - `frontend/radish.console` 通过。
+  - `frontend/radish.client` 通过。
 - `npm run build --workspace=radish.client`
   - 在提权环境通过。
   - 说明沙盒中的 `vite [plugin externalize-deps] spawn EPERM` 仍属环境限制，不是本轮代码问题。

@@ -30,7 +30,7 @@
 
 ## 今日验证
 
-- `node --test --test-isolation=none Frontend/radish.client/tests/authReturnPath.test.ts Frontend/radish.client/tests/entryRoute.test.ts Frontend/radish.client/tests/notificationNavigation.test.ts Frontend/radish.client/tests/publicRouteNavigation.test.ts Frontend/radish.client/tests/realUsagePathContracts.test.ts`
+- `node --test --test-isolation=none frontend/radish.client/tests/authReturnPath.test.ts frontend/radish.client/tests/entryRoute.test.ts frontend/radish.client/tests/notificationNavigation.test.ts frontend/radish.client/tests/publicRouteNavigation.test.ts frontend/radish.client/tests/realUsagePathContracts.test.ts`
 - `npm run test --workspace=radish.client`
 - `npm run type-check --workspace=radish.client`
 - `npm run build --workspace=radish.client`

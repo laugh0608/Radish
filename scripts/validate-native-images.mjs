@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-const manifest = 'Lib/radish.lib/Cargo.toml';
+const manifest = 'lib/radish.lib/Cargo.toml';
 const commands = [
   ['cargo', ['+1.96.0', 'fmt', '--manifest-path', manifest, '--all', '--check']],
   ['cargo', ['+1.96.0', 'clippy', '--manifest-path', manifest, '--locked', '--all-targets', '--', '-D', 'warnings']],

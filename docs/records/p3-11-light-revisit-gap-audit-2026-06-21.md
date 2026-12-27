@@ -55,10 +55,10 @@
 ## 已参考的验证资产
 
 - Web 路由 / 回跳测试：
-  - `Frontend/radish.client/tests/authReturnPath.test.ts`
-  - `Frontend/radish.client/tests/forumNavigation.test.ts`
-  - `Frontend/radish.client/tests/publicRouteState.test.ts`
-  - `Frontend/radish.client/tests/circleRouteState.test.ts`
+  - `frontend/radish.client/tests/authReturnPath.test.ts`
+  - `frontend/radish.client/tests/forumNavigation.test.ts`
+  - `frontend/radish.client/tests/publicRouteState.test.ts`
+  - `frontend/radish.client/tests/circleRouteState.test.ts`
 - Flutter 论坛 / 商城测试：
   - `Clients/radish.flutter/test/forum_page_test.dart`
   - `Clients/radish.flutter/test/forum_detail_page_test.dart`

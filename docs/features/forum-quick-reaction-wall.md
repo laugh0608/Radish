@@ -48,20 +48,20 @@
   - `Radish.Api/appsettings.json` 中的 `ForumQuickReply.Enable`
   - `Radish.Service/ContentModerationService.cs`
   - `Radish.Model/ViewModels/ContentModerationVo.cs`
-  - `Frontend/radish.client/src/components/ContentReportModal.tsx`
-  - `Frontend/radish.console/src/api/moderationApi.ts`
-  - `Frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`
-  - `Frontend/radish.console/src/pages/Moderation/index.css`
+  - `frontend/radish.client/src/components/ContentReportModal.tsx`
+  - `frontend/radish.console/src/api/moderationApi.ts`
+  - `frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`
+  - `frontend/radish.console/src/pages/Moderation/index.css`
 - 前端帖子详情页已接入轻回应墙：
-  - `Frontend/radish.client/src/apps/forum/views/PostDetailContentView.tsx`
-  - `Frontend/radish.client/src/apps/forum/components/PostQuickReplyWall.tsx`
-  - `Frontend/radish.client/src/apps/forum/hooks/useForumData.ts`
-  - `Frontend/radish.client/src/apps/forum/hooks/useForumActions.ts`
-  - `Frontend/radish.client/src/api/forum.ts`
-  - `Frontend/radish.client/src/types/forum.ts`
-  - `Frontend/radish.client/src/i18n.ts`
+  - `frontend/radish.client/src/apps/forum/views/PostDetailContentView.tsx`
+  - `frontend/radish.client/src/apps/forum/components/PostQuickReplyWall.tsx`
+  - `frontend/radish.client/src/apps/forum/hooks/useForumData.ts`
+  - `frontend/radish.client/src/apps/forum/hooks/useForumActions.ts`
+  - `frontend/radish.client/src/api/forum.ts`
+  - `frontend/radish.client/src/types/forum.ts`
+  - `frontend/radish.client/src/i18n.ts`
 - 公开 forum 详情已接入同一轻回应模型：
-  - `Frontend/radish.client/src/public/forum/PublicForumDetail.tsx`
+  - `frontend/radish.client/src/public/forum/PublicForumDetail.tsx`
   - 匿名用户可读取轻回应墙，登录用户可在公开详情直接发布轻回应。
   - 匿名用户触发轻回应时保存 `/forum/post/:postId?intent=quickReply` 一次性登录回流；该 `intent` 不进入 canonical、分享链接、OpenGraph、JSON-LD 或 sitemap。
 - Flutter Android forum detail 已接入最小轻回应读写闭环：
@@ -74,10 +74,10 @@
 
 现有评论、Reaction 与举报相关链路仍是轻回应墙需要兼容但不复用的既有边界：
 
-- 帖子详情主视图位于 `Frontend/radish.client/src/apps/forum/views/PostDetailContentView.tsx`
-- 帖子正文与帖子主互动区位于 `Frontend/radish.client/src/apps/forum/components/PostDetail.tsx`
-- 评论树位于 `Frontend/radish.client/src/apps/forum/components/CommentTree.tsx`
-- 正式评论输入位于 `Frontend/radish.client/src/apps/forum/components/CreateCommentForm.tsx`
+- 帖子详情主视图位于 `frontend/radish.client/src/apps/forum/views/PostDetailContentView.tsx`
+- 帖子正文与帖子主互动区位于 `frontend/radish.client/src/apps/forum/components/PostDetail.tsx`
+- 评论树位于 `frontend/radish.client/src/apps/forum/components/CommentTree.tsx`
+- 正式评论输入位于 `frontend/radish.client/src/apps/forum/components/CreateCommentForm.tsx`
 - 评论后端模型与接口位于：
   - `Radish.Model/Comment.cs`
   - `Radish.Model/DtoModels/CommentDto.cs`
@@ -91,7 +91,7 @@
   - `Radish.Model/ContentReport.cs`
   - `Radish.Api/Controllers/ContentModerationController.cs`
   - `Radish.Service/ContentModerationService.cs`
-  - `Frontend/radish.client/src/components/ContentReportModal.tsx`
+  - `frontend/radish.client/src/components/ContentReportModal.tsx`
 
 ### 2.1 当前详情页结构判断
 
@@ -441,20 +441,20 @@ PostQuickReply
 
 前端已落地：
 
-- `Frontend/radish.client/src/apps/forum/views/PostDetailContentView.tsx`
-- `Frontend/radish.client/src/apps/forum/views/PostDetailContentView.module.css`
-- `Frontend/radish.client/src/apps/forum/hooks/useForumData.ts`
-- `Frontend/radish.client/src/apps/forum/hooks/useForumActions.ts`
-- `Frontend/radish.client/src/api/forum.ts`
-- `Frontend/radish.client/src/types/forum.ts`
-- `Frontend/radish.client/src/api/contentModeration.ts`
-- `Frontend/radish.client/src/components/ContentReportModal.tsx`
-- `Frontend/radish.client/src/i18n.ts`
-- `Frontend/radish.client/src/apps/forum/components/PostQuickReplyWall.tsx`
-- `Frontend/radish.client/src/apps/forum/components/PostQuickReplyWall.module.css`
-- `Frontend/radish.console/src/api/moderationApi.ts`
-- `Frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`
-- `Frontend/radish.console/src/pages/Moderation/index.css`
+- `frontend/radish.client/src/apps/forum/views/PostDetailContentView.tsx`
+- `frontend/radish.client/src/apps/forum/views/PostDetailContentView.module.css`
+- `frontend/radish.client/src/apps/forum/hooks/useForumData.ts`
+- `frontend/radish.client/src/apps/forum/hooks/useForumActions.ts`
+- `frontend/radish.client/src/api/forum.ts`
+- `frontend/radish.client/src/types/forum.ts`
+- `frontend/radish.client/src/api/contentModeration.ts`
+- `frontend/radish.client/src/components/ContentReportModal.tsx`
+- `frontend/radish.client/src/i18n.ts`
+- `frontend/radish.client/src/apps/forum/components/PostQuickReplyWall.tsx`
+- `frontend/radish.client/src/apps/forum/components/PostQuickReplyWall.module.css`
+- `frontend/radish.console/src/api/moderationApi.ts`
+- `frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`
+- `frontend/radish.console/src/pages/Moderation/index.css`
 
 后端已落地：
 

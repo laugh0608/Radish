@@ -49,7 +49,7 @@ Radish.Gateway
 
 - **Radish.Auth**: OIDC 认证服务器 (基于 OpenIddict)
 - **Radish.Gateway** 提供统一公网入口及同源 Cookie 转发边界。[Gateway 路由](./gateway.md)
-- **Frontend/radish.client/src/services/auth.ts**: 前端认证服务
+- **frontend/radish.client/src/services/auth.ts**: 前端认证服务
 - **@radish/http**: HTTP 客户端，自动添加 Token
 
 ## 认证服务 API
@@ -57,7 +57,7 @@ Radish.Gateway
 ### 文件位置
 
 ```
-Frontend/radish.client/src/services/auth.ts
+frontend/radish.client/src/services/auth.ts
 ```
 
 ### 导出方法
@@ -315,7 +315,7 @@ export async function getUserProfile() {
 
 ### 4. WebSocket 认证集成
 
-三个 Hub 由 `hubSession.ts` 统一选择路由和 bearer 提供者。同源 Web 使用 `/hub/web/{notification,chat,comment}`，认证到期后获取新令牌并恢复订阅。旧客户端继续使用 `/hub/{notification,chat,comment}`，游客评论维持匿名连接。页面接入现有三个 Hub 服务即可。[路由与重连实现](../../Frontend/radish.client/src/services/hubSession.ts) · [Gateway 排障](./gateway.md#q7-signalr-websocket-连接失败)
+三个 Hub 由 `hubSession.ts` 统一选择路由和 bearer 提供者。同源 Web 使用 `/hub/web/{notification,chat,comment}`，认证到期后获取新令牌并恢复订阅。旧客户端继续使用 `/hub/{notification,chat,comment}`，游客评论维持匿名连接。页面接入现有三个 Hub 服务即可。[路由与重连实现](../../frontend/radish.client/src/services/hubSession.ts) · [Gateway 排障](./gateway.md#q7-signalr-websocket-连接失败)
 
 ### 5. 自动刷新 Token
 
@@ -346,7 +346,7 @@ tokenService.clearTokens();
 ```
 
 **注意事项**:
-- 普通 Web 首次成功取得 Cookie 会话短令牌时清理旧共享键并写入迁移标记。此后新打开的 `/desktop` 和返回该入口的 `/oidc/callback` 将令牌、有效期、活动时间及用户缓存写在 `radish:webos:` 前缀下。回调按当前标签保存的合法站内返回路径选键，同一文档沿用已选位置。[存储选择](../../Frontend/radish.client/src/services/legacyAuthStorage.ts)
+- 普通 Web 首次成功取得 Cookie 会话短令牌时清理旧共享键并写入迁移标记。此后新打开的 `/desktop` 和返回该入口的 `/oidc/callback` 将令牌、有效期、活动时间及用户缓存写在 `radish:webos:` 前缀下。回调按当前标签保存的合法站内返回路径选键，同一文档沿用已选位置。[存储选择](../../frontend/radish.client/src/services/legacyAuthStorage.ts)
 - 不要在 URL 参数中传递 Token
 - 不要在 console.log 中输出 Token
 - `cached_user_info` 只用于登录态 bootstrap 阶段的短暂用户资料复用，缓存内容必须与当前 access token 的 `userId + tenantId + token 会话` 绑定，并在消费后立即清除；不能把它当作跨账号、跨租户的长期资料缓存
@@ -403,7 +403,7 @@ configureApiClient({
 
 ### 4. 多标签页同步
 
-普通 Web 在支持 `BroadcastChannel` 的浏览器中通过 `radish-web-session` 广播 `signed-out`。其他普通 Web 标签收到后清理内存凭据。不支持广播时，页面在下次向 Auth 查询或取令牌时确认会话状态。历史入口按自己的旧协议处理退出。[广播与入口选择](../../Frontend/radish.client/src/services/browserWebSession.ts) · [同一资料两入口复验](../records/auth-session-open-page-upgrade-2026-11-28.md#两入口交替刷新的浏览器复验)
+普通 Web 在支持 `BroadcastChannel` 的浏览器中通过 `radish-web-session` 广播 `signed-out`。其他普通 Web 标签收到后清理内存凭据。不支持广播时，页面在下次向 Auth 查询或取令牌时确认会话状态。历史入口按自己的旧协议处理退出。[广播与入口选择](../../frontend/radish.client/src/services/browserWebSession.ts) · [同一资料两入口复验](../records/auth-session-open-page-upgrade-2026-11-28.md#两入口交替刷新的浏览器复验)
 
 ## OIDC 回调处理
 
@@ -435,7 +435,7 @@ configureApiClient({
 
 ### 入口分流
 
-`Frontend/radish.client/src/main.tsx` 会先识别 `/oidc/callback` 并加载独立回调页；公开内容路径进入 `PublicEntry`；`/workbench` 进入正式 Web 功能地图；`/desktop` 进入 WebOS 历史入口。历史 `/?demo` 不再有特殊分流。
+`frontend/radish.client/src/main.tsx` 会先识别 `/oidc/callback` 并加载独立回调页；公开内容路径进入 `PublicEntry`；`/workbench` 进入正式 Web 功能地图；`/desktop` 进入 WebOS 历史入口。历史 `/?demo` 不再有特殊分流。
 
 ## 环境配置
 

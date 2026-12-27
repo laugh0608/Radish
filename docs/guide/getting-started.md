@@ -21,10 +21,10 @@ maintenance: living
 - 宿主默认配置位于各项目 `appsettings.json`
 - 本地敏感覆盖统一使用 `appsettings.Local.json`
 - 前端采用 npm workspaces，包含：
-  - `Frontend/radish.http`
-  - `Frontend/radish.client`
-  - `Frontend/radish.console`
-  - `Frontend/radish.ui`
+  - `frontend/radish.http`
+  - `frontend/radish.client`
+  - `frontend/radish.console`
+  - `frontend/radish.ui`
 
 ## 3. 首次初始化
 

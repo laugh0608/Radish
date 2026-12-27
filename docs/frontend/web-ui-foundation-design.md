@@ -127,7 +127,7 @@ Docs/frontend/design-sources/radish-web-family-ui-v1.pen
 
 `P3-12-D8` 已完成首批 `radish.client` 对齐：
 
-- 新增 `Frontend/radish.client/src/components/web-shell/WebShellHeader.tsx` 与 `WebStateSlot.tsx`。
+- 新增 `frontend/radish.client/src/components/web-shell/WebShellHeader.tsx` 与 `WebStateSlot.tsx`。
 - 私域复访页、作者态页和公开 forum 状态入口已开始复用共享壳层 / 状态槽节奏。
 - `discover / docs / leaderboard / shop / profile` 公开状态卡已统一到 `WebStateSlot`。
 - 公开页面宽度已抽象为 `--rx-content-max-width`、`--rx-content-reading-width` 和 `--rx-content-narrow-width`。
@@ -162,7 +162,7 @@ Docs/frontend/design-sources/radish-web-family-ui-v1.pen
 位置：
 
 ```text
-Frontend/radish.client/src/components/web-shell/WebShellHeader.tsx
+frontend/radish.client/src/components/web-shell/WebShellHeader.tsx
 ```
 
 职责：
@@ -190,7 +190,7 @@ Frontend/radish.client/src/components/web-shell/WebShellHeader.tsx
 位置：
 
 ```text
-Frontend/radish.client/src/components/web-shell/WebStateSlot.tsx
+frontend/radish.client/src/components/web-shell/WebStateSlot.tsx
 ```
 
 职责：

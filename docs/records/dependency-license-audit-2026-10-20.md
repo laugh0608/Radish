@@ -15,7 +15,7 @@
 | --- | ---: | --- |
 | .NET / NuGet | 241 | 19 个项目现有 `obj/project.assets.json` 的 package 并集，按 ID + version 去重；52 个有直接 / 继承的 restore 引用，189 个为传递依赖 |
 | Web / npm | 481 | 根 `package-lock.json` 的外部 package 路径条目；含开发、可选平台包和嵌套路径，不包含 workspaces link 本身；不是 481 个生产运行包 |
-| Rust | 154 | `Lib/radish.lib/Cargo.lock` 的 registry 包，排除自有 crate；6 个直接、148 个 lock 传递项，包含目标 / 可选 feature 的上集，不代表全部进入每个动态库 |
+| Rust | 154 | `lib/radish.lib/Cargo.lock` 的 registry 包，排除自有 crate；6 个直接、148 个 lock 传递项，包含目标 / 可选 feature 的上集，不代表全部进入每个动态库 |
 | Dart / Flutter | 71 | `pubspec.lock` 与现有 `package_config` 对照；6 个 direct main、2 个 direct dev、63 个 transitive，含 SDK 包 |
 | 合计 | **947** | 四种不同统计口径的依赖条目；不能当成跨生态去重的软件产品数量 |
 
@@ -98,7 +98,7 @@
 | 输入 | SHA256 |
 | --- | --- |
 | `package-lock.json` | `2032b589f617c2298a07edcd606e22d07ba82cd5e7585f3415d83bc330a7ce6d` |
-| 本机 `Lib/radish.lib/Cargo.lock` | `fb84d20ce57f8a8b08ce3607c2d266f7d1d93ffb955c51d19b9b7bf0666ea571` |
+| 本机 `lib/radish.lib/Cargo.lock` | `fb84d20ce57f8a8b08ce3607c2d266f7d1d93ffb955c51d19b9b7bf0666ea571` |
 | `Clients/radish.flutter/pubspec.lock` | `8f94fa210807a2da4792a62148b260ab4681bf2967a1142596fbb480374aff2b` |
 
 官方来源见[主专题依据](../features/dependency-license-governance.md#8-外部依据)，Cargo 缺缓存补证据：[arbitrary 1.4.2](https://docs.rs/crate/arbitrary/1.4.2)、[crunchy 0.2.4](https://docs.rs/crate/crunchy/0.2.4/source/Cargo.toml)、[raw-cpuid 11.6.0](https://docs.rs/crate/raw-cpuid/11.6.0/source/Cargo.toml)、[libfuzzer-sys](https://docs.rs/crate/libfuzzer-sys/latest)（核对时页面明确为 0.4.13）。

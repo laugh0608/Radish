@@ -136,7 +136,7 @@ Radish 页面族 / 功能专题：路由、流程、状态、权限与布局
 
 本补充批只建立可追溯基线和兼容层，没有机械改变页面视觉。后续 `R1-F01` 已确认 Brand CTA、Workbench Action、激活态及各自实底前景的共享语义；具体页面仍由对应 R1 / R2 组合与代码复核治理。
 
-`R1-P01` 随后形成新的 Radish 项目配色裁决：`guofeng` 品牌目标由旧胭脂调整为低饱和灰玉 `#5d6c57`，悬停为 `#6e736d`，品牌柔底为 `#e2e6de`，常规操作仍使用墨蓝 `#435c74`。这是基于 `/discover` 代表页与长期视觉方向作出的项目决策，不是对上游默认值的隐式继承。`R1-P01` 页面实现已通过现有 `accent-jade / accent-ink / action` 语义落地局部构图；随后 T01 成组更新了 [Client 全局品牌 token](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/theme/theme-tokens.css)，T03 完成四主题运行态验收。Flutter 在 P4-B1 通过独立 Dart 语义映射对齐。
+`R1-P01` 随后形成新的 Radish 项目配色裁决：`guofeng` 品牌目标由旧胭脂调整为低饱和灰玉 `#5d6c57`，悬停为 `#6e736d`，品牌柔底为 `#e2e6de`，常规操作仍使用墨蓝 `#435c74`。这是基于 `/discover` 代表页与长期视觉方向作出的项目决策，不是对上游默认值的隐式继承。`R1-P01` 页面实现已通过现有 `accent-jade / accent-ink / action` 语义落地局部构图；随后 T01 成组更新了 [Client 全局品牌 token](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/theme/theme-tokens.css)，T03 完成四主题运行态验收。Flutter 在 P4-B1 通过独立 Dart 语义映射对齐。
 
 ## 7. 主题运行时
 

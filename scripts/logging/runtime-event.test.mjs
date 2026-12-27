@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../Frontend/scripts/logging/runtime-event.mjs';
+import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../frontend/scripts/logging/runtime-event.mjs';
 
 const source = { deploymentId: 'l1-test', service: 'api', instanceId: 'fixture', release: 'test-latest' };
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/runtime-events.json', import.meta.url), 'utf8'));

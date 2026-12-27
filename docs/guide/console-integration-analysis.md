@@ -333,7 +333,7 @@ Auth 已支持通过 `AuthorizationConsent` 配置控制是否显示授权确认
 **任务 1：在 Console 中添加返回按钮**
 
 ```typescript
-// Frontend/radish.console/src/components/AdminLayout/AdminLayout.tsx
+// frontend/radish.console/src/components/AdminLayout/AdminLayout.tsx
 
 const BackToWebOSButton = () => {
   const returnUrl = sessionStorage.getItem('webos_return_url');
@@ -368,7 +368,7 @@ const BackToWebOSButton = () => {
 **任务 2：在 WebOS 中保存返回状态**
 
 ```typescript
-// Frontend/radish.client/src/widgets/AppIcon.tsx
+// frontend/radish.client/src/widgets/AppIcon.tsx
 
 const handleClick = () => {
   if (app.type === 'external') {
@@ -388,7 +388,7 @@ const handleClick = () => {
 **任务 3：添加权限控制**
 
 ```typescript
-// Frontend/radish.client/src/desktop/AppRegistry.tsx
+// frontend/radish.client/src/desktop/AppRegistry.tsx
 
 {
   id: 'console',
@@ -491,7 +491,7 @@ const AppMonitorApp = () => {
 **选项 A：Webpack Module Federation**
 
 ```javascript
-// Frontend/radish.console/webpack.config.js
+// frontend/radish.console/webpack.config.js
 module.exports = {
   plugins: [
     new ModuleFederationPlugin({

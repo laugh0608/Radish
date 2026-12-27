@@ -82,7 +82,7 @@
 
 #### API 客户端抽离 (260d79e)
 - **变更**: 从 `@radish/ui` 抽离 API 客户端代码到独立的 `@radish/http` 包
-- **新增目录**: `Frontend/radish.http/`
+- **新增目录**: `frontend/radish.http/`
   - `client.ts` - API 客户端实现 (fetch 封装)
   - `types.ts` - 类型定义 (ApiResponse, ApiClientConfig)
   - `error-handler.ts` - 统一错误处理
@@ -108,7 +108,7 @@
 - **意义**: 符合架构规范，禁止 Controller 返回匿名对象
 
 #### 统一认证服务 (5710490)
-- **新增文件**: `Frontend/radish.client/src/services/auth.ts`
+- **新增文件**: `frontend/radish.client/src/services/auth.ts`
 - **提供方法**:
   - `redirectToLogin()` - 跳转到 OIDC 登录页面
   - `logout()` - 执行 OIDC 登出
@@ -163,8 +163,8 @@
 - **内容**: 补充 BaseService 新增方法的使用规范
 
 #### 无关紧要的更改 (37fa340)
-- 删除 `Frontend/radish.client/CHANGELOG.md`
-- 删除 `Frontend/radish.console/CHANGELOG.md`
+- 删除 `frontend/radish.client/CHANGELOG.md`
+- 删除 `frontend/radish.console/CHANGELOG.md`
 - 更新 `Radish.slnx`
 
 ## 本周总结

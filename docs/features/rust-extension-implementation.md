@@ -15,7 +15,7 @@ maintenance: frozen
 
 ## ✅ 已完成的工作
 
-### 1. Rust 项目结构 (`Lib/radish.lib/`)
+### 1. Rust 项目结构 (`lib/radish.lib/`)
 
 **创建的文件**：
 - `Cargo.toml` - Rust 项目配置
@@ -140,7 +140,7 @@ anyhow = "1.0"        # 错误处理
 
 1. 编译 Rust 库：
    ```bash
-   cd Lib/radish.lib
+   cd lib/radish.lib
    ./build.sh
    ```
 
@@ -209,7 +209,7 @@ anyhow = "1.0"        # 错误处理
 ### 新增文件（Rust）
 
 ```
-Lib/radish.lib/
+lib/radish.lib/
 ├── Cargo.toml
 ├── build.sh
 ├── build.ps1

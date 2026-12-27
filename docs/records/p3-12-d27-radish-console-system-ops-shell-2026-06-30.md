@@ -2,7 +2,7 @@
 
 > 日期：2026-06-30（Asia/Shanghai）
 >
-> 范围：`Frontend/radish.console/src/pages/SystemTools/HangfirePage.tsx`、`Frontend/radish.console/src/pages/SystemTools/HangfirePage.css`、`Frontend/radish.console/src/router/routerComponents.tsx`、`Frontend/radish.console/src/router/index.tsx`、`Frontend/radish.console/src/pages/SystemConfig/SystemConfigList.tsx`、`Frontend/radish.console/src/pages/SystemConfig/SystemConfigList.css`。
+> 范围：`frontend/radish.console/src/pages/SystemTools/HangfirePage.tsx`、`frontend/radish.console/src/pages/SystemTools/HangfirePage.css`、`frontend/radish.console/src/router/routerComponents.tsx`、`frontend/radish.console/src/router/index.tsx`、`frontend/radish.console/src/pages/SystemConfig/SystemConfigList.tsx`、`frontend/radish.console/src/pages/SystemConfig/SystemConfigList.css`。
 
 ## 目标
 
@@ -38,7 +38,7 @@
 - `npm run check:repo-hygiene:changed`
 - `node Scripts/check-repo-hygiene.mjs Docs/records/p3-12-d27-radish-console-system-ops-shell-2026-06-30.md`
 - `git diff --check`
-- `rg -n "style=|#[0-9a-fA-F]{3,8}|rgba\\(|rgb\\(" Frontend/radish.console/src/pages/SystemTools`：无命中
+- `rg -n "style=|#[0-9a-fA-F]{3,8}|rgba\\(|rgb\\(" frontend/radish.console/src/pages/SystemTools`：无命中
 
 补充说明：`routerComponents.tsx` 仍保留登录校验 / 无 Console 权限 / 路由加载状态的历史 inline 样式；本批只收口 `/hangfire` 运维外壳，不把认证状态页纳入 D27 范围。
 

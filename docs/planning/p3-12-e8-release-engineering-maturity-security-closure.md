@@ -86,7 +86,7 @@ Q4 维护性与仓库治理
 | `flutter test` | `204 / 204` 通过 |
 | 根 `npm run lint` | 未通过，约 5 个 error、26 个 warning |
 | Tauri `cargo test --locked` | 未通过，`icons/icon.png` 为 RGB，Tauri 生成上下文要求 RGBA |
-| `Lib/radish.lib cargo test --locked` | 未执行成功，缺少 `Cargo.lock` |
+| `lib/radish.lib cargo test --locked` | 未执行成功，缺少 `Cargo.lock` |
 | 全仓卫生等价扫描 | 发现约 128 条历史文件问题及 32 条文档长度告警 |
 
 本轮没有执行 Gateway、宿主或 PC / mobile 真实页面 smoke。运行态复核仍需用户在当轮明确说明前后端已经启动。
@@ -322,7 +322,7 @@ Q4 维护性与仓库治理
 #### Q4-D 客户端与原生发布矩阵
 
 - Tauri 如果属于本次发布，修复 RGBA 图标并让 `cargo test/build --locked` 进入候选验证；否则明确标记为非本次发布资产。
-- `Lib/radish.lib` 若作为可发布原生依赖，补 `Cargo.lock`、FFI 空指针检查和跨平台构建；否则保持默认关闭并在文档中声明实验状态。
+- `lib/radish.lib` 若作为可发布原生依赖，补 `Cargo.lock`、FFI 空指针检查和跨平台构建；否则保持默认关闭并在文档中声明实验状态。
 - Flutter 当前保持维护线，继续保留 analyze / test，不扩大为 Web 正式版阻断面。
 
 ## 五、执行顺序

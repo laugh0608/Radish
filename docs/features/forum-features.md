@@ -20,7 +20,7 @@ maintenance: living
 
 ## 架构概览
 
-- 正式 Web 由 `Frontend/radish.client/src/public/forumRouteState.ts` 负责公开路径解析和生成。`public/forum/PublicForumApp.tsx` 分派页面，`PublicForumDetail.tsx` 协调读取和写入，`PublicForumDetailView.tsx` 渲染 PC 与移动布局。接口调用复用 `@radish/http`。
+- 正式 Web 由 `frontend/radish.client/src/public/forumRouteState.ts` 负责公开路径解析和生成。`public/forum/PublicForumApp.tsx` 分派页面，`PublicForumDetail.tsx` 协调读取和写入，`PublicForumDetailView.tsx` 渲染 PC 与移动布局。接口调用复用 `@radish/http`。
 - `apps/forum/` 同时包含共享组件和旧工作台逻辑。`ForumPostComposer`、`CreateCommentForm`、`CommentNode` 可供正式页面复用。`useForumActions.ts` 中的工作台操作不能据此认定已在公开详情开放。
 - 后端从 `Radish.Api/Controllers/` 进入业务服务。内容提交看 `Radish.Service/ForumContentWriteService.cs`，帖子查询和互动分别看 `Radish.Service/Posts/PostService.Query.cs`、`PostService.Interaction.cs` 与 `Radish.Repository/PostRepository.cs`。Flutter 的认证、输入和返回处理见[移动端交接](../guide/flutter-mobile-handoff.md)。
 

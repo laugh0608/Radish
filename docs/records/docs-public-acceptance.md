@@ -12,7 +12,7 @@
 
 ## 1. 适用改动范围
 
-- `Frontend/radish.client/src/public/docs/` 下公开 docs 路由、状态同步或内容展示逻辑改动后
+- `frontend/radish.client/src/public/docs/` 下公开 docs 路由、状态同步或内容展示逻辑改动后
 - `/docs`、`/docs/search`、`/docs/:slug` 的公开壳层布局、目录浏览、关键词搜索、正文阅读、分享入口或返回链路改动后
 - docs 公开正文内链改写、旧 `__documents__` 兼容路径、canonical slug 收口或只读边界改动后
 
@@ -37,11 +37,11 @@
 
 ## 3. 联调资产
 
-- 公开壳层入口：`Frontend/radish.client/src/public/PublicEntry.tsx`
-- 公开 docs 路由：`Frontend/radish.client/src/public/docsRouteState.ts`
-- 公开 docs 页面：`Frontend/radish.client/src/public/docs/PublicDocsApp.tsx`
-- 公开 docs 读取：`Frontend/radish.client/src/public/docs/publicDocsApi.ts`
-- 公开社区分发页：`Frontend/radish.client/src/public/discover/PublicDiscoverApp.tsx`
+- 公开壳层入口：`frontend/radish.client/src/public/PublicEntry.tsx`
+- 公开 docs 路由：`frontend/radish.client/src/public/docsRouteState.ts`
+- 公开 docs 页面：`frontend/radish.client/src/public/docs/PublicDocsApp.tsx`
+- 公开 docs 读取：`frontend/radish.client/src/public/docs/publicDocsApi.ts`
+- 公开社区分发页：`frontend/radish.client/src/public/discover/PublicDiscoverApp.tsx`
 
 说明：
 

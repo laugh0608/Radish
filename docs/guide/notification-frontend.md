@@ -6,13 +6,13 @@ maintenance: living
 
 正式 Web `/notifications` 是浏览器默认通知入口，WebOS `/desktop` 只做历史兼容，Flutter 只维护既有通知 MVP。当前代码入口：
 
-- `Frontend/radish.client/src/notifications/NotificationsApp.tsx`
-- `Frontend/radish.client/src/notifications/notificationInbox.ts`
-- `Frontend/radish.client/src/apps/notification/NotificationCenter.tsx`
-- `Frontend/radish.client/src/services/notificationHub.ts`
-- `Frontend/radish.client/src/services/notificationInboxSync.ts`
-- `Frontend/radish.client/src/stores/notificationStore.ts`
-- `Frontend/radish.client/src/utils/notificationNavigation.ts`
+- `frontend/radish.client/src/notifications/NotificationsApp.tsx`
+- `frontend/radish.client/src/notifications/notificationInbox.ts`
+- `frontend/radish.client/src/apps/notification/NotificationCenter.tsx`
+- `frontend/radish.client/src/services/notificationHub.ts`
+- `frontend/radish.client/src/services/notificationInboxSync.ts`
+- `frontend/radish.client/src/stores/notificationStore.ts`
+- `frontend/radish.client/src/utils/notificationNavigation.ts`
 
 当前页面消费服务端分类、分组、summary、偏好和结构化 target，覆盖分类 / 未读筛选、聚合触发者、分组已读、分类 / 全部已读、删除、偏好、cursor 过期、离线与目标失效。导航、Workbench、Dock、Web 壳层和 WebOS 共用服务端 summary；Store 不自行增减权威未读，也不扫描标题、正文或 `ExtData` 猜分类和目标。
 

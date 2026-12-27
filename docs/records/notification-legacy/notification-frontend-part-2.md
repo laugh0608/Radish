@@ -55,7 +55,7 @@
 
 ### 6.3 NotificationList 组件
 
-**文件位置**：`Frontend/radish.client/src/components/notification/NotificationList.tsx`
+**文件位置**：`frontend/radish.client/src/components/notification/NotificationList.tsx`
 
 ```tsx
 import { FC, useRef, useCallback } from 'react';
@@ -136,7 +136,7 @@ export const NotificationList: FC<NotificationListProps> = ({
 
 ### 6.4 NotificationItem 组件
 
-**文件位置**：`Frontend/radish.client/src/components/notification/NotificationItem.tsx`
+**文件位置**：`frontend/radish.client/src/components/notification/NotificationItem.tsx`
 
 ```tsx
 import { FC } from 'react';
@@ -195,7 +195,7 @@ export const NotificationItem: FC<NotificationItemProps> = ({
 
 ### 7.1 StatusBar 集成
 
-**文件位置**：`Frontend/radish.client/src/desktop/StatusBar.tsx`
+**文件位置**：`frontend/radish.client/src/desktop/StatusBar.tsx`
 
 ```tsx
 import { FC } from 'react';
@@ -228,7 +228,7 @@ export const StatusBar: FC = () => {
 
 ### 7.2 Shell 初始化
 
-**文件位置**：`Frontend/radish.client/src/desktop/Shell.tsx`
+**文件位置**：`frontend/radish.client/src/desktop/Shell.tsx`
 
 ```tsx
 import { FC, useEffect } from 'react';
@@ -396,7 +396,7 @@ Mount → 启动 SignalR 连接 → Unmount → cleanup 调用 stop() → Re-mou
 使用 `useRef` 跟踪连接状态，并延迟 cleanup 执行：
 
 ```tsx
-// Frontend/radish.client/src/desktop/Shell.tsx
+// frontend/radish.client/src/desktop/Shell.tsx
 import { useEffect, useRef } from 'react';
 import { notificationHub } from '@/services/notificationHub';
 

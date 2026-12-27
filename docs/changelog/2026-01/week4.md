@@ -169,7 +169,7 @@ dfb489e fix(console): 修复用户信息显示和个人信息页面问题
 
 **refactor(lib): 重构 Rust 扩展项目结构**
 
-- **目录迁移**: 将 `Radish.Core/Lib/radish.lib/` 移动到根目录 `Lib/radish.lib/`
+- **目录迁移**: 将 `Radish.Core/lib/radish.lib/` 移动到根目录 `lib/radish.lib/`
 - **配置更新**:
   - 更新 `Directory.Build.props` 中的 `RadishRustTargetDir` 路径变量
   - 修正构建脚本 `build.sh` 和 `build.ps1` 中的相对路径
@@ -252,8 +252,8 @@ dfb489e fix(console): 修复用户信息显示和个人信息页面问题
 ### 前端API集成（1月27日）
 
 **✅ API客户端实现**：
-- 创建 `Frontend/radish.client/src/api/paymentPassword.ts` - 支付密码API客户端
-- 扩展 `Frontend/radish.client/src/api/coin.ts` - 添加transfer和getStatistics方法
+- 创建 `frontend/radish.client/src/api/paymentPassword.ts` - 支付密码API客户端
+- 扩展 `frontend/radish.client/src/api/coin.ts` - 添加transfer和getStatistics方法
 - 完整的TypeScript类型定义
 - 统一的错误处理机制
 

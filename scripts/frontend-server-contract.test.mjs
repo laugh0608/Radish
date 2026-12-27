@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { createStaticServer } from '../Frontend/scripts/serve-static.mjs';
-import { createFrontendLogger } from '../Frontend/scripts/logging/runtime-output.mjs';
+import { createStaticServer } from '../frontend/scripts/serve-static.mjs';
+import { createFrontendLogger } from '../frontend/scripts/logging/runtime-output.mjs';
 
 function createMemoryLogger() {
   const warnings = [];

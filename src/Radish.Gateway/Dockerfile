@@ -18,7 +18,7 @@ RUN apt-get update -o Acquire::Retries=0 \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish .
-COPY --from=build /src/Certs ./certs
+COPY --from=build /src/certs ./certs
 COPY --from=build /src/scripts/docker ./scripts
 RUN chmod +x /app/scripts/*.sh \
     && mkdir -p /app/Logs

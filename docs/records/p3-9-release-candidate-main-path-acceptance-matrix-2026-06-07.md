@@ -82,11 +82,11 @@ npm run dev --workspace=radish.console
 
 本批新增或继续使用的自动化守护：
 
-- `Frontend/radish.client/tests/realUsagePathContracts.test.ts`
-- `Frontend/radish.client/tests/authReturnPath.test.ts`
-- `Frontend/radish.client/tests/desktopEntryNavigation.test.ts`
-- `Frontend/radish.client/tests/publicHead.test.ts`
-- `Frontend/radish.client/tests/publicStructuredData.test.ts`
+- `frontend/radish.client/tests/realUsagePathContracts.test.ts`
+- `frontend/radish.client/tests/authReturnPath.test.ts`
+- `frontend/radish.client/tests/desktopEntryNavigation.test.ts`
+- `frontend/radish.client/tests/publicHead.test.ts`
+- `frontend/radish.client/tests/publicStructuredData.test.ts`
 - `npm run validate:identity`
 
 ## 下一步

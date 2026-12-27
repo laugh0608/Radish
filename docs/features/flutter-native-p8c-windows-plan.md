@@ -42,7 +42,7 @@ if (Test-Path $vswhere) {
 Get-ChildItem (Join-Path $programFilesX86 'Windows Kits\10\Include') -Name
 ```
 
-在实际 VS 实例下核对 ARM64 `cl.exe`、`atlmfc\include\atlbase.h` 和 `atlmfc\lib\arm64`，查询 VS 自带 CMake 和 Ninja 的版本。Windows SDK 同查 `Lib\10.0.26100.0` 下的 `um\arm64` 和 `ucrt\arm64`。存在 Flutter 时读取 `bin\cache\flutter.version.json`、`bin\cache\dart-sdk\version` 及 `dart.exe` 的 PE 头。可能写缓存的 `flutter doctor -v` 和 `flutter devices` 放在工具批执行。若无法在目标系统执行查询，待可进入目标机原生 PowerShell 后再复核。若空间不足，记录 C: 可用量和安装估算，待腾出足够空间或单独批准扩容。
+在实际 VS 实例下核对 ARM64 `cl.exe`、`atlmfc\include\atlbase.h` 和 `atlmfc\lib\arm64`，查询 VS 自带 CMake 和 Ninja 的版本。Windows SDK 同查 `lib\10.0.26100.0` 下的 `um\arm64` 和 `ucrt\arm64`。存在 Flutter 时读取 `bin\cache\flutter.version.json`、`bin\cache\dart-sdk\version` 及 `dart.exe` 的 PE 头。可能写缓存的 `flutter doctor -v` 和 `flutter devices` 放在工具批执行。若无法在目标系统执行查询，待可进入目标机原生 PowerShell 后再复核。若空间不足，记录 C: 可用量和安装估算，待腾出足够空间或单独批准扩容。
 
 <a id="2-日常-vm-工具与构建"></a>
 

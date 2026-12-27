@@ -3,7 +3,7 @@ FROM node:24-bookworm-slim AS native-node
 FROM rust:1.96.0-bookworm AS native
 COPY --from=native-node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /src
-COPY Lib/radish.lib Lib/radish.lib
+COPY lib/radish.lib lib/radish.lib
 COPY LICENSE LICENSE
 COPY scripts/build-native-images.mjs scripts/build-native-images.mjs
 COPY clients/radish.flutter/assets/fonts/noto clients/radish.flutter/assets/fonts/noto

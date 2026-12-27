@@ -12,7 +12,7 @@
 
 ## 1. 适用改动范围
 
-- `Frontend/radish.client/src/public/` 下公开商城路由、状态同步或内容展示逻辑改动后
+- `frontend/radish.client/src/public/` 下公开商城路由、状态同步或内容展示逻辑改动后
 - `/shop`、`/shop/products`、`/shop/product/:productId` 的公开壳层布局、筛选、分页、详情阅读或返回链路改动后
 - 商城公开读取接口、匿名详情读取边界或桌面商城到公开详情回跳口径改动后
 
@@ -30,11 +30,11 @@
 
 ## 3. 联调资产
 
-- 公开壳层入口：`Frontend/radish.client/src/public/PublicEntry.tsx`
-- 公开商城路由：`Frontend/radish.client/src/public/shopRouteState.ts`
-- 公开商城页面：`Frontend/radish.client/src/public/shop/PublicShopApp.tsx`
-- 商城接口：`Frontend/radish.client/src/api/shop.ts`
-- 桌面商城：`Frontend/radish.client/src/apps/shop/ShopApp.tsx`
+- 公开壳层入口：`frontend/radish.client/src/public/PublicEntry.tsx`
+- 公开商城路由：`frontend/radish.client/src/public/shopRouteState.ts`
+- 公开商城页面：`frontend/radish.client/src/public/shop/PublicShopApp.tsx`
+- 商城接口：`frontend/radish.client/src/api/shop.ts`
+- 桌面商城：`frontend/radish.client/src/apps/shop/ShopApp.tsx`
 
 说明：
 

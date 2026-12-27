@@ -21,13 +21,13 @@
 
 ## 代码观察
 
-- `Frontend/radish.client/src/desktop/AppRegistry.tsx`：工作台应用注册仍按公开 / 登录态 / 管理入口分层；`chat / profile / radish-pit / notification / experience-detail` 继续要求 `User`，`console / scalar` 保持外部入口。
-- `Frontend/radish.client/src/stores/windowStore.ts`：`openApp` 会先做权限检查，外部入口新标签打开；`openOrReuseApp` 会复用同类窗口并追加 `__navigationKey`，可触发 forum/chat 等窗口内导航。
-- `Frontend/radish.client/src/utils/workspaceNavigation.ts`：浏览历史优先解析 forum routePath，shop 使用 `productId`，docs/wiki 支持 `documentId` 与 `slug`；旧 long 可作为兼容打开，不作为普通可读文案。
-- `Frontend/radish.client/src/apps/notification/NotificationApp.tsx`：通知点击优先解析 chat / forum 结构化 `extData`，forum 继续走 `postPublicId` 优先，缺失时回退业务 ID；用户、订单与普通 reply/mention/like 有明确降级路径。
-- `Frontend/radish.client/src/apps/forum/ForumApp.tsx`：窗口参数通过 `parseForumWindowParams` 解析，支持 `postPublicId / postId / commentId / __navigationKey`，打开详情后再按真实 `voId` 做评论定位。
-- `Frontend/radish.client/src/apps/shop/ShopApp.tsx`：窗口参数仅接受安全正整数 `productId`，可直接进入商品详情；订单、背包、购买仍跟随登录态。
-- `Frontend/radish.client/src/apps/wiki/WikiApp.tsx`：窗口参数支持 `documentId / slug`，首屏和后续参数变更都有加载路径。
+- `frontend/radish.client/src/desktop/AppRegistry.tsx`：工作台应用注册仍按公开 / 登录态 / 管理入口分层；`chat / profile / radish-pit / notification / experience-detail` 继续要求 `User`，`console / scalar` 保持外部入口。
+- `frontend/radish.client/src/stores/windowStore.ts`：`openApp` 会先做权限检查，外部入口新标签打开；`openOrReuseApp` 会复用同类窗口并追加 `__navigationKey`，可触发 forum/chat 等窗口内导航。
+- `frontend/radish.client/src/utils/workspaceNavigation.ts`：浏览历史优先解析 forum routePath，shop 使用 `productId`，docs/wiki 支持 `documentId` 与 `slug`；旧 long 可作为兼容打开，不作为普通可读文案。
+- `frontend/radish.client/src/apps/notification/NotificationApp.tsx`：通知点击优先解析 chat / forum 结构化 `extData`，forum 继续走 `postPublicId` 优先，缺失时回退业务 ID；用户、订单与普通 reply/mention/like 有明确降级路径。
+- `frontend/radish.client/src/apps/forum/ForumApp.tsx`：窗口参数通过 `parseForumWindowParams` 解析，支持 `postPublicId / postId / commentId / __navigationKey`，打开详情后再按真实 `voId` 做评论定位。
+- `frontend/radish.client/src/apps/shop/ShopApp.tsx`：窗口参数仅接受安全正整数 `productId`，可直接进入商品详情；订单、背包、购买仍跟随登录态。
+- `frontend/radish.client/src/apps/wiki/WikiApp.tsx`：窗口参数支持 `documentId / slug`，首屏和后续参数变更都有加载路径。
 
 ## 验证
 

@@ -30,13 +30,13 @@
 
 | 表面 | 当前 owner | 代表继承 | 审计裁决 |
 | --- | --- | --- | --- |
-| Client 登录发起 | `Frontend/radish.client/src/services/auth.ts` 及论坛登录入口 | `R1-F01` | 视觉成立；协议参数不完整 |
-| Console 登录发起 | `Frontend/radish.console/src/pages/Login/Login.tsx` | `R1-F01` | 视觉成立；协议参数与内部来源返回不完整 |
-| Web OIDC callback | `Frontend/radish.http/src/oidc-callback.ts`，两端页面消费 | `R1-F01` | 共享 owner 正确；缺少状态校验、PKCE verifier 和授权错误分类 |
+| Client 登录发起 | `frontend/radish.client/src/services/auth.ts` 及论坛登录入口 | `R1-F01` | 视觉成立；协议参数不完整 |
+| Console 登录发起 | `frontend/radish.console/src/pages/Login/Login.tsx` | `R1-F01` | 视觉成立；协议参数与内部来源返回不完整 |
+| Web OIDC callback | `frontend/radish.http/src/oidc-callback.ts`，两端页面消费 | `R1-F01` | 共享 owner 正确；缺少状态校验、PKCE verifier 和授权错误分类 |
 | Flutter OIDC | `Clients/radish.flutter/lib/core/auth/` | Web 稳定后做原生语义映射 | 不做视觉复制；必须参与同一服务端 PKCE 兼容门禁 |
 | Auth 登录与回跳 | `Radish.Auth/Controllers/AccountController.cs` 与 Razor Login | `R1-F01` | 结构成立；POST 回跳信任边界不完整 |
-| Console Settings | `Frontend/radish.console/src/pages/Settings/Settings.tsx` | `R1-C01 + R2-C03` | 继承成立；真实能力与默认占位混杂 |
-| Console Profile | `Frontend/radish.console/src/pages/UserProfile/UserProfile.tsx` | `R1-C01 + R2-C03` | 继承成立；缺少离开保护与 unavailable 表达 |
+| Console Settings | `frontend/radish.console/src/pages/Settings/Settings.tsx` | `R1-C01 + R2-C03` | 继承成立；真实能力与默认占位混杂 |
+| Console Profile | `frontend/radish.console/src/pages/UserProfile/UserProfile.tsx` | `R1-C01 + R2-C03` | 继承成立；缺少离开保护与 unavailable 表达 |
 | Client Not Found / Error | 入口路由、`WebStateSlot` 与根挂载 | `R1-F01` | 状态语法已存在；未知路由归属和根错误边界不完整 |
 | Console Not Found / Error / denied | Router、`RouteGuard`、Not Found 与 ErrorBoundary | `R1-F01 + Console 壳层` | 理由需分型；不建立万能状态机 |
 

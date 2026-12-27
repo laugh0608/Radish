@@ -86,7 +86,7 @@
 ## 目录结构
 
 ```
-Frontend/radish.client/src/apps/chat/
+frontend/radish.client/src/apps/chat/
 ├── ChatApp.tsx                    # 应用入口与页面编排
 ├── ChatApp.module.css
 ├── ChatChannelSidebar.tsx         # 会话分区、频道列表与搜索入口
@@ -109,9 +109,9 @@ Frontend/radish.client/src/apps/chat/
 ├── useChatReadReceipts.ts
 └── useActiveChatReadSurface.ts
 
-Frontend/radish.client/src/api/chat.ts
-Frontend/radish.client/src/services/chatHub.ts
-Frontend/radish.client/src/stores/chatStore.ts
+frontend/radish.client/src/api/chat.ts
+frontend/radish.client/src/services/chatHub.ts
+frontend/radish.client/src/stores/chatStore.ts
 ```
 
 ---
@@ -411,11 +411,11 @@ const mentionChannelCount = channels.filter(channel => channel.voHasMention).len
 
 | 文件 | 参考用途 |
 |------|----------|
-| `Frontend/radish.client/src/services/chatHub.ts` | owner 生命周期、Hub 事件与重连 |
-| `Frontend/radish.client/src/stores/chatStore.ts` | 频道、消息、回应、置顶、回执和 reset 状态 |
-| `Frontend/radish.client/src/apps/chat/useChatConversationWorkspace.ts` | 会话与消息主编排 |
-| `Frontend/radish.client/src/apps/chat/useChatMessageNavigation.ts` | 通知、搜索与置顶共用定位 |
-| `Frontend/radish.client/src/apps/chat/useChatMessageReactions.ts` | 回应权威状态 |
-| `Frontend/radish.client/src/apps/chat/useChatMessagePins.ts` | 置顶权威状态 |
-| `Frontend/radish.client/src/apps/chat/useChatReadReceipts.ts` | 回执摘要、分页与失效重读 |
-| `Frontend/radish.client/src/apps/chat/useActiveChatReadSurface.ts` | 活跃阅读面与精确游标提交 |
+| `frontend/radish.client/src/services/chatHub.ts` | owner 生命周期、Hub 事件与重连 |
+| `frontend/radish.client/src/stores/chatStore.ts` | 频道、消息、回应、置顶、回执和 reset 状态 |
+| `frontend/radish.client/src/apps/chat/useChatConversationWorkspace.ts` | 会话与消息主编排 |
+| `frontend/radish.client/src/apps/chat/useChatMessageNavigation.ts` | 通知、搜索与置顶共用定位 |
+| `frontend/radish.client/src/apps/chat/useChatMessageReactions.ts` | 回应权威状态 |
+| `frontend/radish.client/src/apps/chat/useChatMessagePins.ts` | 置顶权威状态 |
+| `frontend/radish.client/src/apps/chat/useChatReadReceipts.ts` | 回执摘要、分页与失效重读 |
+| `frontend/radish.client/src/apps/chat/useActiveChatReadSurface.ts` | 活跃阅读面与精确游标提交 |

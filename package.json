@@ -3,10 +3,10 @@
   "private": true,
   "version": "26.8.2",
   "workspaces": [
-    "Frontend/radish.http",
-    "Frontend/radish.client",
-    "Frontend/radish.console",
-    "Frontend/radish.ui"
+    "frontend/radish.http",
+    "frontend/radish.client",
+    "frontend/radish.console",
+    "frontend/radish.ui"
   ],
   "scripts": {
     "check:nuget-notices": "node scripts/check-nuget-notices.mjs --assets",

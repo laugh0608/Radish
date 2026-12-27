@@ -94,7 +94,7 @@ E7-A 后的后台首页和移动入口口径：
 
 ### 2.2 语义组件使用口径
 
-进入 D14 之后，普通 Console 页面优先使用 `Frontend/radish.console/src/components/ConsolePage` 中的组件：
+进入 D14 之后，普通 Console 页面优先使用 `frontend/radish.console/src/components/ConsolePage` 中的组件：
 
 - `ConsolePageHeader`：页面标题、领域 eyebrow、图标、状态和主操作。
 - `ConsoleStatusChip`：权限状态、筛选条件数和轻量状态反馈。

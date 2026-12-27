@@ -13,7 +13,7 @@
 
 ## 1. 适用改动范围
 
-- `Frontend/radish.client/src/public/` 下公开个人页路由、状态同步或内容展示逻辑改动后
+- `frontend/radish.client/src/public/` 下公开个人页路由、状态同步或内容展示逻辑改动后
 - `/u/:id` 的移动阅读布局、分页、分享入口、只读边界或回跳链路改动后
 - 公开 forum 中作者点击、公开个人页到 forum 帖子回跳、登录态识别或关注按钮显示逻辑改动后
 
@@ -38,12 +38,12 @@
 
 ## 3. 联调资产
 
-- 公开壳层入口：`Frontend/radish.client/src/public/PublicEntry.tsx`
-- 公开个人页路由：`Frontend/radish.client/src/public/profileRouteState.ts`
-- 公开个人页页面：`Frontend/radish.client/src/public/profile/PublicProfileApp.tsx`
-- forum 公开入口：`Frontend/radish.client/src/public/forum/PublicForumApp.tsx`
-- 公开资料与统计接口：`Frontend/radish.client/src/api/user.ts`
-- 关注状态接口：`Frontend/radish.client/src/api/userFollow.ts`
+- 公开壳层入口：`frontend/radish.client/src/public/PublicEntry.tsx`
+- 公开个人页路由：`frontend/radish.client/src/public/profileRouteState.ts`
+- 公开个人页页面：`frontend/radish.client/src/public/profile/PublicProfileApp.tsx`
+- forum 公开入口：`frontend/radish.client/src/public/forum/PublicForumApp.tsx`
+- 公开资料与统计接口：`frontend/radish.client/src/api/user.ts`
+- 关注状态接口：`frontend/radish.client/src/api/userFollow.ts`
 
 说明：
 

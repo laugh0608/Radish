@@ -8,15 +8,15 @@ Console 当前未发现需要立即阻断 `P3-6` 的 `P0/P1` UI 一致性问题�
 
 ## 范围
 
-- `Frontend/radish.console/src/components/AdminLayout/AdminLayout.tsx`
-- `Frontend/radish.console/src/components/AdminLayout/AdminLayout.css`
-- `Frontend/radish.console/src/pages/Dashboard/Dashboard.tsx`
-- `Frontend/radish.console/src/pages/Dashboard/Dashboard.css`
-- `Frontend/radish.console/src/pages/UserList.tsx`
-- `Frontend/radish.console/src/pages/ProductList.tsx`
-- `Frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`
-- `Frontend/radish.console/src/pages/adminFeature.css`
-- `Frontend/radish.ui/src/components/*`
+- `frontend/radish.console/src/components/AdminLayout/AdminLayout.tsx`
+- `frontend/radish.console/src/components/AdminLayout/AdminLayout.css`
+- `frontend/radish.console/src/pages/Dashboard/Dashboard.tsx`
+- `frontend/radish.console/src/pages/Dashboard/Dashboard.css`
+- `frontend/radish.console/src/pages/UserList.tsx`
+- `frontend/radish.console/src/pages/ProductList.tsx`
+- `frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`
+- `frontend/radish.console/src/pages/adminFeature.css`
+- `frontend/radish.ui/src/components/*`
 - `Docs/frontend/visual-theme-spec.md`
 - `Docs/frontend/visual-color-reference.md`
 

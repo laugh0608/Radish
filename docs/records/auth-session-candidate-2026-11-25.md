@@ -149,7 +149,7 @@ PC 和移动端均使用 Chromium，PC 视口为 1920×1080，移动视口为 39
 
 两端自动取令牌成功后，同一秒内又各发起一次 `/web/session/login`，经授权入口跳到 `/Account/Login`。Auth 库中对应的两个登录事务均未绑定新会话。随后用同一份浏览器资料直接打开各自原地址，均无需输入凭据，受保护账号接口返回 `200`，账号和租户与原会话一致。两端都保留完整原地址，会话、授权和加密凭据在这次重开前后相同。
 
-前端的 `revalidateAuthSession` 在取得令牌后先清除恢复标记，随后才确认用户已认证。消息页和个人页在恢复标记已清除、登录态尚未建立时可以触发登录。下一步应覆盖这段状态切换，同时保留确定失效的会话进入登录页的行为。[前台会话恢复](../../Frontend/radish.client/src/services/authBootstrap.ts) · [消息页](../../Frontend/radish.client/src/messages/MessagesApp.tsx) · [个人页](../../Frontend/radish.client/src/me/MeApp.tsx)
+前端的 `revalidateAuthSession` 在取得令牌后先清除恢复标记，随后才确认用户已认证。消息页和个人页在恢复标记已清除、登录态尚未建立时可以触发登录。下一步应覆盖这段状态切换，同时保留确定失效的会话进入登录页的行为。[前台会话恢复](../../frontend/radish.client/src/services/authBootstrap.ts) · [消息页](../../frontend/radish.client/src/messages/MessagesApp.tsx) · [个人页](../../frontend/radish.client/src/me/MeApp.tsx)
 
 本轮另有 19 个后端会话持久化用例和 11 个前端会话用例通过。隔离项目的 6 个容器、4 个卷、网络、5 个候选镜像标签及临时证书和浏览器资料均已清理，端口 `127.0.0.1:35443` 已释放。
 
@@ -157,7 +157,7 @@ PC 和移动端均使用 Chromium，PC 视口为 1920×1080，移动视口为 39
 
 修复提交为 `c0d16662`。普通 Web 初始化及前台重试在暂时取不到令牌时保持恢复状态。取得令牌并建立用户身份后，认证 Store 在同一次更新中发布登录态并结束恢复。收到明确的会话失效结果时，页面可以进入登录流程。
 
-定向回归订阅实际的用户和认证 Store，按受保护页面的条件检查每一次状态更新。旧代码在初始化和前台重试两条成功路径上都发布过可触发登录的中间状态。修复后，两条成功路径与已登录用户真正失效的对照用例均通过。Client 全部 576 个用例、共享 HTTP 的 84 个用例和后端会话持久化的 19 个用例通过。[定向回归](../../Frontend/radish.client/tests/authBootstrapRecovery.test.ts)
+定向回归订阅实际的用户和认证 Store，按受保护页面的条件检查每一次状态更新。旧代码在初始化和前台重试两条成功路径上都发布过可触发登录的中间状态。修复后，两条成功路径与已登录用户真正失效的对照用例均通过。Client 全部 576 个用例、共享 HTTP 的 84 个用例和后端会话持久化的 19 个用例通过。[定向回归](../../frontend/radish.client/tests/authBootstrapRecovery.test.ts)
 
 在新建的隔离 PostgreSQL 上完成 DbMigrate `apply / verify` 后，沿用上轮的原页面、视口和丢包方法。每端只在独立数据库连接读到已提交的轮换后丢弃一次 `200` 响应，再放行所有请求，让页面自行重试。
 

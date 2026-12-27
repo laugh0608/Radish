@@ -11,7 +11,7 @@
 - 规划入口：[当前进行中](/planning/current)、[P3-12 Web 完全化与 WebOS 收束](/planning/p3-12-web-completion-webos-retirement)、[P3-12-E 正式产品成熟度与质量硬化](/planning/p3-12-product-maturity-quality-hardening)。
 - Console 设计口径：[Console 治理工作台设计说明](/frontend/console-governance-workbench-design)。
 - Pencil 设计源：通过 Pencil MCP 读取 `Docs/frontend/design-sources/console-governance-workbench.pen` 的 `P00-P18`，未直接读写 `.pen` 文件。
-- 代码静态审计：`Frontend/radish.console/src`、`Frontend/radish.client/src/i18n.ts`、`Frontend/radish.client/src/public`、`Radish.Auth/Views/Authorization/Consent.cshtml`。
+- 代码静态审计：`frontend/radish.console/src`、`frontend/radish.client/src/i18n.ts`、`frontend/radish.client/src/public`、`Radish.Auth/Views/Authorization/Consent.cshtml`。
 
 ## 结论
 

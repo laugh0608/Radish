@@ -7,7 +7,7 @@
 Radish 使用 npm workspaces 管理四个前端包：
 
 ```text
-Frontend/
+frontend/
 ├── radish.http/    # 统一 HTTP 客户端
 ├── radish.client/  # 纯 Web 默认入口、/workbench 功能地图与 /desktop 历史工作台保留入口
 ├── radish.console/ # 管理后台
@@ -45,10 +45,10 @@ npm run dev --workspace=radish.console
 ### 从子目录启动
 
 ```bash
-cd Frontend/radish.client
+cd frontend/radish.client
 npm run dev
 
-cd Frontend/radish.console
+cd frontend/radish.console
 npm run dev
 ```
 
@@ -56,8 +56,8 @@ npm run dev
 
 ## 4. 热更新与共享包开发
 
-- 修改 `Frontend/radish.ui/src/` 后，`radish.client` 与 `radish.console` 应能直接感知变化
-- 修改 `Frontend/radish.http/src/` 后，依赖它的前端应用也应随之更新
+- 修改 `frontend/radish.ui/src/` 后，`radish.client` 与 `radish.console` 应能直接感知变化
+- 修改 `frontend/radish.http/src/` 后，依赖它的前端应用也应随之更新
 - 如果热更新异常，优先检查：
   - `node_modules` 是否完整
   - 当前开发服务器是否从正确 workspace 启动
@@ -85,7 +85,7 @@ npm run dev
 当前 `radish.client` 已落地的共享 Web shell 代码入口：
 
 ```text
-Frontend/radish.client/src/components/web-shell/
+frontend/radish.client/src/components/web-shell/
 ├── WebShellHeader.tsx
 ├── WebStateSlot.tsx
 └── index.ts

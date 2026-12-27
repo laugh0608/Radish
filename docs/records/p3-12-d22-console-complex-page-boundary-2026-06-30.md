@@ -16,18 +16,18 @@
 
 | 页面 / 入口 | 代码入口 | 当前结构 | 类型判断 | 下一步 |
 | --- | --- | --- | --- | --- |
-| 角色管理 | `Frontend/radish.console/src/pages/Roles/RoleList.tsx` | 角色表格、启停、删除、权限配置跳转、权限摘要侧栏 | `P12` 权限矩阵入口，外层仍是旧 `adminFeature` 结构 | D23 首批迁移候选 |
-| 角色权限配置 | `Frontend/radish.console/src/pages/Roles/RolePermissionPage.tsx` | 资源树、权限键 / 接口映射预览、已生效快照、保存动作 | `P12` RBAC 权限矩阵主体，不是普通列表页 | D23 首批迁移候选 |
-| 应用管理 | `Frontend/radish.console/src/pages/Applications/Applications.tsx` | OIDC 客户端表格、创建 / 编辑、删除、重置密钥 | 系统 / 身份客户端管理，含敏感密钥动作，不并入角色权限矩阵 | 角色权限后单独按系统工具页评估 |
-| 内容治理 | `Frontend/radish.console/src/pages/Moderation/ModerationPage.tsx` | 举报队列、手动治理动作、治理动作日志、审核弹窗 | `P02` 治理工作台 | 角色权限后推进外层语义组件与 token 收口 |
-| 经验治理 | `Frontend/radish.console/src/pages/Experience/ExperienceAdminPage.tsx` | 用户查询、观察摘要、流水、复核、调经验、冻结、等级配置 | `P03` 经验台账工作台 | 内容治理同批或后一批推进 |
-| 胡萝卜管理 | `Frontend/radish.console/src/pages/Coins/CoinAdminPage.tsx` | 用户余额查询、管理员调账、交易流水、订单回跳 | `P10` 商业 / 资产运营页，含写操作 | 不作为 D22 后第一顺位 |
-| 系统设置 | `Frontend/radish.console/src/pages/SystemConfig/SystemConfigList.tsx` | 设置定义、低风险编辑、历史、favicon 恢复 | `P13` 运维工具代表页 | D21 已收口，维护线 |
-| 定时任务 | `Frontend/radish.console/src/router/routerComponents.tsx` `HangfirePage` | 外部 Hangfire iframe | `P13` 运维任务入口，但不是项目内任务队列页面 | 暂不扩展任务平台；后续只做外壳视觉收口或另开专题 |
+| 角色管理 | `frontend/radish.console/src/pages/Roles/RoleList.tsx` | 角色表格、启停、删除、权限配置跳转、权限摘要侧栏 | `P12` 权限矩阵入口，外层仍是旧 `adminFeature` 结构 | D23 首批迁移候选 |
+| 角色权限配置 | `frontend/radish.console/src/pages/Roles/RolePermissionPage.tsx` | 资源树、权限键 / 接口映射预览、已生效快照、保存动作 | `P12` RBAC 权限矩阵主体，不是普通列表页 | D23 首批迁移候选 |
+| 应用管理 | `frontend/radish.console/src/pages/Applications/Applications.tsx` | OIDC 客户端表格、创建 / 编辑、删除、重置密钥 | 系统 / 身份客户端管理，含敏感密钥动作，不并入角色权限矩阵 | 角色权限后单独按系统工具页评估 |
+| 内容治理 | `frontend/radish.console/src/pages/Moderation/ModerationPage.tsx` | 举报队列、手动治理动作、治理动作日志、审核弹窗 | `P02` 治理工作台 | 角色权限后推进外层语义组件与 token 收口 |
+| 经验治理 | `frontend/radish.console/src/pages/Experience/ExperienceAdminPage.tsx` | 用户查询、观察摘要、流水、复核、调经验、冻结、等级配置 | `P03` 经验台账工作台 | 内容治理同批或后一批推进 |
+| 胡萝卜管理 | `frontend/radish.console/src/pages/Coins/CoinAdminPage.tsx` | 用户余额查询、管理员调账、交易流水、订单回跳 | `P10` 商业 / 资产运营页，含写操作 | 不作为 D22 后第一顺位 |
+| 系统设置 | `frontend/radish.console/src/pages/SystemConfig/SystemConfigList.tsx` | 设置定义、低风险编辑、历史、favicon 恢复 | `P13` 运维工具代表页 | D21 已收口，维护线 |
+| 定时任务 | `frontend/radish.console/src/router/routerComponents.tsx` `HangfirePage` | 外部 Hangfire iframe | `P13` 运维任务入口，但不是项目内任务队列页面 | 暂不扩展任务平台；后续只做外壳视觉收口或另开专题 |
 
 ## 代码盘点
 
-- `Frontend/radish.console/src/router/routeMeta.ts` 已把相关入口放入真实分组：角色、内容治理、经验等级属于 `governance`；系统设置、应用管理、定时任务属于 `system`；胡萝卜管理属于 `commerce`。
+- `frontend/radish.console/src/router/routeMeta.ts` 已把相关入口放入真实分组：角色、内容治理、经验等级属于 `governance`；系统设置、应用管理、定时任务属于 `system`；胡萝卜管理属于 `commerce`。
 - `RoleList.tsx` 约 `353` 行，仍使用 `admin-feature-header / admin-feature-metrics / admin-table-layout`，已有权限摘要侧栏，迁移风险较低。
 - `RolePermissionPage.tsx` 约 `421` 行，已经拆出 `rolePermissionHelpers.ts`，主结构是资源树与权限预览双栏。迁移时应保留递归资源节点和保存禁用逻辑，不新增授权模型。
 - `ModerationPage.tsx` 约 `918` 行，已拆出 columns、helpers、renderers 和手动治理动作区，主体是 `governance-workbench` 三段结构。下一步应优先替换页头 / 指标 / 状态 chip 和硬编码色，不改变审核与治理动作 API。

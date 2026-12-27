@@ -14,9 +14,9 @@ maintenance: living
 | `Radish.Auth` | OpenIddict 身份与登录、令牌、同意页。持久化在 `Radish.Auth.Persistence`，数据库迁移按 SQLite 与 PostgreSQL 分工程 | [认证](../guide/authentication.md) · [存储](../guide/authentication-openiddict-database.md) |
 | `Radish.Api` | 版本化 Controller、Hub、授权策略、异常边界、OpenAPI 与 Scalar | [接口索引](../guide/api-index.md) |
 | `Radish.DbMigrate` | 初始化、迁移、基础数据和只读检查 | [数据库](../guide/database-overview.md) · [生产迁移](../guide/production-database-migration-deployment.md) |
-| `Frontend/` | React 19、Vite、TypeScript。两个独立 SPA 和两个共享工作区 | [前端设计](../frontend/design.md) |
+| `frontend/` | React 19、Vite、TypeScript。两个独立 SPA 和两个共享工作区 | [前端设计](../frontend/design.md) |
 | `clients/radish.flutter` | Flutter Native，按平台处理实例、浏览器认证回调、安全存储和生命周期 | [客户端连接](../frontend/client-server-connection-plan.md) |
-| `Lib/radish.lib` | Rust 原生扩展、图片处理与跨平台产物 | [接入与验证](../guide/rust-extensions.md) |
+| `lib/radish.lib` | Rust 原生扩展、图片处理与跨平台产物 | [接入与验证](../guide/rust-extensions.md) |
 
 ### 本地启动脚本
 

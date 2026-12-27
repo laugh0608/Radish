@@ -26,10 +26,10 @@ function createVersionFixture(t) {
   }));
   for (const relativePath of [
     'package.json',
-    'Frontend/radish.http/package.json',
-    'Frontend/radish.client/package.json',
-    'Frontend/radish.console/package.json',
-    'Frontend/radish.ui/package.json',
+    'frontend/radish.http/package.json',
+    'frontend/radish.client/package.json',
+    'frontend/radish.console/package.json',
+    'frontend/radish.ui/package.json',
   ]) {
     writeFixtureFile(rootDir, relativePath, JSON.stringify({ version: '26.7.1' }));
   }
@@ -37,10 +37,10 @@ function createVersionFixture(t) {
     version: '26.7.1',
     packages: {
       '': { version: '26.7.1' },
-      'Frontend/radish.http': { version: '26.7.1' },
-      'Frontend/radish.client': { version: '26.7.1' },
-      'Frontend/radish.console': { version: '26.7.1' },
-      'Frontend/radish.ui': { version: '26.7.1' },
+      'frontend/radish.http': { version: '26.7.1' },
+      'frontend/radish.client': { version: '26.7.1' },
+      'frontend/radish.console': { version: '26.7.1' },
+      'frontend/radish.ui': { version: '26.7.1' },
     },
   }));
   writeFixtureFile(rootDir, 'Directory.Build.props', `
@@ -48,7 +48,7 @@ function createVersionFixture(t) {
 <AssemblyVersion>26.7.1</AssemblyVersion>
 <FileVersion>26.7.1</FileVersion>
 `);
-  writeFixtureFile(rootDir, 'Lib/radish.lib/Cargo.toml', '[package]\nname = "radish-lib"\nversion = "26.7.1"\n');
+  writeFixtureFile(rootDir, 'lib/radish.lib/Cargo.toml', '[package]\nname = "radish-lib"\nversion = "26.7.1"\n');
   writeFixtureFile(rootDir, 'clients/radish.flutter/pubspec.yaml', 'version: 26.7.1+1\n');
 
   return rootDir;
@@ -94,11 +94,11 @@ test('checkVersionContract rejects manifest drift and obsolete workspace locks',
   const rootDir = createVersionFixture(t);
   assert.deepEqual(checkVersionContract({ rootDir }).issues, []);
 
-  writeFixtureFile(rootDir, 'Frontend/radish.client/package.json', JSON.stringify({ version: '26.1.1' }));
-  writeFixtureFile(rootDir, 'Frontend/radish.client/package-lock.json', '{}');
+  writeFixtureFile(rootDir, 'frontend/radish.client/package.json', JSON.stringify({ version: '26.1.1' }));
+  writeFixtureFile(rootDir, 'frontend/radish.client/package-lock.json', '{}');
 
   const issues = checkVersionContract({ rootDir }).issues;
-  assert.ok(issues.some((issue) => issue.includes('Frontend/radish.client/package.json#version')));
+  assert.ok(issues.some((issue) => issue.includes('frontend/radish.client/package.json#version')));
   assert.ok(issues.some((issue) => issue.includes('已废弃')));
 });
 

@@ -274,9 +274,9 @@
   - 已显式检查新增组件与 `PublicForumApp.tsx`，搜索页 / 标签页两批均通过。
 - `git --no-pager diff --check`
   - 搜索页 / 标签页两批均通过。
-- `git --no-pager diff --check -- Frontend/radish.client/src/public/forum/PublicForumApp.tsx Frontend/radish.client/src/public/forum/PublicForumSearch.tsx`
+- `git --no-pager diff --check -- frontend/radish.client/src/public/forum/PublicForumApp.tsx frontend/radish.client/src/public/forum/PublicForumSearch.tsx`
   - 通过。
-- `git --no-pager diff --check -- Frontend/radish.client/src/public/forum/PublicForumApp.tsx Frontend/radish.client/src/public/forum/PublicForumTag.tsx`
+- `git --no-pager diff --check -- frontend/radish.client/src/public/forum/PublicForumApp.tsx frontend/radish.client/src/public/forum/PublicForumTag.tsx`
   - 通过。
 
 ### `P3-3-A` 公开论坛列表页拆分
@@ -299,7 +299,7 @@
   - 已显式检查新增 `PublicForumList.tsx` 与 `PublicForumApp.tsx`，通过。
 - `git --no-pager diff --check`
   - 列表页拆分后通过。
-- `git --no-pager diff --check -- Frontend/radish.client/src/public/forum/PublicForumApp.tsx Frontend/radish.client/src/public/forum/PublicForumList.tsx`
+- `git --no-pager diff --check -- frontend/radish.client/src/public/forum/PublicForumApp.tsx frontend/radish.client/src/public/forum/PublicForumList.tsx`
   - 通过。
 
 ### `P3-3-B` 公开论坛详情页拆分
@@ -322,7 +322,7 @@
   - 已显式检查新增 `PublicForumDetail.tsx` 与 `PublicForumApp.tsx`，通过。
 - `git --no-pager diff --check`
   - 详情页拆分后通过。
-- `git --no-pager diff --check -- Frontend/radish.client/src/public/forum/PublicForumApp.tsx Frontend/radish.client/src/public/forum/PublicForumDetail.tsx`
+- `git --no-pager diff --check -- frontend/radish.client/src/public/forum/PublicForumApp.tsx frontend/radish.client/src/public/forum/PublicForumDetail.tsx`
   - 通过。
 
 ### 当日提交回顾与文档同步

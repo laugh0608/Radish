@@ -1,10 +1,10 @@
 # Rust 图片处理与原生产物
 
-后端图片处理使用 `Lib/radish.lib` 单一实现，C# `RustImageProcessor` 负责调度、流所有权、临时文件和最终输出提交。旧 `CSharpImageProcessor`、选择工厂和 Six Labors 引用已删除。能力约定见[实施方案](../features/rust-image-processing-implementation-plan.md)，本轮证据与未完成项见[实施记录](../records/rust-image-replacement-2026-10-20.md)。
+后端图片处理使用 `lib/radish.lib` 单一实现，C# `RustImageProcessor` 负责调度、流所有权、临时文件和最终输出提交。旧 `CSharpImageProcessor`、选择工厂和 Six Labors 引用已删除。能力约定见[实施方案](../features/rust-image-processing-implementation-plan.md)，本轮证据与未完成项见[实施记录](../records/rust-image-replacement-2026-10-20.md)。
 
 ## 构建前提
 
-- Node.js 24、.NET SDK 10、固定 Rust 1.96.0；Rust 工具链配置在 `Lib/radish.lib/rust-toolchain.toml`。
+- Node.js 24、.NET SDK 10、固定 Rust 1.96.0；Rust 工具链配置在 `lib/radish.lib/rust-toolchain.toml`。
 - 对应平台 C 编译工具链：Linux GCC / libc 开发文件、macOS Xcode Command Line Tools、Windows MSVC C++ Build Tools。
 - libwebp 与 Little CMS 从锁定 crate 的 vendored 源码静态编译；禁止通过 `LCMS2_LIB_DIR` 隐式换用系统库。
 - 使用仓库已有 DejaVu Sans 与 Noto Sans SC 字体，构建不搜索系统字体目录。
@@ -19,7 +19,7 @@ node Scripts/build-native-images.mjs
 dotnet build Radish.slnx -c Release --no-restore --warnaserror
 ```
 
-`Lib/radish.lib/build.sh` 与 `build.ps1` 转发到同一脚本。构建输出位于 `artifacts/native/<rid>/<Debug|Release>`，包含动态库、字体、第三方 notices、`dependencies.json` 和 `manifest.json`。源代码、锁文件、字体、许可文件或构建脚本变化后需重建；MSBuild 拒绝缺失或过期产物。
+`lib/radish.lib/build.sh` 与 `build.ps1` 转发到同一脚本。构建输出位于 `artifacts/native/<rid>/<Debug|Release>`，包含动态库、字体、第三方 notices、`dependencies.json` 和 `manifest.json`。源代码、锁文件、字体、许可文件或构建脚本变化后需重建；MSBuild 拒绝缺失或过期产物。
 
 构建必须在目标平台执行，支持 RID 为 `linux-x64`、`linux-arm64`、`osx-x64`、`osx-arm64`、`win-x64`。Linux Docker 原生阶段使用 Debian bookworm；macOS 最低目标为 13；Windows 使用 MSVC。矩阵配置不等于所有平台已经实测通过，结果以当批记录为准。
 

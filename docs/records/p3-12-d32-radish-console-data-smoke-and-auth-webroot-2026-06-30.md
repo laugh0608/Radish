@@ -54,7 +54,7 @@
 - `npm run build --workspace=radish.console`：通过。
 - `npm run check:repo-hygiene:changed`：通过。
 - `git diff --check`：通过。
-- `rg -n "<Alert|\\bmessage=" Frontend/radish.console/src/pages/Stickers/StickerBatchUploadModal.tsx`：仅剩 `Alert` 标签，目标 `message=` 已清零。
+- `rg -n "<Alert|\\bmessage=" frontend/radish.console/src/pages/Stickers/StickerBatchUploadModal.tsx`：仅剩 `Alert` 标签，目标 `message=` 已清零。
 
 ## 后续判断
 

@@ -2,7 +2,7 @@
 
 > 日期：2026-07-05（Asia/Shanghai）
 >
-> 范围：`Frontend/radish.client`。本批不新增后端 API、数据库、权限或路由契约，不执行真实 Gateway smoke。
+> 范围：`frontend/radish.client`。本批不新增后端 API、数据库、权限或路由契约，不执行真实 Gateway smoke。
 
 ## 目标
 

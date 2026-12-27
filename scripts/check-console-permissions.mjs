@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptDir, '..');
 
-const frontendPermissionsPath = join(repoRoot, 'Frontend/radish.console/src/constants/permissions.ts');
-const routeMetaPath = join(repoRoot, 'Frontend/radish.console/src/router/routeMeta.ts');
-const consoleSourceRoot = join(repoRoot, 'Frontend/radish.console/src');
+const frontendPermissionsPath = join(repoRoot, 'frontend/radish.console/src/constants/permissions.ts');
+const routeMetaPath = join(repoRoot, 'frontend/radish.console/src/router/routeMeta.ts');
+const consoleSourceRoot = join(repoRoot, 'frontend/radish.console/src');
 const backendPermissionsPath = join(repoRoot, 'src/Radish.Common/PermissionTool/ConsolePermissions.cs');
 const apiPermissionsSeederPath = join(repoRoot, 'src/Radish.DbMigrate/InitialDataSeeder.ApiPermissions.cs');
 const consoleAuthorizationSeederPath = join(repoRoot, 'src/Radish.DbMigrate/InitialDataSeeder.ConsoleAuthorization.cs');

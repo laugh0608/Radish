@@ -161,7 +161,7 @@ Bootstrap 初始化触点：
 
 - `Radish.Model/DtoModels/BootstrapDto.cs`、`Radish.Model/ViewModels/BootstrapVo.cs`：首个管理员创建 DTO / VO 仍输出 `LoginName`。
 - `Radish.Service/BootstrapService.cs`、`Radish.Repository/BootstrapRepository.cs`：首个管理员初始化仍要求 `LoginName`，并把 `UserName` 设置为登录名；`PublicIndex` 分配未跳过 Console 配置的保留靓号。
-- `Frontend/radish.client/src/api/bootstrap.ts`、`Frontend/radish.client/src/bootstrap/BootstrapGate.tsx`：首次部署页仍填写“登录账号”，成功页回显登录名。
+- `frontend/radish.client/src/api/bootstrap.ts`、`frontend/radish.client/src/bootstrap/BootstrapGate.tsx`：首次部署页仍填写“登录账号”，成功页回显登录名。
 
 后端模型、DTO 与映射触点：
 
@@ -179,10 +179,10 @@ Bootstrap 初始化触点：
 
 前端触点：
 
-- `Frontend/radish.client/src/services/authBootstrap.ts`、`tokenClaims.ts`、`stores/userStore.ts`、`desktop/types.ts`：当前用户状态仍存 `loginName`，token fallback 仍从 `preferred_username` / `name` 读取 `userName`。
-- `Frontend/radish.client/src/desktop/Dock.tsx`、`me/MeApp.tsx`：用户界面仍以 `loginName` 作为显示兜底。
+- `frontend/radish.client/src/services/authBootstrap.ts`、`tokenClaims.ts`、`stores/userStore.ts`、`desktop/types.ts`：当前用户状态仍存 `loginName`，token fallback 仍从 `preferred_username` / `name` 读取 `userName`。
+- `frontend/radish.client/src/desktop/Dock.tsx`、`me/MeApp.tsx`：用户界面仍以 `loginName` 作为显示兜底。
 - 论坛、聊天、公开个人页、排行榜、转账搜索和资产流水已有部分 `DisplayName` / `DisplayHandle` 兜底，但仍存在 `voUserName`、`userName` 和 `usr_...` fallback 风险，需要按页面逐项收敛。
-- `Frontend/radish.console/src/types/user.ts`、`api/userManagement.ts`、`pages/Users/UserList.tsx`、`pages/Users/UserDetail.tsx`：Console 用户治理仍展示登录名、邮箱、展示名和公开句柄；B6 后 Console 可保留邮箱排障上下文，但普通“用户名”列应退场或改名为“展示名 / 公开句柄”。
+- `frontend/radish.console/src/types/user.ts`、`api/userManagement.ts`、`pages/Users/UserList.tsx`、`pages/Users/UserDetail.tsx`：Console 用户治理仍展示登录名、邮箱、展示名和公开句柄；B6 后 Console 可保留邮箱排障上下文，但普通“用户名”列应退场或改名为“展示名 / 公开句柄”。
 
 系统设置与迁移触点：
 

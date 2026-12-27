@@ -4,7 +4,7 @@ import { writeFileSync, readFileSync, readdirSync, mkdirSync, copyFileSync, stat
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../Frontend/scripts/logging/runtime-event.mjs';
+import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../frontend/scripts/logging/runtime-event.mjs';
 import { renderCollectorPolicy } from '../../deploy/logging/render-policy.mjs';
 import { boundaryConfig } from './boundary-config.mjs';
 import { createProbe, collectorImage, nodeImage, docker, containerLogs, readLines, until } from './probe-runtime.mjs';

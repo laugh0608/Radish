@@ -79,7 +79,7 @@ API / Auth / Gateway 在 `RadishLogging.Enabled=false` 的旧 `AddSerilogSetup` 
 - 查询参数脱敏：`Radish.Extension.Log/SensitiveQueryStringLogEnricher.cs`
 - 查询参数回归：`Radish.Api.Tests/SensitiveQueryStringLogEnricherTests.cs`
 - 框架安全输出回归：`SignalRFrameworkSinkTests`、`HttpExceptionFrameworkSinkTests`、`OuterHttpFrameworkSinkTests`，早期真实路径见[10 月 7 日日终回顾](../records/day-end-doc-review-2026-10-07.md)；后续来源、健康 / OpenIddict 桥接保护与验证限制见[10 月 11 日日终回顾](../records/day-end-doc-review-2026-10-11.md)
-- 前端统一日志：`Frontend/radish.client/src/utils/logger.ts`
+- 前端统一日志：`frontend/radish.client/src/utils/logger.ts`
 - 前端敏感字段规则：[前端日志与敏感字段脱敏](/guide/frontend-logging)
 
 新增凭据参数名或改变日志属性结构时，应同步覆盖：

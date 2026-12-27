@@ -7,9 +7,9 @@ const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptDir, '..');
 
 const scanRoots = [
-  'Frontend/radish.client/src',
-  'Frontend/radish.console/src',
-  'Frontend/radish.http/src',
+  'frontend/radish.client/src',
+  'frontend/radish.console/src',
+  'frontend/radish.http/src',
   'clients/radish.flutter/lib',
 ];
 
@@ -150,7 +150,7 @@ const tsRules = [
     id: 'ts-console-auth-vo-id-number-type',
     description: 'Console 角色/授权 API 的 voId 承载外部 LongId，不得声明为 number',
     test: (line, repoPath) =>
-      repoPath === 'Frontend/radish.console/src/api/roleApi.ts' &&
+      repoPath === 'frontend/radish.console/src/api/roleApi.ts' &&
       /\bvoId\??\s*:\s*number(?:\s*[;,)=}]|\s*\|\s*(?:null|undefined))/.test(line),
   },
 ];

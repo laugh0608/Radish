@@ -66,6 +66,6 @@ JavaScript 会在调用 logger 前求值函数实参；诊断关闭只保证 log
 
 ## Node 静态宿主
 
-`Frontend/scripts/serve-static.mjs` 通过 `logging/runtime-output.mjs` 记录生命周期和请求失败，统一路径由 `RadishLogging__Enabled=true` 显式启用，默认关闭；配置、三级及开发诊断限制见[事件契约](../features/unified-logging-contract.md)。Node 运行适配与唯一 JSON 策略随 Frontend 镜像复制，浏览器包不使用这个服务器输出入口。
+`frontend/scripts/serve-static.mjs` 通过 `logging/runtime-output.mjs` 记录生命周期和请求失败，统一路径由 `RadishLogging__Enabled=true` 显式启用，默认关闭；配置、三级及开发诊断限制见[事件契约](../features/unified-logging-contract.md)。Node 运行适配与唯一 JSON 策略随 Frontend 镜像复制，浏览器包不使用这个服务器输出入口。
 
 请求拒绝 / 失败调用点不再传路径、IP、转发头或异常原文；健康检查不逐次输出。候选路径序列化单行 JSON，失败进入有限安全应急摘要；旧终端路径只显示固定事件码。Node、浏览器、Native 和其余来源分别验收，本批不改变 Node 接线。

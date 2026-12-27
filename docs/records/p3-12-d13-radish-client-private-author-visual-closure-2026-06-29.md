@@ -17,12 +17,12 @@
 
 ## 代码范围
 
-- `Frontend/radish.client/src/notifications/NotificationsApp.module.css`
-- `Frontend/radish.client/src/messages/MessagesApp.module.css`
-- `Frontend/radish.client/src/circle/CircleApp.module.css`
-- `Frontend/radish.client/src/pet/PetApp.module.css`
-- `Frontend/radish.client/src/public/forum/PublicForumApp.module.css`
-- `Frontend/radish.client/src/docs/DocsAuthorApp.module.css`
+- `frontend/radish.client/src/notifications/NotificationsApp.module.css`
+- `frontend/radish.client/src/messages/MessagesApp.module.css`
+- `frontend/radish.client/src/circle/CircleApp.module.css`
+- `frontend/radish.client/src/pet/PetApp.module.css`
+- `frontend/radish.client/src/public/forum/PublicForumApp.module.css`
+- `frontend/radish.client/src/docs/DocsAuthorApp.module.css`
 
 ## 验证记录
 

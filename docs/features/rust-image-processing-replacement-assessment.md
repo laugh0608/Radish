@@ -14,7 +14,7 @@
 | 默认 C# 实现 | `CSharpImageProcessor.cs` | 当前主要图片能力，使用 Six Labors |
 | Rust wrapper | `RustImageProcessor.cs` | 文字水印 P/Invoke + C# 委托 / 回退，不是完整原生实现 |
 | 工厂 | `ImageProcessorFactory.cs` | `UseRustExtension` 且库可用才选 Rust；否则选 C# |
-| Rust FFI | `Lib/radish.lib/src/lib.rs` | 业务 ABI 为 `add_text_watermark`、`calculate_file_sha256`；另有历史 benchmark 导出 |
+| Rust FFI | `lib/radish.lib/src/lib.rs` | 业务 ABI 为 `add_text_watermark`、`calculate_file_sha256`；另有历史 benchmark 导出 |
 | 原生实现 | `src/image/watermark.rs`、`src/hash/file_hash.rs` | Rust 图片解码 / RGBA 文字绘制 / 保存及文件 SHA256 |
 | 复制接线 | `Directory.Build.props`、`build.sh / build.ps1` | 复制已存在的库；不等于所有候选都自动构建原生库 |
 | 运行配置 | `Radish.Api/appsettings.json` | 源码默认 `UseRustExtension: false`，不代表生产实例当前值 |
@@ -77,7 +77,7 @@ wrapper 将流写为 `radish_input_<guid>.tmp`，而 Rust 使用 `image::open(in
 
 - `Directory.Build.props` 只复制 `target/{release|debug}` 中已存在的 `.dll / .so / .dylib`，不会运行 cargo；Release 优先再回退 Debug 的当前复制策略，也不能直接作为正式原生候选规则。
 - API / Auth / DbMigrate Dockerfile 使用 .NET SDK build，不含 Rust 编译阶段；当前 Docker workflow 也没有建立对应 Rust 编译步骤。本机缓存产物不能替代 Linux 候选。
-- `Lib/radish.lib/Cargo.lock` 在该目录 `.gitignore` 中且当前未跟踪。本次 154 项 Cargo 统计来自本机 lock 快照，不能宣称新 checkout 与 CI 会解析完全相同版本。正式原生依赖应先确认 lock / feature / toolchain 冻结策略。
+- `lib/radish.lib/Cargo.lock` 在该目录 `.gitignore` 中且当前未跟踪。本次 154 项 Cargo 统计来自本机 lock 快照，不能宣称新 checkout 与 CI 会解析完全相同版本。正式原生依赖应先确认 lock / feature / toolchain 冻结策略。
 - 原生库是服务端依赖；服务器镜像目标架构与开发主机的 Windows / Linux / macOS 验证分开，不因为 Flutter 支持多个平台就推定 Flutter 必须打包该服务端库。
 - DejaVu 字体通过 `include_bytes!` 内嵌，字体许可与 notices 必须随产物分发；现有文档建议将 Arial 改名使用的做法不适合作为可复现、可分发方案，已移除该建议。
 - 缺少库、错误架构、错误 ABI / 导出符号、共享系统库缺失，应有明确启动 / 能力检查结果；退出 Six Labors 后不能再以它作隐式回退。

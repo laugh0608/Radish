@@ -115,35 +115,35 @@ WebOS `/desktop` 继续保留聊天、通知中心、个人中心、萝卜坑、
 
 前端入口：
 
-- `Frontend/radish.client/src/components/web-shell/WebShellHeader.tsx`
-- `Frontend/radish.client/src/components/web-shell/WebStateSlot.tsx`
-- `Frontend/radish.client/src/workbench/WorkbenchApp.tsx`
-- `Frontend/radish.client/src/notifications/NotificationsApp.tsx`
-- `Frontend/radish.client/src/circle/CircleApp.tsx`
-- `Frontend/radish.client/src/circle/circleRouteState.ts`
-- `Frontend/radish.client/src/me/MeApp.tsx`
-- `Frontend/radish.client/src/me/MeAssetsPage.tsx`
-- `Frontend/radish.client/src/me/meRouteState.ts`
-- `Frontend/radish.client/src/shop/ShopEntry.tsx`
-- `Frontend/radish.client/src/shop/shopRouteState.ts`
-- `Frontend/radish.client/src/public/shopRouteState.ts`
-- `Frontend/radish.client/src/messages/MessagesApp.tsx`
-- `Frontend/radish.client/src/pet/PetEntry.tsx`
-- `Frontend/radish.client/src/pet/PetApp.tsx`
-- `Frontend/radish.client/src/pet/petRouteState.ts`
-- `Frontend/radish.client/src/bootstrap/entryRoute.ts`
-- `Frontend/radish.client/src/services/authReturnPath.ts`
-- `Frontend/radish.client/src/services/notificationInboxSync.ts`
-- `Frontend/radish.client/src/utils/notificationNavigation.ts`
+- `frontend/radish.client/src/components/web-shell/WebShellHeader.tsx`
+- `frontend/radish.client/src/components/web-shell/WebStateSlot.tsx`
+- `frontend/radish.client/src/workbench/WorkbenchApp.tsx`
+- `frontend/radish.client/src/notifications/NotificationsApp.tsx`
+- `frontend/radish.client/src/circle/CircleApp.tsx`
+- `frontend/radish.client/src/circle/circleRouteState.ts`
+- `frontend/radish.client/src/me/MeApp.tsx`
+- `frontend/radish.client/src/me/MeAssetsPage.tsx`
+- `frontend/radish.client/src/me/meRouteState.ts`
+- `frontend/radish.client/src/shop/ShopEntry.tsx`
+- `frontend/radish.client/src/shop/shopRouteState.ts`
+- `frontend/radish.client/src/public/shopRouteState.ts`
+- `frontend/radish.client/src/messages/MessagesApp.tsx`
+- `frontend/radish.client/src/pet/PetEntry.tsx`
+- `frontend/radish.client/src/pet/PetApp.tsx`
+- `frontend/radish.client/src/pet/petRouteState.ts`
+- `frontend/radish.client/src/bootstrap/entryRoute.ts`
+- `frontend/radish.client/src/services/authReturnPath.ts`
+- `frontend/radish.client/src/services/notificationInboxSync.ts`
+- `frontend/radish.client/src/utils/notificationNavigation.ts`
 
 复用能力：
 
-- 通知页面、Workbench、正式 Web header 与 WebOS Dock 复用 `Frontend/radish.client/src/apps/notification/NotificationCenter.tsx`、`notificationStore` 和 `notificationInboxSync`，不各自维护未读真值。
+- 通知页面、Workbench、正式 Web header 与 WebOS Dock 复用 `frontend/radish.client/src/apps/notification/NotificationCenter.tsx`、`notificationStore` 和 `notificationInboxSync`，不各自维护未读真值。
 - 圈子入口复用 `UserFollow` 关注关系接口，帖子入口优先使用 `Post.PublicId`，用户入口优先使用 `User.PublicId`。返回时按[当前分区总数](../features/circle.md#circle-page-recovery)修正越界页码，保留原分区。有效页没有可见用户时保留翻页入口。
-- 消息入口复用 `Frontend/radish.client/src/apps/chat/ChatApp.tsx` 和 `ChatHub`。
+- 消息入口复用 `frontend/radish.client/src/apps/chat/ChatApp.tsx` 和 `ChatHub`。
 - 公开来源返回复用 `publicRouteNavigation` 的一次性来源转交。
 - 我的状态入口复用 `meRouteState`、`authReturnPath` 和正式 Web `/me/*` 子路径，不复用 WebOS `ProfileApp` 顶层窗口壳。
-- 宠物接口统一通过 `Frontend/radish.client/src/api/pet.ts` 调用 `@radish/http`，展示派生集中在 `Frontend/radish.client/src/pet/petPresentation.ts`。
+- 宠物接口统一通过 `frontend/radish.client/src/api/pet.ts` 调用 `@radish/http`，展示派生集中在 `frontend/radish.client/src/pet/petPresentation.ts`。
 
 ## 验证口径
 

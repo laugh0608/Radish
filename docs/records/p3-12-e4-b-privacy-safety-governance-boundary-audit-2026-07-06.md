@@ -2,7 +2,7 @@
 
 > 日期：2026-07-06（Asia/Shanghai）
 >
-> 范围：`Frontend/radish.client`、`Docs/guide`、`Docs/planning`。本批不新增后端 API、权限、数据库结构、屏蔽 / 拉黑、申诉、账号注销、退款 / 售后或独立移动 Console。
+> 范围：`frontend/radish.client`、`Docs/guide`、`Docs/planning`。本批不新增后端 API、权限、数据库结构、屏蔽 / 拉黑、申诉、账号注销、退款 / 售后或独立移动 Console。
 
 ## 目标
 
@@ -54,7 +54,7 @@
 
 ## 修改摘要
 
-- 更新 `Frontend/radish.client/src/i18n.ts`：
+- 更新 `frontend/radish.client/src/i18n.ts`：
   - 举报弹窗描述和成功提示改为快照复核口径。
   - 通知目标缺失提示改为“保留上下文、查看证据 / 诊断、必要时反馈”。
 - 更新 `Docs/guide/user-commitments.md`：

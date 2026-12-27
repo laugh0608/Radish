@@ -6,7 +6,7 @@ maintenance: living
 
 ## 定位
 
-公开 forum 应用承载未登录或外链回流用户的论坛阅读路径，入口位于 `Frontend/radish.client/src/public/forum/`。它属于公开内容壳层，不等同于登录后的 WebOS 论坛工作台。
+公开 forum 应用承载未登录或外链回流用户的论坛阅读路径，入口位于 `frontend/radish.client/src/public/forum/`。它属于公开内容壳层，不等同于登录后的 WebOS 论坛工作台。
 
 当前公开 forum 以阅读为主，同时承接已经完成权威专题的受控互动：轻回应、两级回帖、帖子 / 回帖点赞与 reaction、问答回答生命周期、Post / Comment 赞赏、帖子收藏、内容举报，以及帖子 / 回帖作者编辑与版本历史。`/forum/compose` 承接发帖；详情页通过受控 intent 恢复登录回流、作者现场或目标定位。
 
@@ -16,7 +16,7 @@ maintenance: living
 
 ## 路由范围
 
-公开路径由 `Frontend/radish.client/src/public/forumRouteState.ts` 的 `parsePublicForumRoute` 与 `buildPublicForumPath` 成对解析和生成。
+公开路径由 `frontend/radish.client/src/public/forumRouteState.ts` 的 `parsePublicForumRoute` 与 `buildPublicForumPath` 成对解析和生成。
 
 - `/forum` 与 `/forum/category/:categoryId` 打开全部帖子或指定分类，列表排序支持 `newest` 和 `hottest`。
 - `/forum/question`、`/forum/poll`、`/forum/lottery` 分别打开问答、投票和抽奖类型流。类型流与社区推荐、热门、最新分发流分开维护。
@@ -30,7 +30,7 @@ maintenance: living
 ## 前端结构
 
 ```text
-Frontend/radish.client/src/public/forum/
+frontend/radish.client/src/public/forum/
 ├── PublicForumApp.tsx       # 公开 forum 应用容器与路由状态编排
 ├── PublicForumList.tsx      # 公开帖子列表页
 ├── PublicForumSearch.tsx    # 公开搜索结果页

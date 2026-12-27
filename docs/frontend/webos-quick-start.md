@@ -30,7 +30,7 @@ npm run dev --workspace=radish.client
 ## 4. 目录定位
 
 ```text
-Frontend/radish.client/src/
+frontend/radish.client/src/
 ├── desktop/   # 桌面工作台核心：Shell、Dock、WindowManager、AppRegistry
 ├── apps/      # 桌面内应用
 ├── widgets/   # 工作台小部件与窗口容器
@@ -40,8 +40,8 @@ Frontend/radish.client/src/
 
 共享包职责：
 
-- `Frontend/radish.ui`：UI 组件与样式语义
-- `Frontend/radish.http`：统一 HTTP 客户端与认证续期
+- `frontend/radish.ui`：UI 组件与样式语义
+- `frontend/radish.http`：统一 HTTP 客户端与认证续期
 
 ## 5. 调试时常看的点
 

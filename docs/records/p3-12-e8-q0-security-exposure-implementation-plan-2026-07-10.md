@@ -61,7 +61,7 @@ Console 当前使用 `createBrowserRouter` Data Mode，并非 React Router Frame
 - `Radish.Extension/Radish.Extension.csproj`
   - `Microsoft.AspNetCore.OpenApi` → `10.0.9`。
   - `Microsoft.OpenApi` → `2.7.5`。
-- `Frontend/radish.console/package.json`
+- `frontend/radish.console/package.json`
   - `react-router-dom` → `^7.18.1`。
 - `package-lock.json`
   - `react-router` / `react-router-dom` 固定解析到 `7.18.1`。
@@ -77,7 +77,7 @@ Console 当前使用 `createBrowserRouter` Data Mode，并非 React Router Frame
 
 Q0-A 实施过程中，仓库协作规则已同步调整为“包安装、依赖更新和项目启动必须先获得当前任务的用户明确授权”。本批实际流程为：
 
-1. AI 先说明具体命令、目标版本和 lockfile 影响，并修改 `Frontend/radish.console/package.json`。
+1. AI 先说明具体命令、目标版本和 lockfile 影响，并修改 `frontend/radish.console/package.json`。
 2. 用户明确授权当前两条依赖更新命令后，由 AI 执行：
 
    ```bash
@@ -156,7 +156,7 @@ Q0-A 实施过程中，仓库协作规则已同步调整为“包安装、依赖
 
 保留：
 
-- `Lib/radish.lib/src/benchmark/` 中的本地基准函数和 Rust 测试资产。
+- `lib/radish.lib/src/benchmark/` 中的本地基准函数和 Rust 测试资产。
 - C# / Rust 正式图片处理、哈希等真实运行时能力。
 
 Q0 不新建 BenchmarkDotNet 项目。若以后仍需 C# / Rust 对比基准，必须放在测试 / benchmark 工程，不得重新暴露 HTTP Controller。
@@ -436,7 +436,7 @@ Q0-B 原定两个 Controller 的退出条件已经成立；补充表面扫描发
 
 | 范围 | 结果 |
 | --- | --- |
-| 生产 API 表面 | `RustTestController`、`WeatherForecastController` 已从生产编译删除；正式 Rust 图片处理、文件哈希与 `Lib/radish.lib/src/benchmark/` 保留 |
+| 生产 API 表面 | `RustTestController`、`WeatherForecastController` 已从生产编译删除；正式 Rust 图片处理、文件哈希与 `lib/radish.lib/src/benchmark/` 保留 |
 | 失效资产 | 删除 7 个仅供 Weather 演示使用的 Vo、2 组 Weather 资源键和 HttpTest 中的旧演示请求 |
 | 文档口径 | Scalar v2 描述与 framework、specifications、i18n 已改用真实接口或本地 Rust 测试入口，不再推荐生产性能 / Weather 端点 |
 | 防回归契约 | 新增生产 Controller 反射测试，精确拒绝 `RustTestController`、`WeatherForecastController` 同名类型回归，不扩大为模糊的 Test / Demo 名称禁令 |

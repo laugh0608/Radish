@@ -42,7 +42,7 @@
 
 **参考资产**：
 - `Radish.Api.Tests/HttpTest/Radish.Api.Chat.http`
-- `Frontend/radish.client/src/apps/chat/ChatApp.tsx`
+- `frontend/radish.client/src/apps/chat/ChatApp.tsx`
 
 #### 2. 社区关系链
 
@@ -54,7 +54,7 @@
 
 **参考资产**：
 - `Radish.Api.Tests/HttpTest/Radish.Api.Community.http`
-- `Frontend/radish.client/src/apps/profile/components/UserFollowPanel.tsx`
+- `frontend/radish.client/src/apps/profile/components/UserFollowPanel.tsx`
 
 #### 3. 内容治理闭环
 
@@ -73,7 +73,7 @@
 **参考资产**：
 - `Radish.Api.Tests/HttpTest/Radish.Api.Community.http`
 - `Radish.Api/Controllers/ContentModerationController.cs`
-- `Frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`
+- `frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`
 
 #### 4. 分发能力
 

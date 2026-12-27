@@ -134,7 +134,7 @@ npm run collect:changed
 这已经不是单一 `Repo Quality` contract 问题，而是默认基线中的具体子项失败。优先按失败子项分流：
 
 - 前端类型错误：看对应 workspace 的 `tsc` 输出
-- `radish.client` 最小测试失败：看 `Frontend/radish.client/tests/`
+- `radish.client` 最小测试失败：看 `frontend/radish.client/tests/`
 - `Console` 权限扫描失败：看 `Scripts/check-console-permissions.mjs`
 - `Repo Quality contract` 自校验失败：回本页第 2 节
 - identity impact 自校验失败：看 `Scripts/check-identity-impact.mjs`

@@ -2,7 +2,7 @@
 
 > 状态：2026-10-20 项目所有者已确认继续 .NET，先实施图片替代以恢复正常 PR；精确依赖已授权并实施，单一 Rust 处理链与 R4 五平台 / 双架构交付已通过，R5 压力、质量、内存检查和隔离 PC / mobile 验收完成，后端夹具修正后的完整 Repo Quality 也已通过，R4 / R5 合并前验收关闭；进入 PR 检查。执行边界见[R0 清单](./rust-image-processing-dependency-proposal.md)，实际结果见[实施记录](../records/rust-image-replacement-2026-10-20.md)。
 >
-> 目标：补齐 `Lib/radish.lib`，使正式图片处理、测试和交付完全退出 Six Labors 四包链。C# 保留宿主适配职责，Rust 成为唯一图片实现；采用现有开源 codec，不自行编写通用解码器。
+> 目标：补齐 `lib/radish.lib`，使正式图片处理、测试和交付完全退出 Six Labors 四包链。C# 保留宿主适配职责，Rust 成为唯一图片实现；采用现有开源 codec，不自行编写通用解码器。
 >
 > 本文是后续实施设计的真相源；[源码评估](./rust-image-processing-replacement-assessment.md)保留迁移前事实，[许可治理专题](./dependency-license-governance.md)维护跨依赖范围。
 
@@ -23,7 +23,7 @@
 
 ## 2. 现有能力与补齐任务
 
-源码核对范围：`Radish.Infrastructure/ImageProcessing/`、`Lib/radish.lib/src/`、`AttachmentService`、`StickerService`、`LocalFileStorage`、`FileStorageOptions`、图片测试、`Directory.Build.props` 及候选 / 镜像 workflow。
+源码核对范围：`Radish.Infrastructure/ImageProcessing/`、`lib/radish.lib/src/`、`AttachmentService`、`StickerService`、`LocalFileStorage`、`FileStorageOptions`、图片测试、`Directory.Build.props` 及候选 / 镜像 workflow。
 
 | 操作 | 当前缺口 | Rust 交付要求 |
 | --- | --- | --- |
@@ -211,13 +211,13 @@ Sticker 的 96×96 预览接入同一处理器，新建预览建议 PNG 以保�
 
 交付落点：
 
-1. 跟踪 `Lib/radish.lib/Cargo.lock`，调整该目录忽略规则；新增固定 `rust-toolchain.toml`，冻结 target / profile / features，正式构建使用 `--locked`。不运行无边界 `rustup update`。
+1. 跟踪 `lib/radish.lib/Cargo.lock`，调整该目录忽略规则；新增固定 `rust-toolchain.toml`，冻结 target / profile / features，正式构建使用 `--locked`。不运行无边界 `rustup update`。
 2. `build.sh / build.ps1` 接受明确 RID / target / profile，产物按 `artifacts/native/<rid>/<profile>/` 隔离；缓存 key 包含 toolchain、lock、features、源码、C toolchain 和字体 hash。不得混用本机架构缓存。
 3. 产物含库、字体、LICENSE / NOTICE、依赖清单、manifest（ABI、target、profile、源码 / 输入 hash、库 sha256）；不提交二进制到源码树。
 4. `Directory.Build.props` / 专门 targets 改为按目标 RID 和配置精确消费 manifest；Release 不回退 Debug。API 和真实 native 测试显式声明必需，缺产物构建 / publish 失败；其他宿主不因共享程序集引用就全部强制加载图片库。
 5. 开发入口采用显式“先构建 native，再 dotnet build/test”脚本并接入后端验证入口；CI 安装冻结工具链。普通 restore 不偷偷安装 Rust，日志必须给出准确补建命令。
 6. `Radish.Api/Dockerfile` 增加 target 对应 Rust / C codec 构建 stage，以匹配最终 .NET 基础镜像的 glibc 下限构建；只复制最终库与必要资产。Auth / Gateway / DbMigrate 仅在真实执行图片能力时才增加运行依赖，否则确认发布输出不含无用 native 包。
-7. `.dockerignore` 排除 `Lib/radish.lib/target`、本机 native artifacts / 临时输入，显式保留交付许可证和字体。当前排除根 LICENSE 的规则需核对 NOTICE 复制路径，不能使声明随构建丢失。
+7. `.dockerignore` 排除 `lib/radish.lib/target`、本机 native artifacts / 临时输入，显式保留交付许可证和字体。当前排除根 LICENSE 的规则需核对 NOTICE 复制路径，不能使声明随构建丢失。
 8. `.github/workflows/candidate-quality.yml` 和其调用入口增加 native build → Rust tests → C# ABI tests → 现有候选门禁；设置 `RADISH_TEST_NATIVE_LIBRARY` 指向本轮产物，缺失 / 错架构不得 skip。平台 jobs 的结果必须汇入已有 required `Candidate Quality`。
 9. Docker workflow 已发布双架构，但现有扫描仅 amd64；新增 arm64 产物检查、运行自检和漏洞评估。PR 候选先执行不 push 的 API 镜像构建 / 自检，避免到 tag 发布才发现缺 `.so`。
 10. 核对动态链接依赖（Linux `ldd/readelf`、macOS `otool`、Windows 对应工具）及最低 OS / libc；生成包含 vendored C codec 和字体的 SBOM / notices，不能只依赖 cargo 包清单或镜像扫描识别静态链接组件。

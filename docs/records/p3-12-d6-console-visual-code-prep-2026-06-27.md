@@ -38,7 +38,7 @@
    - `ConsoleMetricGrid / ConsoleMetricCard`：统一指标密度。
    - `ConsoleToolbar`：筛选、批处理、刷新、导出。
    - `ConsoleStatusChip`：success / warning / danger / info / neutral。
-   - 这些组件先放在 `Frontend/radish.console/src/components/ConsoleShell/` 或相邻 `ConsolePage` 目录，不进入 `@radish/ui`。
+   - 这些组件先放在 `frontend/radish.console/src/components/ConsoleShell/` 或相邻 `ConsolePage` 目录，不进入 `@radish/ui`。
 
 4. 首批页面应用范围
    - 第一批代码可以只迁移壳层和一个低风险代表页，例如 `SystemConfigList` 或 `OrderList` 的 header / toolbar / metric。

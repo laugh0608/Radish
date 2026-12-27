@@ -53,7 +53,7 @@ jobs:
       - name: Install approved test-only toolchain
         run: rustup toolchain install nightly-2026-10-13 --profile minimal
       - name: Rust and vendored C memory checks with isolated mutation corpus
-        working-directory: Lib/radish.lib
+        working-directory: lib/radish.lib
         env:
           CC: clang-18
           CFLAGS: -fsanitize=address -fno-omit-frame-pointer

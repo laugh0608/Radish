@@ -2,7 +2,7 @@
 
 > 日期：2026-06-30（Asia/Shanghai）
 >
-> 范围：`Frontend/radish.console/src/pages/Experience/ExperienceAdminPage.css`、`Frontend/radish.console/src/pages/Experience/ExperienceAdminPage.tsx`、`Frontend/radish.console/src/pages/Experience/ExperienceObservationSummary.tsx`、`Frontend/radish.console/src/pages/Experience/ExperienceTransactionSection.tsx`、`Frontend/radish.console/src/pages/Experience/ExperienceGovernanceReviewSection.tsx`、`Frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`、`Frontend/radish.console/src/pages/Moderation/ManualModerationActionSection.tsx`、`Frontend/radish.console/src/pages/Moderation/index.css`。
+> 范围：`frontend/radish.console/src/pages/Experience/ExperienceAdminPage.css`、`frontend/radish.console/src/pages/Experience/ExperienceAdminPage.tsx`、`frontend/radish.console/src/pages/Experience/ExperienceObservationSummary.tsx`、`frontend/radish.console/src/pages/Experience/ExperienceTransactionSection.tsx`、`frontend/radish.console/src/pages/Experience/ExperienceGovernanceReviewSection.tsx`、`frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`、`frontend/radish.console/src/pages/Moderation/ManualModerationActionSection.tsx`、`frontend/radish.console/src/pages/Moderation/index.css`。
 
 ## 目标
 

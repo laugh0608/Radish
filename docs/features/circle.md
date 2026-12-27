@@ -86,7 +86,7 @@ maintenance: living
 前端：
 
 ```text
-Frontend/radish.client/src/circle/
+frontend/radish.client/src/circle/
 ├── CircleEntry.tsx             # 圈子业务入口；顶层 BrowserAppRouter 统一承接 BootstrapGate
 ├── CircleApp.tsx               # 登录态、路由、数据加载与渲染
 ├── CircleApp.module.css        # 圈子页面样式

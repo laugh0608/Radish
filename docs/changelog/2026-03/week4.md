@@ -74,8 +74,8 @@
 
 ### 本轮验证
 
-- ✅ `npx tsc -b Frontend/radish.console` 通过。
-- ✅ `npx tsc -b Frontend/radish.client` 通过。
+- ✅ `npx tsc -b frontend/radish.console` 通过。
+- ✅ `npx tsc -b frontend/radish.client` 通过。
 - ⚠️ `npm run build --workspace=radish.console` 已通过 `tsc -b`，但 `vite build` 在当前沙盒环境下因 `spawn EPERM` 中断。
 - ⚠️ `dotnet build` 已通过首用目录权限问题，但在当前沙盒内仍出现无编译错误的 MSBuild 异常退出，暂未拿到可用于判定代码错误的有效失败信息。
 
@@ -83,8 +83,8 @@
 
 ### 首版最小 Docker 资产补齐
 
-- **已补齐四个首版镜像入口**：当前仓库已新增 `Radish.Auth/Dockerfile`、`Radish.Gateway/Dockerfile`、`Frontend/Dockerfile`，并对 `Radish.Api/Dockerfile` 做了可构建性收口，首版最小镜像链不再停留在“只有 API Dockerfile”的状态。
-- **前端容器已收口为“单镜像双前端”最小方案**：`Frontend/Dockerfile` 当前会在构建阶段安装 Node 24，统一构建 `radish.client` 与 `radish.console`，最终由 `Frontend/scripts/serve-static.mjs` 同时托管 `/` 与 `/console/`，避免首版阶段再额外引入 Nginx / SSR / 多前端容器复杂度。
+- **已补齐四个首版镜像入口**：当前仓库已新增 `Radish.Auth/Dockerfile`、`Radish.Gateway/Dockerfile`、`frontend/Dockerfile`，并对 `Radish.Api/Dockerfile` 做了可构建性收口，首版最小镜像链不再停留在“只有 API Dockerfile”的状态。
+- **前端容器已收口为“单镜像双前端”最小方案**：`frontend/Dockerfile` 当前会在构建阶段安装 Node 24，统一构建 `radish.client` 与 `radish.console`，最终由 `frontend/scripts/serve-static.mjs` 同时托管 `/` 与 `/console/`，避免首版阶段再额外引入 Nginx / SSR / 多前端容器复杂度。
 - **最小 Compose 已落地**：仓库新增 `Deploy/docker-compose.yml`，当前已能统一编排 `gateway / api / auth / frontend` 四个服务，并以 SQLite + 内存缓存作为首版最小交付口径。
 
 ### Docker 构建验证
@@ -102,7 +102,7 @@
 ### Gateway 本地 Docker HTTPS 口径收口
 
 - **Compose 联调入口已统一回项目主口径**：`Deploy/docker-compose.yml` 不再把 Gateway 临时降为 `http://localhost:5000`，当前已统一为 `https://localhost:5000` 作为本地最小容器链的唯一对外入口。
-- **Gateway 镜像已补开发证书**：`Radish.Gateway/Dockerfile` 当前会把 `Certs/` 带入镜像，并使用新增的 `dev-gateway-cert.pfx` 为容器内 `5000` 端口提供 TLS，避免浏览器直接访问时再出现 `ERR_SSL_PROTOCOL_ERROR`。
+- **Gateway 镜像已补开发证书**：`Radish.Gateway/Dockerfile` 当前会把 `certs/` 带入镜像，并使用新增的 `dev-gateway-cert.pfx` 为容器内 `5000` 端口提供 TLS，避免浏览器直接访问时再出现 `ERR_SSL_PROTOCOL_ERROR`。
 - **反代场景已补 Forwarded Headers 支持**：`Radish.Gateway` 当前已显式启用 `X-Forwarded-For / Proto / Host` 识别，后续无论是本地 Compose 直连 HTTPS，还是生产环境在 Nginx / Caddy 后由外层终止 TLS，都能保持请求 Scheme 与重定向行为一致。
 
 ### Gateway 容器内 HTTP / HTTPS 模式切换
@@ -169,21 +169,21 @@
 ### GHCR 后端镜像工作流资产
 
 - **已补 `Docker Images` workflow**：当前已新增 `.github/workflows/docker-images.yml`，覆盖 `PR -> build only`、`push dev -> backend push`、`push v* -> backend release push` 三类触发，后端镜像默认目标为 `GHCR`。
-- **前端运行时配置注入已补齐**：`Frontend/scripts/serve-static.mjs` 当前会在请求 `/runtime-config.js` 时动态返回运行时配置脚本，`radish.client / radish.console` 已优先读取运行时配置，`frontend` 统一镜像推送不再受“公开地址写死在构建产物里”限制。
+- **前端运行时配置注入已补齐**：`frontend/scripts/serve-static.mjs` 当前会在请求 `/runtime-config.js` 时动态返回运行时配置脚本，`radish.client / radish.console` 已优先读取运行时配置，`frontend` 统一镜像推送不再受“公开地址写死在构建产物里”限制。
 - **下一步只剩真实 GHCR 产物验证与前端纳管**：先验证 `dev` / `v*` 的后端镜像真实产物，再把 `frontend` 纳入 `Docker Images` workflow 的推送规则。
 
 ## 2026-03-27 (周五)
 
 ### Frontend 纳入统一 GHCR 推送
 
-- **`frontend` 已接入 `Docker Images` workflow 的统一推送规则**：当前 `push -> dev` 与 `push -> v*` 会在构建 `Frontend/Dockerfile` 后同步推送 `ghcr.io/<owner>/radish-frontend`，tag 规则与后端保持一致：`dev-latest` / `dev-<shortsha>`、`<tag>` / `latest`。
+- **`frontend` 已接入 `Docker Images` workflow 的统一推送规则**：当前 `push -> dev` 与 `push -> v*` 会在构建 `frontend/Dockerfile` 后同步推送 `ghcr.io/<owner>/radish-frontend`，tag 规则与后端保持一致：`dev-latest` / `dev-<shortsha>`、`<tag>` / `latest`。
 - **手动补跑入口已补 `push_frontend` 开关**：`workflow_dispatch` 现在不再只能手动推送后端镜像；当当前 ref 为 `dev` 或 `v*` tag 时，可按需单独补跑 `frontend` 推送。
 - **后端 GHCR 真实产物验证结论已固化为前置事实**：当前已确认 `radish-api / radish-auth / radish-gateway` 可通过 `docker pull` 获取，因此本轮工作不再继续补后端 workflow 结构，而是转向前端镜像统一推送的接入与验证。
 
 ### Frontend GHCR 与镜像体积收口
 
 - **`frontend` GHCR 首次真实产物已完成验证**：当前已确认 `ghcr.io/<owner>/radish-frontend` 可通过 `docker pull` 获取，包权限、可见性与 tag 规则已完成一轮真实验证。
-- **前端镜像已从“构建机镜像”收口为轻量运行时镜像**：`Frontend/Dockerfile` 当前已改为纯 `Node 24` 多阶段构建，最终镜像只保留静态产物与 `serve-static.mjs`，不再把 `.NET SDK`、源码与 `node_modules` 一并带入最终层。
+- **前端镜像已从“构建机镜像”收口为轻量运行时镜像**：`frontend/Dockerfile` 当前已改为纯 `Node 24` 多阶段构建，最终镜像只保留静态产物与 `serve-static.mjs`，不再把 `.NET SDK`、源码与 `node_modules` 一并带入最终层。
 - **本地构建体积已明显下降**：用户已确认本地重新构建后的前端镜像体积约为 `300MB`，不再维持此前约 `2.2GB` 的过重状态。
 
 ### 文档口径同步

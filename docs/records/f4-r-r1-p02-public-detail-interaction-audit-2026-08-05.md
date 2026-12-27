@@ -20,13 +20,13 @@
 
 ### 1.1 代码
 
-- `Frontend/radish.client/src/public/forum/PublicForumDetail.tsx`
-- `Frontend/radish.client/src/public/forum/PublicForumApp.module.css`
-- `Frontend/radish.client/src/public/forumRouteState.ts`
-- `Frontend/radish.client/src/apps/forum/components/PostDetail.tsx`
-- `Frontend/radish.client/src/apps/forum/components/PostAnswerLifecycleSection.tsx`
-- `Frontend/radish.client/src/apps/forum/components/PostQuickReplyWall.tsx`
-- `Frontend/radish.client/src/apps/forum/components/CommentTree.tsx`
+- `frontend/radish.client/src/public/forum/PublicForumDetail.tsx`
+- `frontend/radish.client/src/public/forum/PublicForumApp.module.css`
+- `frontend/radish.client/src/public/forumRouteState.ts`
+- `frontend/radish.client/src/apps/forum/components/PostDetail.tsx`
+- `frontend/radish.client/src/apps/forum/components/PostAnswerLifecycleSection.tsx`
+- `frontend/radish.client/src/apps/forum/components/PostQuickReplyWall.tsx`
+- `frontend/radish.client/src/apps/forum/components/CommentTree.tsx`
 
 ### 1.2 权威说明
 

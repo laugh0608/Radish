@@ -14,15 +14,15 @@
 
 - `Docs/planning/current.md`
 - `Docs/planning/p3-12-web-completion-webos-retirement.md`
-- `Frontend/radish.client/src/bootstrap/entryRoute.ts`
-- `Frontend/radish.client/src/desktop/AppRegistry.tsx`
-- `Frontend/radish.client/src/apps/*`
-- `Frontend/radish.client/src/public/*`
-- `Frontend/radish.client/src/me`
-- `Frontend/radish.client/src/messages`
-- `Frontend/radish.client/src/notifications`
-- `Frontend/radish.client/src/pet`
-- `Frontend/radish.client/src/circle`
+- `frontend/radish.client/src/bootstrap/entryRoute.ts`
+- `frontend/radish.client/src/desktop/AppRegistry.tsx`
+- `frontend/radish.client/src/apps/*`
+- `frontend/radish.client/src/public/*`
+- `frontend/radish.client/src/me`
+- `frontend/radish.client/src/messages`
+- `frontend/radish.client/src/notifications`
+- `frontend/radish.client/src/pet`
+- `frontend/radish.client/src/circle`
 
 未覆盖：
 

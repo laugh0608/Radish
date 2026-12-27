@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../Frontend/scripts/logging/runtime-event.mjs';
+import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../frontend/scripts/logging/runtime-event.mjs';
 import { renderCollectorPolicy } from '../../deploy/logging/render-policy.mjs';
 import { boundaryConfig, enableCheckedJsonl } from './boundary-config.mjs';
 import { diskCapacityBytes, diskMount } from './ingest-probe-disk-control.mjs';

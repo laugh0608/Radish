@@ -26,16 +26,16 @@
 
 扫描范围：
 
-- `Frontend/radish.console/src/pages/Applications`
-- `Frontend/radish.console/src/pages/SystemConfig`
-- `Frontend/radish.console/src/pages/Coins`
-- `Frontend/radish.console/src/pages/Experience`
-- `Frontend/radish.console/src/pages/Moderation`
-- `Frontend/radish.console/src/pages/Users`
-- `Frontend/radish.console/src/pages/Documents`
-- `Frontend/radish.console/src/pages/Stickers`
-- `Frontend/radish.console/src/pages/Dashboard`
-- `Frontend/radish.console/src/pages/adminFeature.css`
+- `frontend/radish.console/src/pages/Applications`
+- `frontend/radish.console/src/pages/SystemConfig`
+- `frontend/radish.console/src/pages/Coins`
+- `frontend/radish.console/src/pages/Experience`
+- `frontend/radish.console/src/pages/Moderation`
+- `frontend/radish.console/src/pages/Users`
+- `frontend/radish.console/src/pages/Documents`
+- `frontend/radish.console/src/pages/Stickers`
+- `frontend/radish.console/src/pages/Dashboard`
+- `frontend/radish.console/src/pages/adminFeature.css`
 
 扫描结果：
 

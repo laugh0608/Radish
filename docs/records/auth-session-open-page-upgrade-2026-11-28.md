@@ -29,7 +29,7 @@
 
 ## 同一浏览器资料下的历史入口
 
-11 月 28 日在 `dev@d953e601` 加查普通 Web 与 `/desktop` 共用同源存储的切换场景。进程内核对使用实际的前端令牌服务、页面路径选择和 Cookie 会话状态机。每次打开新文档均重新载入模块，各文档共用一份内存模拟的 localStorage，会话接口返回合成的成功响应。[前端令牌服务](../../Frontend/radish.client/src/services/tokenService.ts) · [入口选择](../../Frontend/radish.client/src/services/browserWebSession.ts)
+11 月 28 日在 `dev@d953e601` 加查普通 Web 与 `/desktop` 共用同源存储的切换场景。进程内核对使用实际的前端令牌服务、页面路径选择和 Cookie 会话状态机。每次打开新文档均重新载入模块，各文档共用一份内存模拟的 localStorage，会话接口返回合成的成功响应。[前端令牌服务](../../frontend/radish.client/src/services/tokenService.ts) · [入口选择](../../frontend/radish.client/src/services/browserWebSession.ts)
 
 | 步骤 | 历史入口读取到的 access / refresh |
 | --- | --- |
@@ -41,9 +41,9 @@
 
 ## 共享存储修复与回归
 
-普通 Web 首次成功取得 Cookie 会话短令牌后清理旧的令牌、用户缓存与活动时间，并在该来源的 localStorage 写入迁移标记。此后新打开的 `/desktop` 文档和返回该入口的 `/oidc/callback` 将自己的旧协议令牌、到期与刷新时间、用户缓存和活动时间写到 `radish:webos:` 前缀下。同一文档沿用已选定的位置，迁移前发出的旧刷新不会写入新位置。普通 Web 使用服务端 Cookie 和内存短令牌。回退期间普通 Web 的旧登录仍可在再次迁移时清理。[存储选择](../../Frontend/radish.client/src/services/legacyAuthStorage.ts) · [令牌服务](../../Frontend/radish.client/src/services/tokenService.ts)
+普通 Web 首次成功取得 Cookie 会话短令牌后清理旧的令牌、用户缓存与活动时间，并在该来源的 localStorage 写入迁移标记。此后新打开的 `/desktop` 文档和返回该入口的 `/oidc/callback` 将自己的旧协议令牌、到期与刷新时间、用户缓存和活动时间写到 `radish:webos:` 前缀下。同一文档沿用已选定的位置，迁移前发出的旧刷新不会写入新位置。普通 Web 使用服务端 Cookie 和内存短令牌。回退期间普通 Web 的旧登录仍可在再次迁移时清理。[存储选择](../../frontend/radish.client/src/services/legacyAuthStorage.ts) · [令牌服务](../../frontend/radish.client/src/services/tokenService.ts)
 
-定向回归在旧实现上先观察到历史入口的新凭据消失。修复后，测试在共用 localStorage、每份文档重新加载客户端模块的条件下，验证首次清理、历史登录回调、两轮交替重开、回退后再迁移、旧文档迟到写回及退出、部分清理中断后的重试。会话响应由测试替身提供。Client 的 586 项测试（含 4 项新回归）和共享 HTTP 的 85 项测试通过，Client 构建、类型检查及变更文件 Lint 通过。真实 Gateway 上的 PC、移动浏览器结果见下节。[定向回归](../../Frontend/radish.client/tests/webSessionLegacyStorage.test.ts)
+定向回归在旧实现上先观察到历史入口的新凭据消失。修复后，测试在共用 localStorage、每份文档重新加载客户端模块的条件下，验证首次清理、历史登录回调、两轮交替重开、回退后再迁移、旧文档迟到写回及退出、部分清理中断后的重试。会话响应由测试替身提供。Client 的 586 项测试（含 4 项新回归）和共享 HTTP 的 85 项测试通过，Client 构建、类型检查及变更文件 Lint 通过。真实 Gateway 上的 PC、移动浏览器结果见下节。[定向回归](../../frontend/radish.client/tests/webSessionLegacyStorage.test.ts)
 
 ## 两入口交替刷新的浏览器复验
 
@@ -58,7 +58,7 @@
 | 普通 Web `/me`，原普通测试账号 | `200 / 200`，账号及租户均匹配 | `200 / 200`，账号及租户均匹配 |
 | WebOS `/desktop`，独立登录的管理员账号 | `200 / 200`，账号及租户均匹配 | `200 / 200`，账号及租户均匹配 |
 
-八次均以页面携带 Bearer 发出的 `GET /api/v1/User/GetUserByHttpContext` 的真实响应判定。六次由页面自动读取。两端第 2 轮的历史页均复用了用户缓存，在当前文档调用登录回调使用的 `hydrateAuthUser`，传入 `useCache: false` 取得当轮响应。[账号读取实现](../../Frontend/radish.client/src/services/authBootstrap.ts) · [登录回调](../../Frontend/radish.client/src/auth/OidcCallbackPage.tsx)
+八次均以页面携带 Bearer 发出的 `GET /api/v1/User/GetUserByHttpContext` 的真实响应判定。六次由页面自动读取。两端第 2 轮的历史页均复用了用户缓存，在当前文档调用登录回调使用的 `hydrateAuthUser`，传入 `useCache: false` 取得当轮响应。[账号读取实现](../../frontend/radish.client/src/services/authBootstrap.ts) · [登录回调](../../frontend/radish.client/src/auth/OidcCallbackPage.tsx)
 
 交替刷新期间，登录表单、发起登录、授权和回调请求均为零，历史页对 `/web/session/*` 的请求为零。旧共享 access / refresh 键持续为空，历史入口的专用两项均存在。认证库中的普通 Web 会话由 0 增至 2，两条都属于原普通测试账号且仍有效，管理员账号的普通 Web 会话为 0。
 

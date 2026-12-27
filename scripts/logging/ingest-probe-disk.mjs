@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../Frontend/scripts/logging/runtime-event.mjs';
+import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../frontend/scripts/logging/runtime-event.mjs';
 import { enableCheckedJsonl } from './boundary-config.mjs';
 import { diskCapacityBytes, diskMount } from './ingest-probe-disk-control.mjs';
 import { until } from './probe-runtime.mjs';

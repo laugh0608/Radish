@@ -29,18 +29,18 @@
 
 ## 2. 字体
 
-- 复用现有 `Lib/radish.lib/fonts/DejaVuSans.ttf`。
+- 复用现有 `lib/radish.lib/fonts/DejaVuSans.ttf`。
 - 中文复用仓库已有 `Clients/radish.flutter/assets/fonts/noto/NotoSansSC-VF.ttf`，SHA256：`d68bafcb48a2707749396aa12bbbd833cb70401f3a9a689fd2902c7e0d295964`；随包保留已有 OFL 正文。
 - 构建时从仓库资产复制到后端产物，不从操作系统字体目录抓取，不额外下载字体，不修改 Flutter 代码或原字体资产。
 - 该字体为变量 TTF，R0 必须验证 shaping 与 raster 的 weight 一致性；不支持的样式不得无声变成 Regular。若需换用静态字体或增加新的字形 raster 依赖，另列精确范围确认。
 
 ## 3. 命令与影响
 
-获批后在 `Lib/radish.lib` 更新 Cargo.toml 与忽略规则，并执行：
+获批后在 `lib/radish.lib` 更新 Cargo.toml 与忽略规则，并执行：
 
 ```sh
-cargo generate-lockfile --manifest-path Lib/radish.lib/Cargo.toml
-cargo fetch --locked --manifest-path Lib/radish.lib/Cargo.toml
+cargo generate-lockfile --manifest-path lib/radish.lib/Cargo.toml
+cargo fetch --locked --manifest-path lib/radish.lib/Cargo.toml
 ```
 
 随后使用 `cargo test / build / clippy --locked` 做 R0 验证；必要时因沙盒网络 / Cargo 缓存权限申请宿主机执行。构建会运行所选 crate 的 build script、编译 vendored C 库，并写入 Cargo 缓存及项目 target / native artifacts；不修改系统库、不开放监听端口、不启动业务服务。

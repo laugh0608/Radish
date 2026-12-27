@@ -4,7 +4,7 @@
 
 `P3-10-D Web 信息流 / UI 结构整理` 已完成合并前验证准备。本轮自动化、身份语义、宿主健康和 Gateway PC / 移动真实页面复核均已覆盖，未发现需要继续阻断 P3-10-D 收束的页面问题。
 
-本轮验证中发现 `Frontend/radish.client/src/public/publicId.ts` 仍允许公开用户路由 fallback 使用 `string | number`，已收敛为 `string` 契约并补静态断言；重新执行身份语义验证后通过。
+本轮验证中发现 `frontend/radish.client/src/public/publicId.ts` 仍允许公开用户路由 fallback 使用 `string | number`，已收敛为 `string` 契约并补静态断言；重新执行身份语义验证后通过。
 
 ## 自动化验证
 

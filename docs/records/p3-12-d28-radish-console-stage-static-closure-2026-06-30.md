@@ -2,7 +2,7 @@
 
 > 日期：2026-06-30（Asia/Shanghai）
 >
-> 范围：`Frontend/radish.console/src/router/routerComponents.tsx`、`Frontend/radish.console/src/router/routerComponents.css`，以及 D14-D27 已迁移页面的静态扫描结果。
+> 范围：`frontend/radish.console/src/router/routerComponents.tsx`、`frontend/radish.console/src/router/routerComponents.css`，以及 D14-D27 已迁移页面的静态扫描结果。
 
 ## 目标
 
@@ -44,7 +44,7 @@
 - `npm run check:repo-hygiene:changed`
 - `node Scripts/check-repo-hygiene.mjs Docs/records/p3-12-d28-radish-console-stage-static-closure-2026-06-30.md`
 - `git diff --check`
-- `rg -n "style=|#[0-9a-fA-F]{3,8}|rgba\\(|rgb\\(" Frontend/radish.console/src/router/routerComponents.tsx Frontend/radish.console/src/router/routerComponents.css Frontend/radish.console/src/pages/SystemTools`：无命中
+- `rg -n "style=|#[0-9a-fA-F]{3,8}|rgba\\(|rgb\\(" frontend/radish.console/src/router/routerComponents.tsx frontend/radish.console/src/router/routerComponents.css frontend/radish.console/src/pages/SystemTools`：无命中
 
 ## 下一步
 

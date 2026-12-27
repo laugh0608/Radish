@@ -31,7 +31,7 @@ T01 已把 `guofeng` 灰玉品牌裁决写入正式 Client 运行时，并关闭
 
 ## 3. 静态门禁
 
-- `node --test --test-isolation=none Frontend/radish.client/tests/theme.test.ts Frontend/radish.ui/tests/familyThemeContract.test.ts`：`8 / 8`；
+- `node --test --test-isolation=none frontend/radish.client/tests/theme.test.ts frontend/radish.ui/tests/familyThemeContract.test.ts`：`8 / 8`；
 - `npm run test --workspace=@radish/ui`：`32 / 32`；
 - `npm run test --workspace=radish.client`：`557 / 557`；
 - `npm run test --workspace=radish.console`：`137 / 137`；

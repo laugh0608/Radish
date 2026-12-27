@@ -38,7 +38,7 @@
   - 批量排序保存（`BatchUpdateSort`）
 - 批量上传四步流（文件选择、上传进度、确认表格、冲突修复重提）
 - 分组封面图上传组件（上传 + 预览 + 清空）
-- API 封装：`Frontend/radish.console/src/api/stickerApi.ts` 统一使用 `createApiResponseError` 保留结构化错误字段
+- API 封装：`frontend/radish.console/src/api/stickerApi.ts` 统一使用 `createApiResponseError` 保留结构化错误字段
 - 分组完整编辑与启停已拆为独立权限、payload 和路由；贴纸写入与排序先验证租户化分组 owner
 - 列表具备请求代际、`ready / stale / unavailable`、非权威写冻结和 URL 筛选回访
 - 排序草稿、单图上传与批量上传具有独立 dirty / busy / 离开确认，未绑定附件沿用 24 小时孤儿清理责任
@@ -73,7 +73,7 @@ Console 导航
 文件目录：
 
 ```
-Frontend/radish.console/src/pages/Stickers/
+frontend/radish.console/src/pages/Stickers/
 ├── StickerGroupList.tsx       # 分组列表主页
 ├── StickerGroupForm.tsx       # 创建/编辑分组表单
 ├── StickerList.tsx            # 分组内表情管理（当前：列表 + 基础 CRUD）
@@ -172,7 +172,7 @@ Frontend/radish.console/src/pages/Stickers/
 
 #### 第二步：逐文件上传（带进度）
 
-通过 `Frontend/radish.console/src/api/attachmentApi.ts` 的 `uploadAttachmentImage()` 调用 `POST /api/v1/Attachment/UploadImage`，使用 `Sticker` 业务类型并发上传（最大并发 3 个）；页面不得自行复制 XHR、认证、语言或结构化错误解析：
+通过 `frontend/radish.console/src/api/attachmentApi.ts` 的 `uploadAttachmentImage()` 调用 `POST /api/v1/Attachment/UploadImage`，使用 `Sticker` 业务类型并发上传（最大并发 3 个）；页面不得自行复制 XHR、认证、语言或结构化错误解析：
 
 ```
 正在上传 (3/8)...
@@ -392,8 +392,8 @@ Console 的 `stickerApi.ts` 已统一调用 `@radish/http`，一般失败使用 
 
 | 文件 | 参考用途 |
 |------|----------|
-| `Frontend/radish.console/src/pages/Users/` | Console 页面结构参考 |
-| `Frontend/radish.console/src/pages/Products/` | 含图片上传的表单页面参考 |
-| `Frontend/radish.console/src/pages/Stickers/StickerGroupForm.tsx` | Ant `Upload.customRequest` 封面上传实现 |
-| `Frontend/radish.console/src/api/attachmentApi.ts` | Console 共享图片上传适配器 |
+| `frontend/radish.console/src/pages/Users/` | Console 页面结构参考 |
+| `frontend/radish.console/src/pages/Products/` | 含图片上传的表单页面参考 |
+| `frontend/radish.console/src/pages/Stickers/StickerGroupForm.tsx` | Ant `Upload.customRequest` 封面上传实现 |
+| `frontend/radish.console/src/api/attachmentApi.ts` | Console 共享图片上传适配器 |
 | `Radish.Api/Controllers/AttachmentController.cs` | 图片上传接口，`POST /api/v1/Attachment/UploadImage` |

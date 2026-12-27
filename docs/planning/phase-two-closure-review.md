@@ -78,8 +78,8 @@
 
 | 发现点 | 判断 |
 | --- | --- |
-| `Frontend/radish.client/src/apps/radish-pit/hooks/index.ts` 仍有通知 mock / TODO | `useNotifications` 未在当前 `radish-pit` 应用路径调用，不阻断资产、转账或安全主路径；后续作为稳定维护或清理项处理 |
-| `Frontend/radish.client/src/apps/shop/pages/ProductDetail.tsx` 存在未登录购买 `alert` | 未登录时购买按钮已 disabled，真实购买入口由 `useShopActions` 统一设置错误态和购买弹窗；不构成购买阻断 |
+| `frontend/radish.client/src/apps/radish-pit/hooks/index.ts` 仍有通知 mock / TODO | `useNotifications` 未在当前 `radish-pit` 应用路径调用，不阻断资产、转账或安全主路径；后续作为稳定维护或清理项处理 |
+| `frontend/radish.client/src/apps/shop/pages/ProductDetail.tsx` 存在未登录购买 `alert` | 未登录时购买按钮已 disabled，真实购买入口由 `useShopActions` 统一设置错误态和购买弹窗；不构成购买阻断 |
 | Flutter 命中 `暂未` 文本 | 为 Android MVP 已验收范围说明，例如“不支持评论提交、点赞、投票或编辑”；不属于未实现阻断 |
 
 结论：本轮未发现需要在主线切换前闭环的 `P0/P1`；`P2-C5-A` 已完成首批高价值 Flutter 已登录链路补强。

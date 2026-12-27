@@ -404,9 +404,9 @@ public CreatePollDto? Poll { get; set; }
 
 文件基线：
 
-- `Frontend/radish.client/src/apps/forum/components/PublishPostModal.tsx`
-- `Frontend/radish.client/src/types/forum.ts`
-- `Frontend/radish.client/src/api/forum.ts`
+- `frontend/radish.client/src/apps/forum/components/PublishPostModal.tsx`
+- `frontend/radish.client/src/types/forum.ts`
+- `frontend/radish.client/src/api/forum.ts`
 
 建议新增：
 
@@ -440,7 +440,7 @@ public CreatePollDto? Poll { get; set; }
 
 文件基线：
 
-- `Frontend/radish.client/src/apps/forum/components/PostDetail.tsx`
+- `frontend/radish.client/src/apps/forum/components/PostDetail.tsx`
 
 新增投票卡片：
 

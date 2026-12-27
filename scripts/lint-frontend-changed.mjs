@@ -10,18 +10,18 @@ const repoRoot = process.cwd();
 const workspaceDefinitions = [
   {
     name: '@radish/ui',
-    prefix: 'Frontend/radish.ui/',
-    root: 'Frontend/radish.ui'
+    prefix: 'frontend/radish.ui/',
+    root: 'frontend/radish.ui'
   },
   {
     name: 'radish.client',
-    prefix: 'Frontend/radish.client/',
-    root: 'Frontend/radish.client'
+    prefix: 'frontend/radish.client/',
+    root: 'frontend/radish.client'
   },
   {
     name: 'radish.console',
-    prefix: 'Frontend/radish.console/',
-    root: 'Frontend/radish.console'
+    prefix: 'frontend/radish.console/',
+    root: 'frontend/radish.console'
   }
 ];
 

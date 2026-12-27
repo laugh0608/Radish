@@ -2,7 +2,7 @@
 
 > 日期：2026-07-06（Asia/Shanghai）
 >
-> 范围：`Frontend/radish.client`、`Docs/planning`。本批不改后端接口、HTTP 错误模型、错误上报链路、日志链路、数据库结构或跨端运行时行为。
+> 范围：`frontend/radish.client`、`Docs/planning`。本批不改后端接口、HTTP 错误模型、错误上报链路、日志链路、数据库结构或跨端运行时行为。
 
 ## 目标
 

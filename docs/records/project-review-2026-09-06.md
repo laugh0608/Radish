@@ -23,10 +23,10 @@
 
 ### R-01：Web 类型检查入口漏检
 
-- [Client package.json](../../Frontend/radish.client/package.json) 的 `type-check` 为 `tsc --noEmit`；[根配置](../../Frontend/radish.client/tsconfig.json) 为 `files: []` 加 `references`。
-- [Console package.json](../../Frontend/radish.console/package.json) 第一段同样为 `tsc --noEmit`；随后 strict 配置列出八个入口及其依赖，不等于全应用覆盖。
+- [Client package.json](../../frontend/radish.client/package.json) 的 `type-check` 为 `tsc --noEmit`；[根配置](../../frontend/radish.client/tsconfig.json) 为 `files: []` 加 `references`。
+- [Console package.json](../../frontend/radish.console/package.json) 第一段同样为 `tsc --noEmit`；随后 strict 配置列出八个入口及其依赖，不等于全应用覆盖。
 - 在两个 workspace 执行根配置的 `tsc --noEmit --diagnostics`，均得到 `Files: 0`。分别显式指定 `tsconfig.app.json` 后均通过。
-- Console 的 [app 配置](../../Frontend/radish.console/tsconfig.app.json)仍为 `strict: false`，strict 扩面是独立于命令漏检的治理项。
+- Console 的 [app 配置](../../frontend/radish.console/tsconfig.app.json)仍为 `strict: false`，strict 扩面是独立于命令漏检的治理项。
 - 两个应用的生产 build 使用 `tsc -b`，因此本次没有得出“生产构建完全没有类型保护”的结论。
 
 影响：快速基线通过不能按原文档解释为 Client / Console 完整应用类型检查通过。修复候选应核对 app、node 与本地 / CI 覆盖，并验证错误能够触发失败。
@@ -45,7 +45,7 @@
 
 ### R-03：同源 Console 与可被 JavaScript 读取的令牌
 
-- [Client tokenService](../../Frontend/radish.client/src/services/tokenService.ts) 与 [Console tokenService](../../Frontend/radish.console/src/services/tokenService.ts) 均把 access token / refresh token 持久化到 `localStorage`。
+- [Client tokenService](../../frontend/radish.client/src/services/tokenService.ts) 与 [Console tokenService](../../frontend/radish.console/src/services/tokenService.ts) 均把 access token / refresh token 持久化到 `localStorage`。
 - 仓库默认 Gateway 拓扑使用 `/` 与 `/console` 承载两个应用。若实际同源，key 前缀仅防止数据混用，不构成浏览器隔离。
 - 条件性影响：同源页面若出现可执行脚本注入，可能读取该 origin 内的管理端令牌。
 
@@ -65,7 +65,7 @@
 | 逐文件 gzip 估算之和 | `781,193 bytes` | 本地压缩估算，不等于生产实际传输量 |
 | 两份 Flutter 中文字体源文件 | `42,898,364 bytes` | 字体源文件大小，不等于各平台最终包体增量 |
 
-[BrowserAppRouter](../../Frontend/radish.client/src/bootstrap/BrowserAppRouter.tsx) 已有 `lazy()`；仍需核对[手工分块配置](../../Frontend/radish.client/vite.config.ts)与共享依赖在最终构建图中的关系，不能只凭源码包含动态导入判断按需加载成功。
+[BrowserAppRouter](../../frontend/radish.client/src/bootstrap/BrowserAppRouter.tsx) 已有 `lazy()`；仍需核对[手工分块配置](../../frontend/radish.client/vite.config.ts)与共享依赖在最终构建图中的关系，不能只凭源码包含动态导入判断按需加载成功。
 
 本轮未测量浏览器请求时序、首屏时间或 LCP，也未归因具体依赖导致的全部体积。Flutter 字体优化需遵守已有中文区域子集、UGC 字符覆盖与回退契约，不按当前文案裁字。
 
@@ -138,7 +138,7 @@
 dotnet test Radish.Api.Tests/Radish.Api.Tests.csproj --no-restore --filter 'FullyQualifiedName~ReliableOutboxRepositoryTest|FullyQualifiedName~ReliableOutboxJobTest|FullyQualifiedName~ReliableOutboxServiceTest|FullyQualifiedName~Security' --verbosity quiet
 ```
 
-体积复现方式：构建后读取 `Frontend/radish.client/dist/index.html`，收集其指向 `/assets/*.js` 的 script src 和 preload href，逐文件求字节数；本轮 gzip 估算使用 Python `gzip.compress`，版本或压缩参数变化可能造成小幅差异。
+体积复现方式：构建后读取 `frontend/radish.client/dist/index.html`，收集其指向 `/assets/*.js` 的 script src 和 preload href，逐文件求字节数；本轮 gzip 估算使用 Python `gzip.compress`，版本或压缩参数变化可能造成小幅差异。
 
 快速基线的测试监听和 MSBuild 本机进程通信首次受沙盒限制，获准在沙盒外重跑后通过；卡住的旧测试进程已精确终止。没有安装 / 更新依赖或启动项目服务。
 

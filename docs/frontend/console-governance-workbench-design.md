@@ -179,7 +179,7 @@ D14 后 `radish.console` 页面级视觉结构优先复用以下组件：
 
 | 组件 | 位置 | 使用场景 |
 | --- | --- | --- |
-| `ConsolePageHeader` | `Frontend/radish.console/src/components/ConsolePage` | 页面标题、领域 eyebrow、图标、权限 / 状态 chip、刷新和主操作 |
+| `ConsolePageHeader` | `frontend/radish.console/src/components/ConsolePage` | 页面标题、领域 eyebrow、图标、权限 / 状态 chip、刷新和主操作 |
 | `ConsoleStatusChip` | 同上 | 权限状态、筛选条件数、风险 / 可用状态，不替代业务 Tag |
 | `ConsoleMetricGrid` | 同上 | 页面指标区容器，必须提供可读 `aria-label` |
 | `ConsoleMetricCard` | 同上 | 当前结果、本页数量、启用数、固定 / 顶级 / 风险类指标 |
@@ -206,8 +206,8 @@ D14 后 `radish.console` 页面级视觉结构优先复用以下组件：
 
 | 页面 | 文件 | 当前规模 | 主要结构 | 问题类型 |
 | --- | --- | ---: | --- | --- |
-| 内容治理 | `Frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`、`ModerationAppealsWorkspace.tsx` | 案件与申诉工作区分文件维护 | 案件队列、证据、决定、动作、申诉复核、纠正与事件；URL 状态支持 `view=appeals` | Case / Appeal 已使用独立工作区；新增治理能力继续按聚合边界拆分，避免主页面重新膨胀 |
-| 经验治理 | `Frontend/radish.console/src/pages/Experience/ExperienceAdminPage.tsx` | 约 `1650` 行 | 用户查询、经验概览、每日统计、异常摘要、流水、复核、调经验、冻结、等级配置 | 业务链路长、inline 样式多、治理观察和执行动作混排、配置类内容与人工复核混在同页 |
+| 内容治理 | `frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`、`ModerationAppealsWorkspace.tsx` | 案件与申诉工作区分文件维护 | 案件队列、证据、决定、动作、申诉复核、纠正与事件；URL 状态支持 `view=appeals` | Case / Appeal 已使用独立工作区；新增治理能力继续按聚合边界拆分，避免主页面重新膨胀 |
+| 经验治理 | `frontend/radish.console/src/pages/Experience/ExperienceAdminPage.tsx` | 约 `1650` 行 | 用户查询、经验概览、每日统计、异常摘要、流水、复核、调经验、冻结、等级配置 | 业务链路长、inline 样式多、治理观察和执行动作混排、配置类内容与人工复核混在同页 |
 
 `P3-8-C1` 已完成首批结构治理：
 

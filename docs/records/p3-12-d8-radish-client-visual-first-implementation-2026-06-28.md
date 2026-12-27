@@ -12,7 +12,7 @@
 
 ## 今日实现范围
 
-- 新增并启用 `Frontend/radish.client/src/components/web-shell/` 共享壳层组件：
+- 新增并启用 `frontend/radish.client/src/components/web-shell/` 共享壳层组件：
   - `WebShellHeader`
   - `WebStateSlot`
   - `index.ts`

@@ -13,10 +13,10 @@
 >
 > 当前请优先以这些文件为准：
 >
-> - `Frontend/radish.client/src/services/notificationHub.ts`
-> - `Frontend/radish.client/src/stores/notificationStore.ts`
-> - `Frontend/radish.client/src/apps/notification/NotificationApp.tsx`
-> - `Frontend/radish.ui/src/components/Notification/`
+> - `frontend/radish.client/src/services/notificationHub.ts`
+> - `frontend/radish.client/src/stores/notificationStore.ts`
+> - `frontend/radish.client/src/apps/notification/NotificationApp.tsx`
+> - `frontend/radish.ui/src/components/Notification/`
 >
 > 当前前端通知主线已具备：
 >
@@ -81,7 +81,7 @@ npm install @microsoft/signalr --workspace=radish.client
 
 ### 2.1 NotificationHub 服务类
 
-**文件位置**：`Frontend/radish.client/src/shared/services/notificationHub.ts`
+**文件位置**：`frontend/radish.client/src/shared/services/notificationHub.ts`
 
 ```typescript
 import {
@@ -287,7 +287,7 @@ export const notificationHub = new NotificationHubService();
 
 ### 3.1 Zustand Store
 
-**文件位置**：`Frontend/radish.client/src/stores/notificationStore.ts`
+**文件位置**：`frontend/radish.client/src/stores/notificationStore.ts`
 
 ```typescript
 import { create } from 'zustand';
@@ -601,7 +601,7 @@ export function stopFallbackPolling(): void {
 
 ### 4.1 Notification API
 
-**文件位置**：`Frontend/radish.client/src/shared/api/notification.ts`
+**文件位置**：`frontend/radish.client/src/shared/api/notification.ts`
 
 ```typescript
 import { request } from './request';
@@ -700,7 +700,7 @@ export const notificationApi = {
 
 ### 5.1 useNotificationHub Hook
 
-**文件位置**：`Frontend/radish.client/src/shared/hooks/useNotificationHub.ts`
+**文件位置**：`frontend/radish.client/src/shared/hooks/useNotificationHub.ts`
 
 ```typescript
 import { useEffect, useCallback } from 'react';
@@ -776,7 +776,7 @@ export function useNotificationHub() {
 
 ### 5.2 useNotificationToast Hook
 
-**文件位置**：`Frontend/radish.client/src/shared/hooks/useNotificationToast.ts`
+**文件位置**：`frontend/radish.client/src/shared/hooks/useNotificationToast.ts`
 
 ```typescript
 import { useEffect } from 'react';
@@ -826,7 +826,7 @@ export function useNotificationToast() {
 
 ### 6.1 NotificationBadge 组件
 
-**文件位置**：`Frontend/radish.client/src/components/notification/NotificationBadge.tsx`
+**文件位置**：`frontend/radish.client/src/components/notification/NotificationBadge.tsx`
 
 ```tsx
 import { FC } from 'react';
@@ -953,7 +953,7 @@ export const NotificationBadge: FC<NotificationBadgeProps> = ({ onClick }) => {
 
 ### 6.2 NotificationCenter 组件
 
-**文件位置**：`Frontend/radish.client/src/components/notification/NotificationCenter.tsx`
+**文件位置**：`frontend/radish.client/src/components/notification/NotificationCenter.tsx`
 
 ```tsx
 import { FC, useState, useRef, useEffect } from 'react';

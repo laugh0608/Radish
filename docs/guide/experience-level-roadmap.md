@@ -105,9 +105,9 @@
 1. **组件开发** ✅ 全部完成
    - [x] `ExperienceBar` 组件(经验条) - 已实现 (@radish/ui)
    - [x] `LevelUpModal` 组件(升级动画) - 已实现 (@radish/ui)
-   - [x] `experienceApi` 客户端 - 已实现 (`Frontend/radish.client/src/api/experience.ts`)
-   - [x] `ExperienceDetail` 页面(明细) - 已实现 (Frontend/radish.client/src/apps/experience-detail)
-   - [x] `Leaderboard` 页面(排行榜) - 已实现 (Frontend/radish.client/src/apps/leaderboard)
+   - [x] `experienceApi` 客户端 - 已实现 (`frontend/radish.client/src/api/experience.ts`)
+   - [x] `ExperienceDetail` 页面(明细) - 已实现 (frontend/radish.client/src/apps/experience-detail)
+   - [x] `Leaderboard` 页面(排行榜) - 已实现 (frontend/radish.client/src/apps/leaderboard)
 
 2. **个人主页集成** ✅
    - [x] 在正式 `/me` 添加经验摘要和共享经验条 - 已实现 (`MeApp`)

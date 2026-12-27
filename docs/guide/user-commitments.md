@@ -4,7 +4,7 @@ maintenance: living
 
 # 用户承诺与公开边界
 
-> 本文说明 Radish 正式产品面向用户公开承诺的当前边界。公共页面入口为 `/legal`，对应前端实现位于 `Frontend/radish.client/src/public/legal/`。
+> 本文说明 Radish 正式产品面向用户公开承诺的当前边界。公共页面入口为 `/legal`，对应前端实现位于 `frontend/radish.client/src/public/legal/`。
 
 ## 定位
 
@@ -30,7 +30,7 @@ Radish 当前正式产品以社区为主轴：帖子、评论、聊天、关注�
 
 ## 隐私与安全边界组件
 
-`P3-12-E4-A` 起，前端新增共享隐私与安全边界面板，数据源为 `Frontend/radish.client/src/privacy/privacySafetyBoundaryData.ts`，展示组件为 `Frontend/radish.client/src/privacy/PrivacySafetyBoundaryPanel.tsx`。
+`P3-12-E4-A` 起，前端新增共享隐私与安全边界面板，数据源为 `frontend/radish.client/src/privacy/privacySafetyBoundaryData.ts`，展示组件为 `frontend/radish.client/src/privacy/PrivacySafetyBoundaryPanel.tsx`。
 
 该组件同时进入：
 

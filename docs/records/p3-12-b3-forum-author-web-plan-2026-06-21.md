@@ -20,18 +20,18 @@ Git 状态：
 - `Docs/planning/p3-12-web-completion-webos-retirement.md`
 - `Docs/records/p3-12-b2-personal-center-web-plan-2026-06-21.md`
 - `Docs/guide/forum-content-write-reliability-governance.md`
-- `Frontend/radish.client/src/apps/forum/ForumApp.tsx`
-- `Frontend/radish.client/src/apps/forum/hooks/useForumActions.ts`
-- `Frontend/radish.client/src/apps/forum/components/PostDetail.tsx`
-- `Frontend/radish.client/src/apps/forum/components/PublishPostModal.tsx`
-- `Frontend/radish.client/src/apps/forum/components/EditPostModal.tsx`
-- `Frontend/radish.client/src/apps/forum/components/EditHistoryModal.tsx`
-- `Frontend/radish.client/src/apps/forum/views/PostDetailContentView.tsx`
-- `Frontend/radish.client/src/public/forum/PublicForumApp.tsx`
-- `Frontend/radish.client/src/public/forum/PublicForumDetail.tsx`
-- `Frontend/radish.client/src/public/forumRouteState.ts`
-- `Frontend/radish.client/src/services/authReturnPath.ts`
-- `Frontend/radish.client/src/api/forum.ts`
+- `frontend/radish.client/src/apps/forum/ForumApp.tsx`
+- `frontend/radish.client/src/apps/forum/hooks/useForumActions.ts`
+- `frontend/radish.client/src/apps/forum/components/PostDetail.tsx`
+- `frontend/radish.client/src/apps/forum/components/PublishPostModal.tsx`
+- `frontend/radish.client/src/apps/forum/components/EditPostModal.tsx`
+- `frontend/radish.client/src/apps/forum/components/EditHistoryModal.tsx`
+- `frontend/radish.client/src/apps/forum/views/PostDetailContentView.tsx`
+- `frontend/radish.client/src/public/forum/PublicForumApp.tsx`
+- `frontend/radish.client/src/public/forum/PublicForumDetail.tsx`
+- `frontend/radish.client/src/public/forumRouteState.ts`
+- `frontend/radish.client/src/services/authReturnPath.ts`
+- `frontend/radish.client/src/api/forum.ts`
 
 未执行：
 
@@ -185,18 +185,18 @@ B2 没有发现阻断 B3 的剩余缺口。本轮只补了个人中心内容与�
 
 首批代码完成后建议覆盖：
 
-- `Frontend/radish.client/tests/forumRouteState.test.ts` 或新增对应路由契约测试。
-- `Frontend/radish.client/tests/authReturnPath.test.ts`
-- `Frontend/radish.client/tests/entryRoute.test.ts`
-- `Frontend/radish.client/tests/realUsagePathContracts.test.ts`
-- `Frontend/radish.client/tests/publicSeoStatic.test.ts`
+- `frontend/radish.client/tests/forumRouteState.test.ts` 或新增对应路由契约测试。
+- `frontend/radish.client/tests/authReturnPath.test.ts`
+- `frontend/radish.client/tests/entryRoute.test.ts`
+- `frontend/radish.client/tests/realUsagePathContracts.test.ts`
+- `frontend/radish.client/tests/publicSeoStatic.test.ts`
 - `npm run type-check --workspace=radish.client`
 - `npm run build --workspace=radish.client`
 - `git diff --check`
 
 本轮已执行并通过：
 
-- `node --test --test-isolation=none ./Frontend/radish.client/tests/publicRouteState.test.ts ./Frontend/radish.client/tests/forumNavigation.test.ts ./Frontend/radish.client/tests/authReturnPath.test.ts ./Frontend/radish.client/tests/entryRoute.test.ts ./Frontend/radish.client/tests/realUsagePathContracts.test.ts ./Frontend/radish.client/tests/publicSeoStatic.test.ts`
+- `node --test --test-isolation=none ./frontend/radish.client/tests/publicRouteState.test.ts ./frontend/radish.client/tests/forumNavigation.test.ts ./frontend/radish.client/tests/authReturnPath.test.ts ./frontend/radish.client/tests/entryRoute.test.ts ./frontend/radish.client/tests/realUsagePathContracts.test.ts ./frontend/radish.client/tests/publicSeoStatic.test.ts`
 - `npm run type-check --workspace=radish.client`
 - `npm run build --workspace=radish.client`
 

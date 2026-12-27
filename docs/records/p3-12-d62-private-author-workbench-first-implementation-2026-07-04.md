@@ -20,14 +20,14 @@
 
 ## 实现范围
 
-- `Frontend/radish.client/src/workbench/WorkbenchApp.tsx`
+- `frontend/radish.client/src/workbench/WorkbenchApp.tsx`
   - 新增 `/workbench` 继续处理队列，指向现有正式 Web 路由：`/notifications`、`/shop/orders`、`/docs/mine`、`/pet`。
   - 新增私域状态 rail，说明登录态任务、公开承接和作者态边界，并提供资产 / 创作快捷入口。
   - 移除 `/workbench` 对公开移动底栏的覆盖，恢复 `private` shell 默认移动底栏：工作台、资产、创作、消息、我的。
-- `Frontend/radish.client/src/workbench/WorkbenchApp.module.css`
+- `frontend/radish.client/src/workbench/WorkbenchApp.module.css`
   - PC 下新增主任务区 + 右侧 rail 结构，任务队列使用紧凑行式布局，避免继续只有 summary + 功能卡片。
   - 移动端按单列顺序先展示今日队列，再展示状态 rail 和功能入口；底部留白继续使用 `--rx-mobile-shell-offset`。
-- `Frontend/radish.client/src/i18n.ts`
+- `frontend/radish.client/src/i18n.ts`
   - 补齐工作台继续处理队列、状态 rail、资产 / 创作快捷入口中英文文案。
 
 ## 保持不变

@@ -127,7 +127,7 @@ try {
 ## 8. TraceId 与日志
 
 - `TraceId` 用于复制诊断和服务端日志关联，不默认放进主错误标题。
-- client 使用 `Frontend/radish.client/src/utils/logger.ts`，Console 使用 `Frontend/radish.console/src/utils/logger.ts`。
+- client 使用 `frontend/radish.client/src/utils/logger.ts`，Console 使用 `frontend/radish.console/src/utils/logger.ts`。
 - 页面代码不得新增 `console.log/info/warn/error`。
 - 日志不记录 access token、refresh token、支付口令、完整敏感请求体或未脱敏凭据。
 - 用户可恢复错误的复制内容、显示层级和降级方式见[可恢复错误诊断规范](/frontend/recoverable-error-diagnostics)。

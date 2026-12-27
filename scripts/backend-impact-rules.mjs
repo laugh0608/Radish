@@ -25,7 +25,7 @@ const backendImpactRuleGroups = [
       'src/Radish.Infrastructure/',
       'src/Radish.Shared/',
       'tests/Radish.Api.Tests/',
-      'Lib/radish.lib/',
+      'lib/radish.lib/',
       'clients/radish.flutter/assets/fonts/noto/',
     ],
   },

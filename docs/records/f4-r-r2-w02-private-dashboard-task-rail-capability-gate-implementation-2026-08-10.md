@@ -75,17 +75,17 @@
 
 ## 6. 主要实现证据
 
-- `Frontend/radish.client/src/notifications/NotificationsApp.tsx`
-- `Frontend/radish.client/src/circle/CircleApp.tsx`
-- `Frontend/radish.client/src/pet/PetApp.tsx`
-- `Frontend/radish.client/src/pet/petCareRetry.ts`
-- `Frontend/radish.client/src/apps/shop/hooks/useShopData.ts`
-- `Frontend/radish.client/src/apps/shop/shopDataError.ts`
-- `Frontend/radish.client/src/shop/ShopWebApp.tsx`
-- `Frontend/radish.client/src/me/MeApp.tsx`
-- `Frontend/radish.client/src/me/MeDashboardView.tsx`
-- `Frontend/radish.client/src/me/meDashboardModel.ts`
-- `Frontend/radish.client/src/locales/resources.ts`
-- `Frontend/radish.client/tests/privateDashboardAuthorityStatic.test.ts`
-- `Frontend/radish.client/tests/petCareRetry.test.ts`
-- `Frontend/radish.client/tests/shopDataError.test.ts`
+- `frontend/radish.client/src/notifications/NotificationsApp.tsx`
+- `frontend/radish.client/src/circle/CircleApp.tsx`
+- `frontend/radish.client/src/pet/PetApp.tsx`
+- `frontend/radish.client/src/pet/petCareRetry.ts`
+- `frontend/radish.client/src/apps/shop/hooks/useShopData.ts`
+- `frontend/radish.client/src/apps/shop/shopDataError.ts`
+- `frontend/radish.client/src/shop/ShopWebApp.tsx`
+- `frontend/radish.client/src/me/MeApp.tsx`
+- `frontend/radish.client/src/me/MeDashboardView.tsx`
+- `frontend/radish.client/src/me/meDashboardModel.ts`
+- `frontend/radish.client/src/locales/resources.ts`
+- `frontend/radish.client/tests/privateDashboardAuthorityStatic.test.ts`
+- `frontend/radish.client/tests/petCareRetry.test.ts`
+- `frontend/radish.client/tests/shopDataError.test.ts`

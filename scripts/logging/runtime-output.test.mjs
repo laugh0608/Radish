@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createRuntimeLogOutput, createFrontendLogger } from '../../Frontend/scripts/logging/runtime-output.mjs';
+import { createRuntimeLogOutput, createFrontendLogger } from '../../frontend/scripts/logging/runtime-output.mjs';
 
 const source = { deploymentId: 'adapter-test', service: 'frontend', instanceId: 'fixture', release: 'test-latest' };
 const secret = 'ADAPTER_PRIVATE_SENTINEL';
@@ -68,14 +68,14 @@ test('production image layout resolves the same policy after copying runtime art
   const { pathToFileURL } = await import('node:url');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'radish-logging-layout-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(root, 'Frontend/scripts'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'frontend/scripts'), { recursive: true });
   fs.mkdirSync(path.join(root, 'src/Radish.Common/LogTool/Contracts'), { recursive: true });
-  fs.cpSync('Frontend/scripts/logging', path.join(root, 'Frontend/scripts/logging'), { recursive: true });
-  fs.copyFileSync('Frontend/scripts/serve-static.mjs', path.join(root, 'Frontend/scripts/serve-static.mjs'));
+  fs.cpSync('frontend/scripts/logging', path.join(root, 'frontend/scripts/logging'), { recursive: true });
+  fs.copyFileSync('frontend/scripts/serve-static.mjs', path.join(root, 'frontend/scripts/serve-static.mjs'));
   fs.copyFileSync('src/Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json', path.join(root, 'src/Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json'));
-  const server = await import(pathToFileURL(path.join(root, 'Frontend/scripts/serve-static.mjs')).href);
+  const server = await import(pathToFileURL(path.join(root, 'frontend/scripts/serve-static.mjs')).href);
   assert.equal(typeof server.createStaticServer, 'function');
-  const { createFrontendLogger: create } = await import(pathToFileURL(path.join(root, 'Frontend/scripts/logging/runtime-output.mjs')).href);
+  const { createFrontendLogger: create } = await import(pathToFileURL(path.join(root, 'frontend/scripts/logging/runtime-output.mjs')).href);
   const lines = [];
   create({ RadishLogging__Enabled: 'TRUE' }, { write: line => lines.push(line) }).info('runtime.started');
   assert.equal(JSON.parse(lines[0]).eventCode, 'runtime.started');

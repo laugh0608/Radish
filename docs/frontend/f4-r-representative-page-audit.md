@@ -22,11 +22,11 @@ C-1A 最终裁决为：
 
 ### 2.1 路由与壳层
 
-- Client 正式入口以 `Frontend/radish.client/src/bootstrap/entryRoute.ts` 和 `BrowserAppRouter.tsx` 为准，包含 Public、Private、Author 与登录回流入口。
+- Client 正式入口以 `frontend/radish.client/src/bootstrap/entryRoute.ts` 和 `BrowserAppRouter.tsx` 为准，包含 Public、Private、Author 与登录回流入口。
 - Public 当前覆盖 Discover、Forum 列表 / 搜索 / 标签 / 详情 / 发布、Docs 列表 / 详情、Shop、排行榜、公开主页与 Legal。
 - Private 当前覆盖 Messages、Notifications、Me、Circle、Pet、Private Shop 与 Workbench。
 - Author 当前覆盖 Docs Mine、Compose、Edit 与 Revisions。
-- Console 以 `Frontend/radish.console/src/router/routes.ts`、`routeMeta.ts` 和 `AdminLayout.tsx` 为准，覆盖普通资源表格、订单、权限、设置、治理与审计页面。
+- Console 以 `frontend/radish.console/src/router/routes.ts`、`routeMeta.ts` 和 `AdminLayout.tsx` 为准，覆盖普通资源表格、订单、权限、设置、治理与审计页面。
 
 ### 2.2 共享结构
 

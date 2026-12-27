@@ -22,7 +22,7 @@ const targets = {
 const verifyOnly = args.includes('--verify');
 if (!targets[rid] || !verifyOnly && rid !== hostRid) throw new Error(`Build on the target platform: host=${hostRid}, requested=${rid}`);
 const [target, library] = targets[rid];
-const crate = path.join(root, 'Lib/radish.lib');
+const crate = path.join(root, 'lib/radish.lib');
 function run(command, commandArgs, capture = false) {
   const result = spawnSync(command, commandArgs, { cwd: crate, stdio: capture ? 'pipe' : 'inherit', encoding: 'utf8' });
   if (result.error || result.status !== 0) throw new Error(`Native command failed: ${command}`);
@@ -47,7 +47,7 @@ hashTree(path.join(crate, 'src'));
 for (const file of ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml']) inputHash.update(fs.readFileSync(path.join(crate, file)));
 inputHash.update(fs.readFileSync(fileURLToPath(import.meta.url)));
 for (const [name, source] of fonts) inputHash.update(name).update(hash(source));
-for (const file of ['LICENSE', 'Lib/radish.lib/fonts/LICENSE-DejaVu.txt',
+for (const file of ['LICENSE', 'lib/radish.lib/fonts/LICENSE-DejaVu.txt',
   'clients/radish.flutter/assets/fonts/noto/licenses/OFL-NotoSansCJK.txt'])
   inputHash.update(file).update(hash(path.join(root, file)));
 return inputHash.digest('hex');

@@ -119,11 +119,11 @@ Radish/
 ├── docs/                            # 📚 固定项目文档（开发规范、架构设计、部署指南等）
 ├── assets/defaults/                 # 🖼️ 随版本发布的静态默认头像、站点图标与商城默认图
 ├── clients/radish.flutter/          # 📱 Flutter Native（移动优先，桌面分阶段建设）
-├── Frontend/radish.client/          # ⚛️ React 正式 Web 应用（含 WebOS 历史兼容入口）
-├── Frontend/radish.console/         # 🎛️ 管理控制台前端
-├── Frontend/radish.ui/              # 🎨 UI 组件库（共享组件、Hooks、工具函数）
-├── Frontend/radish.http/            # 🌐 统一 API 与类型边界
-├── Lib/radish.lib/                  # 🦀 Rust 原生扩展（图片处理 ABI 等）
+├── frontend/radish.client/          # ⚛️ React 正式 Web 应用（含 WebOS 历史兼容入口）
+├── frontend/radish.console/         # 🎛️ 管理控制台前端
+├── frontend/radish.ui/              # 🎨 UI 组件库（共享组件、Hooks、工具函数）
+├── frontend/radish.http/            # 🌐 统一 API 与类型边界
+├── lib/radish.lib/                  # 🦀 Rust 原生扩展（图片处理 ABI 等）
 ├── src/
 │   ├── Radish.Gateway/                              # 🚪 API 网关（YARP 反向代理）
 │   ├── Radish.Api/                                  # 🌐 ASP.NET Core API 宿主

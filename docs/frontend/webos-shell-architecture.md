@@ -10,11 +10,11 @@ maintenance: living
 
 #### 3.1 应用注册表
 
-既有桌面应用在 [AppRegistry.tsx](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/desktop/AppRegistry.tsx) 注册，名称、图标、组件、窗口类型、默认尺寸、角色与外部地址等字段见 [AppDefinition](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/desktop/types.ts)。`forum`、`chat`、`shop` 等使用延迟加载的窗口组件。`console` 与 `scalar` 通过[外部地址解析](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/desktop/externalAppUrl.ts)确定跳转目标。
+既有桌面应用在 [AppRegistry.tsx](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/desktop/AppRegistry.tsx) 注册，名称、图标、组件、窗口类型、默认尺寸、角色与外部地址等字段见 [AppDefinition](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/desktop/types.ts)。`forum`、`chat`、`shop` 等使用延迟加载的窗口组件。`console` 与 `scalar` 通过[外部地址解析](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/desktop/externalAppUrl.ts)确定跳转目标。
 
 #### 3.2 权限控制
 
-[appAccess.ts](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/desktop/appAccess.ts) 将桌面图标可见性与实际打开权限分开。`getVisibleAppsForUser` 筛选图标，`openApp` 打开前再用当前登录态、角色与权限调用 `canAccessApp`。服务端仍独立鉴权。
+[appAccess.ts](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/desktop/appAccess.ts) 将桌面图标可见性与实际打开权限分开。`getVisibleAppsForUser` 筛选图标，`openApp` 打开前再用当前登录态、角色与权限调用 `canAccessApp`。服务端仍独立鉴权。
 
 | 入口 | 图标与打开条件 |
 | --- | --- |
@@ -43,11 +43,11 @@ maintenance: living
 
 #### 4.2 窗口管理器
 
-[WindowManager.tsx](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/desktop/WindowManager.tsx) 读取 `openWindows`，跳过最小化项，将其余窗口交给 `DesktopWindow` 渲染。
+[WindowManager.tsx](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/desktop/WindowManager.tsx) 读取 `openWindows`，跳过最小化项，将其余窗口交给 `DesktopWindow` 渲染。
 
 #### 4.3 窗口状态管理
 
-[windowStore.ts](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/stores/windowStore.ts) 比较应用 ID 与序列化运行参数。命中已有窗口时聚焦并按需恢复，否则创建窗口。窗口复用判断与[几何持久化键](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.client/src/desktop/windowGeometry.ts)的用途不同。
+[windowStore.ts](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/stores/windowStore.ts) 比较应用 ID 与序列化运行参数。命中已有窗口时聚焦并按需恢复，否则创建窗口。窗口复用判断与[几何持久化键](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/desktop/windowGeometry.ts)的用途不同。
 
 - 新开窗口会按当前视口与应用默认尺寸自动居中，而不是固定偏移开窗。
 - 普通窗口在拖动、缩放、关闭、参数切换和最大化恢复时，都会把“正常态”的位置与尺寸持久化到本地存储。

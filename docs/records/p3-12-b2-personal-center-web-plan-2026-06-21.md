@@ -20,16 +20,16 @@ Git 状态：
 - `Docs/planning/p3-12-web-completion-webos-retirement.md`
 - `Docs/records/p3-12-a-webos-web-function-asset-inventory-2026-06-21.md`
 - `Docs/frontend/private-web-revisit.md`
-- `Frontend/radish.client/src/me/*`
-- `Frontend/radish.client/src/apps/profile/*`
-- `Frontend/radish.client/src/apps/profile/components/*`
-- `Frontend/radish.client/src/apps/experience-detail/*`
-- `Frontend/radish.client/src/api/user.ts`
-- `Frontend/radish.client/src/api/userFollow.ts`
-- `Frontend/radish.client/src/api/experience.ts`
-- `Frontend/radish.client/src/api/attachment.ts`
-- `Frontend/radish.client/src/bootstrap/entryRoute.ts`
-- `Frontend/radish.client/src/services/authReturnPath.ts`
+- `frontend/radish.client/src/me/*`
+- `frontend/radish.client/src/apps/profile/*`
+- `frontend/radish.client/src/apps/profile/components/*`
+- `frontend/radish.client/src/apps/experience-detail/*`
+- `frontend/radish.client/src/api/user.ts`
+- `frontend/radish.client/src/api/userFollow.ts`
+- `frontend/radish.client/src/api/experience.ts`
+- `frontend/radish.client/src/api/attachment.ts`
+- `frontend/radish.client/src/bootstrap/entryRoute.ts`
+- `frontend/radish.client/src/services/authReturnPath.ts`
 
 未执行：
 
@@ -73,7 +73,7 @@ Git 状态：
 
 本轮追加验证：
 
-- `node --test --test-isolation=none ./Frontend/radish.client/tests/meRouteState.test.ts ./Frontend/radish.client/tests/authReturnPath.test.ts ./Frontend/radish.client/tests/entryRoute.test.ts ./Frontend/radish.client/tests/realUsagePathContracts.test.ts ./Frontend/radish.client/tests/publicSeoStatic.test.ts`
+- `node --test --test-isolation=none ./frontend/radish.client/tests/meRouteState.test.ts ./frontend/radish.client/tests/authReturnPath.test.ts ./frontend/radish.client/tests/entryRoute.test.ts ./frontend/radish.client/tests/realUsagePathContracts.test.ts ./frontend/radish.client/tests/publicSeoStatic.test.ts`
 - `npm run type-check --workspace=radish.client`
 - `npm run build --workspace=radish.client`
 - `git diff --check`
@@ -193,10 +193,10 @@ Git 状态：
 
 首批代码建议覆盖：
 
-- `Frontend/radish.client/tests/meRouteState.test.ts`
-- `Frontend/radish.client/tests/authReturnPath.test.ts`
-- `Frontend/radish.client/tests/entryRoute.test.ts`
-- `Frontend/radish.client/tests/realUsagePathContracts.test.ts`
+- `frontend/radish.client/tests/meRouteState.test.ts`
+- `frontend/radish.client/tests/authReturnPath.test.ts`
+- `frontend/radish.client/tests/entryRoute.test.ts`
+- `frontend/radish.client/tests/realUsagePathContracts.test.ts`
 - 涉及来源返回时补 `publicRouteNavigation.test.ts`
 - `npm run type-check --workspace=radish.client`
 - `npm run build --workspace=radish.client`（页面接入完成后）

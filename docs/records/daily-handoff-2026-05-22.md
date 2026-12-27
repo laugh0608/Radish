@@ -22,8 +22,8 @@
 ## 验证
 
 - `npm run type-check --workspace=radish.client`
-- `node --test --test-isolation=none ./Frontend/radish.client/tests/wikiApp.helpers.test.ts ./Frontend/radish.client/tests/workspaceNavigation.test.ts`
-- `node --test --test-isolation=none ./Frontend/radish.client/tests/chatApp.helpers.test.ts ./Frontend/radish.client/tests/chatNavigation.test.ts ./Frontend/radish.client/tests/desktopRecentApps.test.ts ./Frontend/radish.client/tests/windowGeometry.test.ts`
+- `node --test --test-isolation=none ./frontend/radish.client/tests/wikiApp.helpers.test.ts ./frontend/radish.client/tests/workspaceNavigation.test.ts`
+- `node --test --test-isolation=none ./frontend/radish.client/tests/chatApp.helpers.test.ts ./frontend/radish.client/tests/chatNavigation.test.ts ./frontend/radish.client/tests/desktopRecentApps.test.ts ./frontend/radish.client/tests/windowGeometry.test.ts`
 - `npm run build --workspace=radish.client`
 - `npm run check:repo-hygiene:changed`
 - `git diff --check`

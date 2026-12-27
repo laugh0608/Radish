@@ -774,19 +774,19 @@ Phase 3 引入 `VoIsOwned` 后，避免将“用户态”塞入当前公共缓�
 
 | 目标 | 文件（建议） | 说明 |
 |------|--------------|------|
-| 组件 | `Frontend/radish.ui/src/components/StickerPicker/StickerPicker.tsx` | Picker 容器 |
-| 组件 | `Frontend/radish.ui/src/components/StickerPicker/EmojiTab.tsx` | Emoji 分类网格 |
-| 组件 | `Frontend/radish.ui/src/components/StickerPicker/StickerTab.tsx` | Sticker 网格 |
-| 组件 | `Frontend/radish.ui/src/components/ReactionBar/ReactionBar.tsx` | 气泡条（Phase 2） |
-| 组件 | `Frontend/radish.ui/src/components/ReactionBar/ReactionPickerPopover.tsx` | 快速选择器（Phase 2） |
-| 渲染扩展 | `Frontend/radish.ui/src/components/MarkdownRenderer/MarkdownRenderer.tsx` | `sticker://` 渲染 |
-| 编辑器接入 | `Frontend/radish.ui/src/components/MarkdownEditor/MarkdownEditor.tsx` | 插入模式接入 |
-| Forum 集成 | `Frontend/radish.client/src/apps/forum/components/CreateCommentForm.tsx` | 评论框接入 |
-| Forum 集成（Phase 2） | `Frontend/radish.client/src/apps/forum/components/PostDetail.tsx` | ReactionBar 接入 |
-| Forum 集成（Phase 2） | `Frontend/radish.client/src/apps/forum/components/CommentNode.tsx` | ReactionBar 接入 |
-| API | `Frontend/radish.client/src/api/sticker.ts` | getGroups/recordUse |
-| API（Phase 2） | `Frontend/radish.client/src/api/reaction.ts` | summary/toggle |
-| Console 页面 | `Frontend/radish.console/src/pages/Stickers/` | 管理后台页面 |
+| 组件 | `frontend/radish.ui/src/components/StickerPicker/StickerPicker.tsx` | Picker 容器 |
+| 组件 | `frontend/radish.ui/src/components/StickerPicker/EmojiTab.tsx` | Emoji 分类网格 |
+| 组件 | `frontend/radish.ui/src/components/StickerPicker/StickerTab.tsx` | Sticker 网格 |
+| 组件 | `frontend/radish.ui/src/components/ReactionBar/ReactionBar.tsx` | 气泡条（Phase 2） |
+| 组件 | `frontend/radish.ui/src/components/ReactionBar/ReactionPickerPopover.tsx` | 快速选择器（Phase 2） |
+| 渲染扩展 | `frontend/radish.ui/src/components/MarkdownRenderer/MarkdownRenderer.tsx` | `sticker://` 渲染 |
+| 编辑器接入 | `frontend/radish.ui/src/components/MarkdownEditor/MarkdownEditor.tsx` | 插入模式接入 |
+| Forum 集成 | `frontend/radish.client/src/apps/forum/components/CreateCommentForm.tsx` | 评论框接入 |
+| Forum 集成（Phase 2） | `frontend/radish.client/src/apps/forum/components/PostDetail.tsx` | ReactionBar 接入 |
+| Forum 集成（Phase 2） | `frontend/radish.client/src/apps/forum/components/CommentNode.tsx` | ReactionBar 接入 |
+| API | `frontend/radish.client/src/api/sticker.ts` | getGroups/recordUse |
+| API（Phase 2） | `frontend/radish.client/src/api/reaction.ts` | summary/toggle |
+| Console 页面 | `frontend/radish.console/src/pages/Stickers/` | 管理后台页面 |
 
 ## 联调顺序建议（补充）
 
@@ -840,8 +840,8 @@ Phase 3 引入 `VoIsOwned` 后，避免将“用户态”塞入当前公共缓�
 |------|----------|
 | `Radish.Model/Models/Attachment.cs` | 实体字段规范、IDeleteFilter 实现模式 |
 | `Radish.Service/Mapping/ForumMapper.cs` | Mapperly 映射编写方式 |
-| `Frontend/radish.ui/src/components/MarkdownEditor/MarkdownEditor.tsx` | 替换内嵌 emoji 选择器 |
-| `Frontend/radish.ui/src/components/MarkdownRenderer/MarkdownRenderer.tsx` | 扩展 `sticker://` 协议渲染逻辑 |
-| `Frontend/radish.client/src/apps/forum/components/CreateCommentForm.tsx` | 集成 StickerPicker，复用 `insertTextAtCursor` |
-| `Frontend/radish.client/src/apps/forum/components/PostDetail.tsx` | Phase 2：集成 ReactionBar |
-| `Frontend/radish.client/src/apps/forum/components/CommentNode.tsx` | Phase 2：集成 ReactionBar |
+| `frontend/radish.ui/src/components/MarkdownEditor/MarkdownEditor.tsx` | 替换内嵌 emoji 选择器 |
+| `frontend/radish.ui/src/components/MarkdownRenderer/MarkdownRenderer.tsx` | 扩展 `sticker://` 协议渲染逻辑 |
+| `frontend/radish.client/src/apps/forum/components/CreateCommentForm.tsx` | 集成 StickerPicker，复用 `insertTextAtCursor` |
+| `frontend/radish.client/src/apps/forum/components/PostDetail.tsx` | Phase 2：集成 ReactionBar |
+| `frontend/radish.client/src/apps/forum/components/CommentNode.tsx` | Phase 2：集成 ReactionBar |

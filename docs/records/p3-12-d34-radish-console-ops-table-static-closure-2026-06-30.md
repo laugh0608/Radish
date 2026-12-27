@@ -21,11 +21,11 @@
 
 扫描范围：
 
-- `Frontend/radish.console/src/pages/Applications`
-- `Frontend/radish.console/src/pages/SystemConfig`
-- `Frontend/radish.console/src/pages/Coins`
-- `Frontend/radish.console/src/pages/Experience`
-- `Frontend/radish.console/src/pages/Moderation`
+- `frontend/radish.console/src/pages/Applications`
+- `frontend/radish.console/src/pages/SystemConfig`
+- `frontend/radish.console/src/pages/Coins`
+- `frontend/radish.console/src/pages/Experience`
+- `frontend/radish.console/src/pages/Moderation`
 
 扫描结果：
 

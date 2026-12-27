@@ -181,11 +181,11 @@ Pencil 阶段已按顺序完成 PC、Mobile 列表、Mobile 全屏详情任务�
 - `/Users/luobo/Code/RadishX/docs/design/family-ui/references.md`
 - `/Users/luobo/Code/RadishX/docs/design/family-ui/06-components.md`
 - `/Users/luobo/Code/RadishX/docs/design/family-ui/07-layout-platforms.md`
-- `Frontend/radish.console/src/pages/Orders/OrderList.tsx`
-- `Frontend/radish.console/src/pages/Orders/OrderDetail.tsx`
-- `Frontend/radish.console/src/pages/Orders/orderListUrlState.ts`
-- `Frontend/radish.console/src/pages/Orders/orderPresentation.ts`
-- `Frontend/radish.console/src/api/shopApi.ts`
+- `frontend/radish.console/src/pages/Orders/OrderList.tsx`
+- `frontend/radish.console/src/pages/Orders/OrderDetail.tsx`
+- `frontend/radish.console/src/pages/Orders/orderListUrlState.ts`
+- `frontend/radish.console/src/pages/Orders/orderPresentation.ts`
+- `frontend/radish.console/src/api/shopApi.ts`
 - `Radish.Api/Controllers/ShopController.cs`
 - `Radish.Service/OrderService.cs`
 - `Radish.Model/ViewModels/OrderVo.cs`

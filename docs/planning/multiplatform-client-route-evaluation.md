@@ -127,7 +127,7 @@ React spike 完成后已产出：
 
 当前实际状态为 Web 优先、Flutter Native 次级：WebOS 只保留 `/desktop`，Tauri 正式弃用，Flutter Web 不进入路线。
 
-截至 2026-05-04，Capacitor Android 的阶段性结论是：公开只读页面复用成立，但一进入登录态、OIDC 回调、本机 Gateway/Auth 调试和 Android WebView 证书 / 端口代理，复杂度明显高于预期，不符合 Radish 当前“低成本 React 复用”的路线目标。Capacitor 因此不进入移动端产品化主线；截至 2026-05-16，`Frontend/radish.client/android`、`capacitor.config.ts`、`cap:*` scripts 与 Capacitor 依赖已从当前代码中清理，历史结论保留在 spike 记录中。
+截至 2026-05-04，Capacitor Android 的阶段性结论是：公开只读页面复用成立，但一进入登录态、OIDC 回调、本机 Gateway/Auth 调试和 Android WebView 证书 / 端口代理，复杂度明显高于预期，不符合 Radish 当前“低成本 React 复用”的路线目标。Capacitor 因此不进入移动端产品化主线；截至 2026-05-16，`frontend/radish.client/android`、`capacitor.config.ts`、`cap:*` scripts 与 Capacitor 依赖已从当前代码中清理，历史结论保留在 spike 记录中。
 
 截至 2026-05-05，Tauri 桌面壳首轮命令级 spike、第二轮人工验收与 Windows NSIS installer 首轮验证已成立：`Clients/radish-tauri` 可复用既有 React 构建产物，`npm run type-check --workspace=radish.client`、`npm run test --workspace=radish.client`、`npm run build --workspace=radish.client`、`cargo build`、`cargo build --release` 与 `cargo tauri build` 均已通过；Windows release exe 与 NSIS installer 可生成。Tauri 默认入口曾从 `/docs` 切到 `/desktop`，桌面登录 / 登出优先改为系统浏览器 + `127.0.0.1:48801` loopback 回跳以复用浏览器登录态并避免依赖 Windows 注册表；GUI 启动、WebOS 桌面布局、窗口生命周期观察、真实登录 / 登出回跳、installer 安装、启动、普通用户卸载与同身份覆盖安装测试后暂未发现问题；release 启动伴随命令行窗口的问题已通过 `windows_subsystem = "windows"` 修复；当时本机普通用户安装未出现“未知发布者 / SmartScreen”提示，公开分发仍需按下载来源、签名、信誉与系统策略复核。管理员安装后用普通权限卸载可能残留安装文件，归类为权限上下文不一致风险。该阶段曾进入 `Radish` / `com.radish.desktop` 正式桌面包候选身份补验，并生成 `Radish_0.1.0_x64-setup.exe`；生产候选构建默认指向 `https://radishx.com`，另有 `build:tauri-local` 本地 Auth 验收构建模式。以上只保留历史 spike 事实；`2026-08-15` 起 Tauri 正式弃用，不构成重启条件，桌面原生安装包由 Flutter Native 在阶段门禁后承接。
 

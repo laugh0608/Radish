@@ -156,7 +156,7 @@ dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- init
 
 ## 前端接入
 
-客户端：`Frontend/radish.client`
+客户端：`frontend/radish.client`
 
 - F4-M 后帖子与评论的正式入口统一显示为“版本”，主时间线读取完整 Revision。
 - 正式版本弹层的选中快照与比较基准必须独立裁决；比较基准不可用时保留已选版本与时间线，只替换修改前表面并允许重试。

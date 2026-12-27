@@ -14,12 +14,12 @@
 - [P3-12-D39 Gateway PC / Mobile 阶段验收记录](/records/p3-12-d39-gateway-pc-mobile-stage-acceptance-2026-07-01)
 - [P3-12-D40 UI 专题退出判断修正与页面开发回拉](/records/p3-12-d40-ui-topic-exit-decision-2026-07-01)
 - 源码入口：
-  - `Frontend/radish.client/src/bootstrap/entryRoute.ts`
-  - `Frontend/radish.client/src/main.tsx`
-  - `Frontend/radish.client/src/public/PublicEntry.tsx`
-  - `Frontend/radish.client/src/docs/DocsAuthorApp.tsx`
-  - `Frontend/radish.console/src/router/routes.ts`
-  - `Frontend/radish.console/src/router/routeMeta.ts`
+  - `frontend/radish.client/src/bootstrap/entryRoute.ts`
+  - `frontend/radish.client/src/main.tsx`
+  - `frontend/radish.client/src/public/PublicEntry.tsx`
+  - `frontend/radish.client/src/docs/DocsAuthorApp.tsx`
+  - `frontend/radish.console/src/router/routes.ts`
+  - `frontend/radish.console/src/router/routeMeta.ts`
 
 ## 判定口径
 

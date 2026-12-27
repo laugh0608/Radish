@@ -12,7 +12,7 @@
 
 ## 1. 适用改动范围
 
-- `Frontend/radish.client/src/public/discover/` 下公开社区分发页路由、状态同步或内容展示逻辑改动后
+- `frontend/radish.client/src/public/discover/` 下公开社区分发页路由、状态同步或内容展示逻辑改动后
 - `/discover` 的公开壳层布局、首屏分发结构、入口跳转或只读边界改动后
 - 公开社区分发页所依赖的 forum / docs / leaderboard / shop 聚合读取逻辑改动后
 
@@ -37,14 +37,14 @@
 
 ## 3. 联调资产
 
-- 公开壳层入口：`Frontend/radish.client/src/public/PublicEntry.tsx`
-- 公开社区分发页路由：`Frontend/radish.client/src/public/discoverRouteState.ts`
-- 公开社区分发页页面：`Frontend/radish.client/src/public/discover/PublicDiscoverApp.tsx`
-- forum 公开读取：`Frontend/radish.client/src/api/forum.ts`
-- docs 公开读取：`Frontend/radish.client/src/public/docs/publicDocsApi.ts`
-- leaderboard 公开入口：`Frontend/radish.client/src/public/leaderboard/PublicLeaderboardApp.tsx`
-- profile 公开入口：`Frontend/radish.client/src/public/profile/PublicProfileApp.tsx`
-- shop 公开入口：`Frontend/radish.client/src/public/shop/PublicShopApp.tsx`
+- 公开壳层入口：`frontend/radish.client/src/public/PublicEntry.tsx`
+- 公开社区分发页路由：`frontend/radish.client/src/public/discoverRouteState.ts`
+- 公开社区分发页页面：`frontend/radish.client/src/public/discover/PublicDiscoverApp.tsx`
+- forum 公开读取：`frontend/radish.client/src/api/forum.ts`
+- docs 公开读取：`frontend/radish.client/src/public/docs/publicDocsApi.ts`
+- leaderboard 公开入口：`frontend/radish.client/src/public/leaderboard/PublicLeaderboardApp.tsx`
+- profile 公开入口：`frontend/radish.client/src/public/profile/PublicProfileApp.tsx`
+- shop 公开入口：`frontend/radish.client/src/public/shop/PublicShopApp.tsx`
 
 说明：
 

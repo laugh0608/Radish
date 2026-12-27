@@ -2,7 +2,7 @@
 
 > 日期：2026-07-05（Asia/Shanghai）
 >
-> 范围：`Frontend/radish.client`、`Docs/guide`。本批不新增后端 API、权限、数据库结构、屏蔽 / 拉黑能力或申诉工单系统。
+> 范围：`frontend/radish.client`、`Docs/guide`。本批不新增后端 API、权限、数据库结构、屏蔽 / 拉黑能力或申诉工单系统。
 
 ## 目标
 

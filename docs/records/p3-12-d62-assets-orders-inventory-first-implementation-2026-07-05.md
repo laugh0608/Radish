@@ -24,21 +24,21 @@
 
 ## 实现范围
 
-- `Frontend/radish.client/src/me/MeAssetsPage.tsx`
+- `frontend/radish.client/src/me/MeAssetsPage.tsx`
   - `/me/assets` 增加余额任务面大数字、当前视图收入 / 支出 / 异常流水 rail。
   - `/me/assets/transactions` 保留现有类型 / 状态筛选和分页，补流水上下文 rail 与最新记录摘要。
   - 继续使用 `coinApi.getBalance` 与 `coinApi.getTransactions`，不新增资产 API。
-- `Frontend/radish.client/src/apps/shop/pages/OrderList.tsx`
+- `frontend/radish.client/src/apps/shop/pages/OrderList.tsx`
   - `/shop/orders` 按现有订单状态分为待处理、已完成、需关注三组。
   - 保留当前页分页、真实订单详情链接和旧桌面应用内导航。
-- `Frontend/radish.client/src/apps/shop/pages/OrderDetail.tsx`
+- `frontend/radish.client/src/apps/shop/pages/OrderDetail.tsx`
   - `/shop/order/:orderId` 将时间线收敛为数据驱动渲染。
   - 补订单状态、支付金额、背包状态和进入背包的右侧 rail。
   - 正式 Web 路由接入 `/shop/inventory` href，旧桌面视图继续使用内部导航函数。
-- `Frontend/radish.client/src/apps/shop/pages/Inventory.tsx`
+- `frontend/radish.client/src/apps/shop/pages/Inventory.tsx`
   - `/shop/inventory` 补可用权益、启用中权益、来源订单和消耗品总数量摘要。
   - 主列表外增加任务 chips 与右侧背包 rail，保留权益激活 / 停用、道具使用、来源订单 / 商品回流。
-- `Frontend/radish.client/src/i18n.ts`
+- `frontend/radish.client/src/i18n.ts`
   - 补齐资产、订单和背包任务面的中英文文案。
 - 对应 CSS 文件
   - PC 下使用主内容 + rail 结构，移动端收为单列任务流。

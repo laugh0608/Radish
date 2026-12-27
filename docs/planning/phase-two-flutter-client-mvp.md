@@ -51,7 +51,7 @@ Flutter 客户端当前固定落在：
 Clients/radish.flutter/
 ```
 
-该目录独立于 `Frontend/` 的 npm workspaces，避免把原生客户端混入 Web 构建链路。
+该目录独立于 `frontend/` 的 npm workspaces，避免把原生客户端混入 Web 构建链路。
 
 ## 4. 首批信息架构
 

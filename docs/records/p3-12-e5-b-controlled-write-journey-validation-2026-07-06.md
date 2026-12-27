@@ -36,11 +36,11 @@
 
 ## 代码修正
 
-- `Frontend/radish.client/src/api/shop.ts`
+- `frontend/radish.client/src/api/shop.ts`
   - 新增 `isUnlimitedStockType()`，兼容 `Unlimited`、大小写字符串和数字 `0`。
-- `Frontend/radish.client/src/public/shop/PublicShopViews.tsx`
+- `frontend/radish.client/src/public/shop/PublicShopViews.tsx`
   - 公开商城详情库存文案改用统一判断。
-- `Frontend/radish.client/src/apps/shop/pages/ProductDetail.tsx`
+- `frontend/radish.client/src/apps/shop/pages/ProductDetail.tsx`
   - WebOS 商品详情库存文案改用统一判断。
 
 ## 验证

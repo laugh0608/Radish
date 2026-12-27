@@ -29,7 +29,7 @@
 - **后端**：`GetUnreadMessageCount()` 为占位实现，固定返回 `unreadCount = 0`
   - 位置：`Radish.Api/Controllers/UserController.cs:614`
 - **前端**：Dock 使用轮询获取未读数
-  - 位置：`Frontend/radish.client/src/desktop/Dock.tsx:172`
+  - 位置：`frontend/radish.client/src/desktop/Dock.tsx:172`
   - 行为：初始化拉取一次 + 每 30 秒拉取一次
 
 ### 1.2 轮询的主要问题

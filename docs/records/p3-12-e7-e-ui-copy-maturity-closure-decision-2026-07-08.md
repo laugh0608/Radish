@@ -16,7 +16,7 @@
   - [E7-C Public 信息密度首批](/records/p3-12-e7-c-public-information-density-first-closure-2026-07-07)
   - [E7-C Public 发现与论坛详情信息密度第二批](/records/p3-12-e7-c-public-discover-forum-density-closure-2026-07-07)
   - [E7-D Auth 授权页信息层级](/records/p3-12-e7-d-auth-consent-information-hierarchy-2026-07-07)
-- 静态复核范围：`Frontend/radish.client/src/i18n.ts`、`Frontend/radish.client/src/public`、`Frontend/radish.client/src/components`、`Frontend/radish.console/src`、`Radish.Auth/Views/Authorization/Consent.cshtml`、`Radish.Auth/Resources`。
+- 静态复核范围：`frontend/radish.client/src/i18n.ts`、`frontend/radish.client/src/public`、`frontend/radish.client/src/components`、`frontend/radish.console/src`、`Radish.Auth/Views/Authorization/Consent.cshtml`、`Radish.Auth/Resources`。
 
 ## 收束结论
 

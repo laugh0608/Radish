@@ -178,7 +178,7 @@ function summarizePathScope(files) {
     const normalized = normalizePath(file);
     const parts = normalized.split('/');
 
-    if (normalized.startsWith('Frontend/') && parts.length >= 2) {
+    if (normalized.startsWith('frontend/') && parts.length >= 2) {
       buckets.push(`${parts[0]}/${parts[1]}`);
       continue;
     }

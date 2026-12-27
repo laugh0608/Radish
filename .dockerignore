@@ -21,8 +21,8 @@
 **/obj
 DataBases
 Logs
-Frontend/**/dist
-Frontend/**/.vite
+frontend/**/dist
+frontend/**/.vite
 **/secrets.dev.yaml
 **/values.dev.yaml
 README.md
@@ -40,7 +40,7 @@ DeployData
 DeployBackups
 
 # Native artifacts are built for the container target, never copied from the host.
-Lib/radish.lib/target
+lib/radish.lib/target
 artifacts
 .tmp
 clients/radish.flutter/build

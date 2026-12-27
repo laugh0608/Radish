@@ -37,7 +37,7 @@
 
 - 沙盒拒绝前端合约测试监听回环端口、联网审计及 Docker socket；相关操作转到宿主机后取得真实结果，不把环境失败记作业务失败或跳过。
 - 项目所有者单独授权复用已有 `postgres:17` 镜像启动 `radish-master-pr-pg-20261001`，只监听 `127.0.0.1:55439`，不挂载宿主目录。数据库回归只写隔离临时库；测试结束停止容器并删除其匿名卷。
-- Rust 真实动态库来自本轮 `Lib/radish.lib/target/debug/libradish_lib.dylib`，只注入测试进程，不复制到产品目录。
+- Rust 真实动态库来自本轮 `lib/radish.lib/target/debug/libradish_lib.dylib`，只注入测试进程，不复制到产品目录。
 - 未执行真实业务宿主启动、登录 / 浏览器 Smoke、生产部署或跨平台原生验收；Flutter 和 CI workflow 本批没有变化。
 
 ## 集成与后置边界

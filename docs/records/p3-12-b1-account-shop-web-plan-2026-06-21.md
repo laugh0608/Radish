@@ -21,11 +21,11 @@ Git 状态：
 
 已读代码范围：
 
-- `/me`：`Frontend/radish.client/src/me/*`
-- 公开商城：`Frontend/radish.client/src/public/shop/*`、`shopRouteState.ts`
-- WebOS 商城：`Frontend/radish.client/src/apps/shop/*`
-- WebOS 萝卜坑：`Frontend/radish.client/src/apps/radish-pit/*`
-- API client：`Frontend/radish.client/src/api/shop.ts`、`coin.ts`
+- `/me`：`frontend/radish.client/src/me/*`
+- 公开商城：`frontend/radish.client/src/public/shop/*`、`shopRouteState.ts`
+- WebOS 商城：`frontend/radish.client/src/apps/shop/*`
+- WebOS 萝卜坑：`frontend/radish.client/src/apps/radish-pit/*`
+- API client：`frontend/radish.client/src/api/shop.ts`、`coin.ts`
 - 登录回流与路由入口：`entryRoute.ts`、`authReturnPath.ts`、`desktopEntryNavigation.ts`
 - 相关契约测试：`authReturnPath.test.ts`、`publicRouteState.test.ts`、`entryRoute.test.ts`、`realUsagePathContracts.test.ts`、`publicSeoStatic.test.ts`
 

@@ -48,7 +48,7 @@
 
 本批修复：
 
-- 新增 `Frontend/radish.console/src/pages/Documents/DocumentGovernancePage.css`。
+- 新增 `frontend/radish.console/src/pages/Documents/DocumentGovernancePage.css`。
 - 在 `max-width: 768px` 下，仅对 `.document-governance-page` 内的 Ant Table 固定列单元格取消 sticky 定位和固定列阴影叠层。
 - `DocumentGovernancePage.tsx` 仅新增本页 CSS import，业务列定义、分页、权限判断、访问策略、版本治理、导入导出和提交 payload 均保持不变。
 
@@ -76,7 +76,7 @@
 - `npm run check:host-runtime -- --details`：通过，Gateway / Api / Auth 健康端点均返回 `200`。
 - `git diff --check`：通过。
 - `npm run check:repo-hygiene:changed`：通过，已检查 3 个已跟踪变更文本文件。
-- `npm run check:repo-hygiene -- Docs/records/p3-12-d56-console-gateway-grouped-page-smoke-2026-07-04.md Frontend/radish.console/src/pages/Documents/DocumentGovernancePage.css`：通过，已检查 2 个新增文本文件。
+- `npm run check:repo-hygiene -- Docs/records/p3-12-d56-console-gateway-grouped-page-smoke-2026-07-04.md frontend/radish.console/src/pages/Documents/DocumentGovernancePage.css`：通过，已检查 2 个新增文本文件。
 
 Browser 插件在尝试把完整 8 页矩阵压成单次批量脚本重新采集时，曾因长导航等待超时重置连接；本批已按分段真实页面访问和修复点定向复核完成证据收口，不把该工具限制写成页面问题。
 

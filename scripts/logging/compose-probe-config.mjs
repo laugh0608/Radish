@@ -51,16 +51,16 @@ export function stageImage(root, target, service, project) {
     if (service === 'api') cpSync(join(root, 'artifacts/native/linux-arm64/Debug'), join(app, 'native'), { recursive: true });
     command = ['dotnet', component + '.dll'];
   } else {
-    mkdirSync(join(app, 'Frontend/scripts'), { recursive: true });
+    mkdirSync(join(app, 'frontend/scripts'), { recursive: true });
     mkdirSync(join(app, 'src/Radish.Common/LogTool/Contracts'), { recursive: true });
     for (const frontend of ['client', 'console']) {
-      cpSync(join(root, 'Frontend/radish.' + frontend, 'dist'), join(app, frontend), { recursive: true });
+      cpSync(join(root, 'frontend/radish.' + frontend, 'dist'), join(app, frontend), { recursive: true });
     }
-    cpSync(join(root, 'Frontend/scripts/serve-static.mjs'), join(app, 'Frontend/scripts/serve-static.mjs'));
-    cpSync(join(root, 'Frontend/scripts/logging'), join(app, 'Frontend/scripts/logging'), { recursive: true });
+    cpSync(join(root, 'frontend/scripts/serve-static.mjs'), join(app, 'frontend/scripts/serve-static.mjs'));
+    cpSync(join(root, 'frontend/scripts/logging'), join(app, 'frontend/scripts/logging'), { recursive: true });
     cpSync(join(root, 'src/Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json'),
       join(app, 'src/Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json'));
-    command = ['node', '/app/Frontend/scripts/serve-static.mjs'];
+    command = ['node', '/app/frontend/scripts/serve-static.mjs'];
   }
   writeFileSync(join(target, 'Dockerfile'), [
     'FROM probe-base',

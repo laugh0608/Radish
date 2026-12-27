@@ -41,7 +41,7 @@ Flutter 为条件维护资产，Tauri 为冻结实验资产，二者不进入本
 
 ## 修复验证
 
-- `Frontend/Dockerfile` 使用 `--pull` 构建成功。
+- `frontend/Dockerfile` 使用 `--pull` 构建成功。
 - 短时容器 `127.0.0.1:8088` 验证完成并已停止：
   - `/healthz`：`200`。
   - `/runtime-config.js`：`200`，保持 `no-store` 与动态环境配置。

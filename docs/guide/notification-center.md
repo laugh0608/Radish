@@ -98,13 +98,13 @@ maintenance: living
 
 前端：
 
-- `Frontend/radish.client/src/notifications/NotificationsApp.tsx`
-- `Frontend/radish.client/src/notifications/notificationInbox.ts`
-- `Frontend/radish.client/src/apps/notification/NotificationCenter.tsx`
-- `Frontend/radish.client/src/services/notificationInboxSync.ts`
-- `Frontend/radish.client/src/services/notificationHub.ts`
-- `Frontend/radish.client/src/stores/notificationStore.ts`
-- `Frontend/radish.client/src/utils/notificationNavigation.ts`
+- `frontend/radish.client/src/notifications/NotificationsApp.tsx`
+- `frontend/radish.client/src/notifications/notificationInbox.ts`
+- `frontend/radish.client/src/apps/notification/NotificationCenter.tsx`
+- `frontend/radish.client/src/services/notificationInboxSync.ts`
+- `frontend/radish.client/src/services/notificationHub.ts`
+- `frontend/radish.client/src/stores/notificationStore.ts`
+- `frontend/radish.client/src/utils/notificationNavigation.ts`
 
 正式 API：
 

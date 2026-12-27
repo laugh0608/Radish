@@ -113,11 +113,11 @@
 - `Docs/guide/forum-content-write-reliability-governance.md`
 - `Docs/records/f4-r-r1-a01-author-readiness-audit-2026-08-08.md`
 - `Docs/records/f4-r-r1-a01-author-capability-gate-implementation-2026-08-08.md`
-- `Frontend/radish.client/src/docs/DocsAuthorApp.tsx`
-- `Frontend/radish.client/src/docs/DocsAuthorApp.module.css`
-- `Frontend/radish.client/src/apps/wiki/api/wiki.ts`
-- `Frontend/radish.client/src/public/forum/PublicForumCompose.tsx`
-- `Frontend/radish.client/src/apps/forum/components/PublishPostModal.tsx`
-- `Frontend/radish.client/src/workbench/WorkbenchApp.tsx`
+- `frontend/radish.client/src/docs/DocsAuthorApp.tsx`
+- `frontend/radish.client/src/docs/DocsAuthorApp.module.css`
+- `frontend/radish.client/src/apps/wiki/api/wiki.ts`
+- `frontend/radish.client/src/public/forum/PublicForumCompose.tsx`
+- `frontend/radish.client/src/apps/forum/components/PublishPostModal.tsx`
+- `frontend/radish.client/src/workbench/WorkbenchApp.tsx`
 - `Radish.Api/Controllers/WikiController.cs`
 - `Radish.Service/WikiDocumentService.Authoring.cs`

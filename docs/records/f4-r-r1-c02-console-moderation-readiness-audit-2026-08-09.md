@@ -178,9 +178,9 @@
 
 ## 10. 证据入口
 
-- Console：`Frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`、`ModerationAppealsWorkspace.tsx`、`moderationPageUrlState.ts`
-- Console 壳层：`Frontend/radish.console/src/components/AdminLayout/AdminLayout.tsx`
-- HTTP：`Frontend/radish.http/src/content-moderation-contract.ts`
+- Console：`frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`、`ModerationAppealsWorkspace.tsx`、`moderationPageUrlState.ts`
+- Console 壳层：`frontend/radish.console/src/components/AdminLayout/AdminLayout.tsx`
+- HTTP：`frontend/radish.http/src/content-moderation-contract.ts`
 - Controller：`Radish.Api/Controllers/ContentModerationController.cs`
 - Service / Repository：`Radish.Service/ContentModerationService*.cs`、`Radish.Repository/ContentModerationCaseRepository*.cs`
 - 权威说明：[内容治理系统说明](/guide/content-moderation)

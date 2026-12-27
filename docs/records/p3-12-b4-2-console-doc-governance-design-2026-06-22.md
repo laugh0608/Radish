@@ -22,9 +22,9 @@
 - `Radish.Api/Controllers/WikiController.cs`
 - `Radish.Common/PermissionTool/ConsolePermissions.cs`
 - `Radish.DbMigrate/InitialDataSeeder.ConsoleAuthorization.cs`
-- `Frontend/radish.console/src/constants/permissions.ts`
-- `Frontend/radish.console/src/router/routes.ts`
-- `Frontend/radish.console/src/router/routeMeta.ts`
+- `frontend/radish.console/src/constants/permissions.ts`
+- `frontend/radish.console/src/router/routes.ts`
+- `frontend/radish.console/src/router/routeMeta.ts`
 - `Radish.Model/WikiDocument.cs`
 - `Radish.Model/DtoModels/WikiDocumentDto.cs`
 - `Radish.Model/ViewModels/WikiDocumentVo.cs`
@@ -184,7 +184,7 @@ Console 建议新增：
 
 前端权限常量应与后端常量保持同名同义：
 
-- `Frontend/radish.console/src/constants/permissions.ts`
+- `frontend/radish.console/src/constants/permissions.ts`
 - `Radish.Common/PermissionTool/ConsolePermissions.cs`
 
 资源种子应同步补：

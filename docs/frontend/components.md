@@ -95,7 +95,7 @@
 
 ### 完整示例文件
 
-查看 `Frontend/radish.console/src/examples/UIComponentsExample.tsx` 获取完整的使用示例，包括：
+查看 `frontend/radish.console/src/examples/UIComponentsExample.tsx` 获取完整的使用示例，包括：
 
 - 所有组件的使用方法
 - 所有 Hooks 的实际应用
@@ -287,7 +287,7 @@ function MyComponent() {
 
 - `README.md` - 项目概述和快速开始
 - `COMPONENTS_SUMMARY.md` - 本文档，组件库总结
-- `Frontend/radish.console/src/examples/UIComponentsExample.tsx` - 完整使用示例
+- `frontend/radish.console/src/examples/UIComponentsExample.tsx` - 完整使用示例
 - `UI_PACKAGE_SETUP.md` - 设置说明 (项目根目录)
 
 ## 🎉 总结

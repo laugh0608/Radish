@@ -43,14 +43,14 @@ npm run check:version-contract
 |------|----------|------|
 | .NET 全部项目 | `Directory.Build.props` 的 `Version / AssemblyVersion / FileVersion` | 跟随 `productVersion` |
 | npm 根项目与四个 workspace | 各 `package.json` 和根 `package-lock.json` | 跟随 `productVersion` |
-| Rust 原生扩展 | `Lib/radish.lib/Cargo.toml` | 跟随 `productVersion` |
+| Rust 原生扩展 | `lib/radish.lib/Cargo.toml` | 跟随 `productVersion` |
 | Tauri | `Cargo.toml`、`tauri.conf.json`、`Cargo.lock` | 跟随 `productVersion` |
 | Flutter | `Clients/radish.flutter/pubspec.yaml` | `${productVersion}+${flutterBuildNumber}` |
 | 正式 Web 发布矩阵镜像 | DbMigrate、API、Auth、Gateway、Frontend | 使用同一个完整 Git tag |
 
 Tauri 与 Flutter 即使不属于本次正式 Web 发布矩阵，也不维护独立产品版本。它们复用 Radish 产品能力和服务端契约，因此展示版本统一；跟随产品版本只解决资产可追溯性，不代表进入活跃开发、候选构建、签名或分发。当前 Flutter 为条件维护，Tauri 为冻结实验。
 
-npm workspace 只允许根 `package-lock.json`。`Frontend/radish.client` 与 `Frontend/radish.console` 下不得恢复独立 lockfile。
+npm workspace 只允许根 `package-lock.json`。`frontend/radish.client` 与 `frontend/radish.console` 下不得恢复独立 lockfile。
 
 ## Tag 规则
 

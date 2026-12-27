@@ -447,7 +447,7 @@ D 批 `20260728_016_forum_answer_lifecycle_strict` 已补 `(TenantId, PostId, Is
 - `Radish.Service / Radish.Repository`：问答写入 / 查询、治理第六目标、通知 Outbox 与定位；
 - `Radish.Api`：`QuestionController` 新契约和旧入口兼容；
 - `Radish.DbMigrate`：`20260727_015_forum_answer_lifecycle`、注册、apply / verify；
-- `Frontend/radish.http`：正式 answer / revision / acceptance 类型与客户端方法；
+- `frontend/radish.http`：正式 answer / revision / acceptance 类型与客户端方法；
 - `Radish.Api.Tests / radish.http tests / HttpTest`：事务、迁移、治理、通知与契约回归。
 
 B 批不安装或更新依赖，不修改 Pencil 和 `radish.client` 页面；若实现中发现必须扩大到这些范围，应先停止并重新说明。

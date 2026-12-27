@@ -23,23 +23,23 @@
 
 ## 实现范围
 
-- `Frontend/radish.client/src/me/MeApp.tsx`
+- `frontend/radish.client/src/me/MeApp.tsx`
   - `/me/content`、`/me/history`、`/me/attachments`、`/me/experience` 改为统一私域子页任务面：顶部子导航、页面指标、主内容区和右侧上下文 rail。
   - 内容页按当前 tab 展示当前页首条帖子 / 评论 / 轻回应预览，保留公开详情来源返回。
   - 历史页展示当前页首条浏览记录预览，保留论坛 / 文档 / 商城等正式公开路由回流语义。
   - 附件页展示当前筛选下首个附件预览，保留现有业务归属、下载、复制链接和删除动作。
   - 经验页通过现有经验详情数据回调展示等级 / 流水预览，保留等级进度与分页流水语义。
-- `Frontend/radish.client/src/me/MeApp.module.css`
+- `frontend/radish.client/src/me/MeApp.module.css`
   - 子页从单一大卡片改为 `hero + main + rail` 结构，PC 下主列表与右侧上下文并列，移动端收为单列任务面。
   - 补齐子导航、指标、预览卡、上下文 rail 和移动端堆叠规则。
-- `Frontend/radish.client/src/apps/profile/components/*`
+- `frontend/radish.client/src/apps/profile/components/*`
   - 给帖子、评论、轻回应、浏览历史、附件列表补只读 `onItemsLoaded` 回调，供父页面生成当前页预览。
   - 不改变列表请求参数、排序、分页、点击目标或写入动作。
-- `Frontend/radish.client/src/apps/experience-detail/ExperienceDetailApp.tsx`
+- `frontend/radish.client/src/apps/experience-detail/ExperienceDetailApp.tsx`
   - 补只读 `onDataLoaded` 回调，供 `/me/experience` 外层展示等级和流水上下文。
   - 顺手收口该组件的 hooks lint 警告。
   - Gateway smoke 发现父页面内联 `onDataLoaded` 与子组件 `loadData` 依赖形成 effect 循环后，改为使用 `useRef` 保存最新回调，数据加载只随页码变化触发。
-- `Frontend/radish.client/src/i18n.ts`
+- `frontend/radish.client/src/i18n.ts`
   - 补齐 `/me` 子页任务面、预览、指标和上下文 rail 的中英文文案。
 
 ## 保持不变

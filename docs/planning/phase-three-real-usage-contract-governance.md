@@ -85,13 +85,13 @@
 
 | 范围 | 当前事实 | 判断 |
 | --- | --- | --- |
-| HTML 基线 | `Frontend/radish.client/index.html` 仅有固定 `<title>radish.client</title>`、viewport 和 runtime config 脚本 | 搜索引擎和社交爬虫首包只能看到通用 SPA 壳 |
+| HTML 基线 | `frontend/radish.client/index.html` 仅有固定 `<title>radish.client</title>`、viewport 和 runtime config 脚本 | 搜索引擎和社交爬虫首包只能看到通用 SPA 壳 |
 | 运行时标题 | discover、forum、docs、profile、leaderboard、shop 均有 `document.title` 更新 | 对浏览器标签页有效，但不等同于服务端可见 SEO |
 | meta / Open Graph | 未发现统一 `meta description`、`og:title`、`og:description`、`og:image`、`twitter:*` 管理 | 分享卡片和搜索摘要缺统一契约 |
 | canonical | 公开路由已有 `buildPublic*Path` 与 `replaceState` 归一化；docs detail、forum tag、shop products/detail 等局部有 canonical route 收口 | URL 归一化已具备基础，但缺 `<link rel="canonical">` 输出 |
 | 分享入口 | docs 公开详情已有复制 canonical 公共链接；forum / profile / shop / discover 暂未形成统一分享动作 | 分享能力不一致，无法支撑公开内容增长第一批 |
 | 来源返回 | `PublicEntry` 已记录 discover / docs / forum / profile / shop 的来源返回动作 | 公开壳层回流基础可复用，不需要重做路由系统 |
-| sitemap / robots | `Frontend/radish.client/public` 未提供 `robots.txt` / `sitemap.xml`；Gateway 未定义专门路由；生产前端静态服务会对未知路径回退 `index.html` | 当前没有搜索引擎抓取入口约束 |
+| sitemap / robots | `frontend/radish.client/public` 未提供 `robots.txt` / `sitemap.xml`；Gateway 未定义专门路由；生产前端静态服务会对未知路径回退 `index.html` | 当前没有搜索引擎抓取入口约束 |
 | 承载位置 | Gateway catch-all 会把未匹配路径转到 frontend；Frontend 生产静态服务可直接服务 dist 内静态文件 | 静态 `robots.txt` / sitemap seed 可先放前端，动态 sitemap 需要后续单独设计 |
 
 ### 关键结论
@@ -154,10 +154,10 @@
 
 已完成：
 
-- 新增 `Frontend/radish.client/src/public/publicHead.ts`，统一公开路由的 `document.title`、`meta description`、Open Graph、`link[rel="canonical"]` 与 canonical URL 构造。
+- 新增 `frontend/radish.client/src/public/publicHead.ts`，统一公开路由的 `document.title`、`meta description`、Open Graph、`link[rel="canonical"]` 与 canonical URL 构造。
 - `PublicEntry` 已按公开路由接入 `publicHead`，覆盖 discover、forum、docs、profile、leaderboard、shop。
-- `Frontend/radish.client/index.html` 已改为中文语言基线和 Radish 默认 meta / Open Graph 基线。
-- 新增 `Frontend/radish.client/public/robots.txt` 与 `Frontend/radish.client/public/sitemap.xml`，先以 `https://radishx.com` 作为当前公开域名 seed。
+- `frontend/radish.client/index.html` 已改为中文语言基线和 Radish 默认 meta / Open Graph 基线。
+- 新增 `frontend/radish.client/public/robots.txt` 与 `frontend/radish.client/public/sitemap.xml`，先以 `https://radishx.com` 作为当前公开域名 seed。
 - 新增 `publicHead` 与静态 SEO 文件测试，纳入 `radish.client` 现有 `node --test` 入口。
 
 验证：
@@ -534,7 +534,7 @@ npm run check:repo-hygiene:changed
 
 | 方向 | 当前事实 | 收益判断 | 风险判断 |
 | --- | --- | --- | --- |
-| 动态 sitemap | 当前 `Frontend/radish.client/public/sitemap.xml` 只包含公开入口 seed；Gateway catch-all 默认转到 frontend，未给 `/sitemap.xml` 单独接 API / 生成器 | 可补 forum / docs / shop 详情抓取入口，长期收益明确 | 需要决定由 API + Gateway 路由、构建生成器或独立任务承载；涉及部署与缓存，不应直接改 |
+| 动态 sitemap | 当前 `frontend/radish.client/public/sitemap.xml` 只包含公开入口 seed；Gateway catch-all 默认转到 frontend，未给 `/sitemap.xml` 单独接 API / 生成器 | 可补 forum / docs / shop 详情抓取入口，长期收益明确 | 需要决定由 API + Gateway 路由、构建生成器或独立任务承载；涉及部署与缓存，不应直接改 |
 | 结构化数据 | 当前只有运行时 `publicHead` 写 title / description / canonical / Open Graph；未发现 `application/ld+json` 或 `schema.org` 输出 | 可先为 forum detail、docs detail、shop detail 和公开个人页补 `BlogPosting / Article / Product / ProfilePage` 等基线 | 前端运行时 JSON-LD 不能解决无 JS 首包问题，但改动边界清晰、验证成本低 |
 | 详情首包可见性 | `index.html` 仍是通用 SPA shell，详情标题、摘要和正文都依赖前端运行时加载 | 对搜索和社交爬虫收益最高 | 真正解决需要 SSR / SSG / prerender 或 Gateway HTML rewrite，牵涉构建、缓存、鉴权边界和部署策略 |
 
@@ -597,7 +597,7 @@ npm run check:repo-hygiene:changed
 
 ### 现状判断
 
-- 当前 `Frontend/radish.client/public/sitemap.xml` 是静态 seed，只覆盖 `/discover`、forum / docs / shop 公开入口和少量列表页。
+- 当前 `frontend/radish.client/public/sitemap.xml` 是静态 seed，只覆盖 `/discover`、forum / docs / shop 公开入口和少量列表页。
 - Gateway 当前通过 YARP 将 `/api/{**catch-all}`、`/uploads/DefaultIco/{**catch-all}`、`/_assets/attachments/{**catch-all}` 等路由转到 API，并用最低优先级 `/{**catch-all}` 转前端；用户上传根目录不得直接代理。动态 sitemap 若对外暴露为顶层 `/sitemap.xml`，必须在 Gateway 中显式声明高于前端 catch-all 的路由。
 - forum 已具备 `Post.PublicId` canonical，docs 已以 `slug` 作为公开详情主路由，shop 仍以 `productId` 作为兼容公开详情路由。三类详情都能由后端根据公开状态筛出可索引 URL。
 

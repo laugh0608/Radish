@@ -46,7 +46,7 @@ npm run type-check --workspace=radish.console
 npm run lint:changed
 npm run build --workspace=radish.console
 npm run check:repo-hygiene:changed
-node Scripts/check-repo-hygiene.mjs Frontend/radish.console/package.json Frontend/radish.console/src/pages/Coins/CoinAdminPage.tsx Frontend/radish.console/src/pages/Orders/OrderList.tsx Frontend/radish.console/src/pages/Orders/orderListUrlState.ts Frontend/radish.console/src/pages/Products/ProductList.tsx Frontend/radish.console/src/pages/Users/UserDetail.tsx Frontend/radish.console/tests/orderListUrlState.test.ts Frontend/radish.console/tests/consoleTroubleshootingPathContracts.test.ts Docs/records/index.md Docs/records/p3-9-d-console-troubleshooting-governance-record-2026-06-07.md
+node Scripts/check-repo-hygiene.mjs frontend/radish.console/package.json frontend/radish.console/src/pages/Coins/CoinAdminPage.tsx frontend/radish.console/src/pages/Orders/OrderList.tsx frontend/radish.console/src/pages/Orders/orderListUrlState.ts frontend/radish.console/src/pages/Products/ProductList.tsx frontend/radish.console/src/pages/Users/UserDetail.tsx frontend/radish.console/tests/orderListUrlState.test.ts frontend/radish.console/tests/consoleTroubleshootingPathContracts.test.ts Docs/records/index.md Docs/records/p3-9-d-console-troubleshooting-governance-record-2026-06-07.md
 git diff --check
 npm run validate:identity
 ```

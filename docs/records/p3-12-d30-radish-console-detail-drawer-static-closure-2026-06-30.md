@@ -41,7 +41,7 @@
 - `npm run check:repo-hygiene:changed`
 - `node Scripts/check-repo-hygiene.mjs Docs/records/p3-12-d30-radish-console-detail-drawer-static-closure-2026-06-30.md`
 - `git diff --check`
-- `rg -n "style=|#[0-9a-fA-F]{3,8}|rgba\\(|rgb\\(" Frontend/radish.console/src/pages/Orders/OrderDetail.tsx Frontend/radish.console/src/pages/Orders/OrderList.css Frontend/radish.console/src/pages/Products/ProductDetail.tsx Frontend/radish.console/src/pages/Products/ProductList.css Frontend/radish.console/src/pages/Documents/DocumentGovernancePage.tsx Frontend/radish.console/src/pages/adminFeature.css Frontend/radish.console/src/pages/Stickers/StickerBatchUploadModal.css`：无命中
+- `rg -n "style=|#[0-9a-fA-F]{3,8}|rgba\\(|rgb\\(" frontend/radish.console/src/pages/Orders/OrderDetail.tsx frontend/radish.console/src/pages/Orders/OrderList.css frontend/radish.console/src/pages/Products/ProductDetail.tsx frontend/radish.console/src/pages/Products/ProductList.css frontend/radish.console/src/pages/Documents/DocumentGovernancePage.tsx frontend/radish.console/src/pages/adminFeature.css frontend/radish.console/src/pages/Stickers/StickerBatchUploadModal.css`：无命中
 
 ## 下一步
 

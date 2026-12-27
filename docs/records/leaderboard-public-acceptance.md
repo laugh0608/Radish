@@ -12,7 +12,7 @@
 
 ## 1. 适用改动范围
 
-- `Frontend/radish.client/src/public/` 下公开榜单路由、状态同步或内容展示逻辑改动后
+- `frontend/radish.client/src/public/` 下公开榜单路由、状态同步或内容展示逻辑改动后
 - `/leaderboard`、`/leaderboard/:type` 的移动阅读布局、分页、榜单切换或只读边界改动后
 - 榜单项到公开个人页跳转、登录态识别或“我的排名”显示逻辑改动后
 
@@ -34,11 +34,11 @@
 
 ## 3. 联调资产
 
-- 公开壳层入口：`Frontend/radish.client/src/public/PublicEntry.tsx`
-- 公开榜单路由：`Frontend/radish.client/src/public/leaderboardRouteState.ts`
-- 公开榜单页面：`Frontend/radish.client/src/public/leaderboard/PublicLeaderboardApp.tsx`
-- 排行榜接口：`Frontend/radish.client/src/api/leaderboard.ts`
-- 公开个人页：`Frontend/radish.client/src/public/profile/PublicProfileApp.tsx`
+- 公开壳层入口：`frontend/radish.client/src/public/PublicEntry.tsx`
+- 公开榜单路由：`frontend/radish.client/src/public/leaderboardRouteState.ts`
+- 公开榜单页面：`frontend/radish.client/src/public/leaderboard/PublicLeaderboardApp.tsx`
+- 排行榜接口：`frontend/radish.client/src/api/leaderboard.ts`
+- 公开个人页：`frontend/radish.client/src/public/profile/PublicProfileApp.tsx`
 
 说明：
 

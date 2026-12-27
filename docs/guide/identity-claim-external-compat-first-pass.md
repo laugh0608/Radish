@@ -48,9 +48,9 @@
 - `Docs/deployment/guide.md`
 - `Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs`
 - `Radish.Api.Tests/HttpTest/*`
-- `Frontend/radish.client/src/services/tokenService.ts`
-- `Frontend/radish.console/src/services/tokenService.ts`
-- `Frontend/radish.http/src/oidc-callback.ts`
+- `frontend/radish.client/src/services/tokenService.ts`
+- `frontend/radish.console/src/services/tokenService.ts`
+- `frontend/radish.http/src/oidc-callback.ts`
 
 ## 3. 首轮盘点结果
 
@@ -150,7 +150,7 @@
 
 依据：
 
-- `Frontend/radish.client/src/services/tokenService.ts` 当前仍直接解析：
+- `frontend/radish.client/src/services/tokenService.ts` 当前仍直接解析：
   - `sub`
   - `preferred_username`
   - `name`
@@ -158,13 +158,13 @@
   - `TenantId`
   - `role`
   - 历史 `nameidentifier` / `name` / `role` Claim URI
-- `Frontend/radish.console/src/services/tokenService.ts` 当前仍直接解析：
+- `frontend/radish.console/src/services/tokenService.ts` 当前仍直接解析：
   - `name`
   - `preferred_username`
   - `nickname`
   - `unique_name`
   - 历史 `ClaimTypes.Name` URI
-- `Frontend/radish.http/src/oidc-callback.ts` 只处理授权码换 Token 与回调去重，不直接消费 Claim 字段。
+- `frontend/radish.http/src/oidc-callback.ts` 只处理授权码换 Token 与回调去重，不直接消费 Claim 字段。
 
 这说明：
 

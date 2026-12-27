@@ -11,11 +11,11 @@
 - [P3-8 多端功能补全与 UI 设计治理](/planning/p3-8-multiplatform-feature-ui-governance)
 - [前端多壳层策略](/frontend/shell-strategy)
 - [UI 设计灵感参考](/frontend/ui-design-inspiration)
-- `Frontend/radish.client/src/public/PublicEntry.tsx`
-- `Frontend/radish.client/src/desktop/AppRegistry.tsx`
+- `frontend/radish.client/src/public/PublicEntry.tsx`
+- `frontend/radish.client/src/desktop/AppRegistry.tsx`
 - `Clients/radish.flutter/README.md`
 - `Clients/radish-tauri/README.md`
-- `Frontend/radish.console/src/router/routes.ts`
+- `frontend/radish.console/src/router/routes.ts`
 
 ## 总体判断
 

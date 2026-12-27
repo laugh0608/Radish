@@ -12,7 +12,7 @@
 
 ## 验证暴露问题
 
-首次执行 `npm run validate:ci -- --report` 时，`Baseline Quick` 命中 `Frontend/radish.client/tests/publicSeoStatic.test.ts` 的公开页契约回归：
+首次执行 `npm run validate:ci -- --report` 时，`Baseline Quick` 命中 `frontend/radish.client/tests/publicSeoStatic.test.ts` 的公开页契约回归：
 
 - 公开个人页样式缺少 `summaryBackLink` 来源返回样式锚点。
 - 公开商城详情购买 / 返回链接的静态断言仍读取旧组件文件，未跟随前次 `PublicShopViews.tsx` 拆分。

@@ -54,7 +54,7 @@ Capacitor 终止后，本轮转向桌面壳评估，重点验证：
 ## 当前实现
 
 - 依赖：`@capacitor/core`、`@capacitor/android`、`@capacitor/cli`（已于 2026-05-16 从当前代码中清理）
-- 配置：`Frontend/radish.client/capacitor.config.ts`（已于 2026-05-16 删除）
+- 配置：`frontend/radish.client/capacitor.config.ts`（已于 2026-05-16 删除）
 - `webDir`：`dist`
 - `appId`：`com.radish.client.spike`
 - `appName`：`Radish React Spike`
@@ -66,11 +66,11 @@ Capacitor 终止后，本轮转向桌面壳评估，重点验证：
 - 工程：`Clients/radish-tauri`
 - `identifier`：`com.radish.tauri.spike`
 - `productName`：`Radish Tauri Spike`
-- `frontendDist`：`../../Frontend/radish.client/dist`
+- `frontendDist`：`../../frontend/radish.client/dist`
 - 窗口：`main`，默认 `1280x800`，最小 `960x640`
 - 插件：`tauri-plugin-deep-link`、`tauri-plugin-single-instance`、`tauri-plugin-opener`
 - deep link scheme：`radish`
-- 前端桥接：`Frontend/radish.client/src/platform/tauriBridge.ts`
+- 前端桥接：`frontend/radish.client/src/platform/tauriBridge.ts`
 - Tauri 环境下根路径 `/` 当前收口到 `/desktop`，进入 WebOS 桌面工作台；Capacitor Android 技术参考入口曾收口到 `/docs`，相关工程代码已于 2026-05-16 清理
 - Tauri 环境下登录使用系统浏览器打开 `/connect/authorize`，`redirect_uri` 优先切换为 `http://127.0.0.1:48801/oidc/callback`
 - Tauri 环境下登出使用系统浏览器打开 `/connect/endsession`，`post_logout_redirect_uri` 优先切换为 `http://127.0.0.1:48801/oidc/logout-complete`
@@ -105,10 +105,10 @@ cargo build --release
 - `npm run cap:add:android --workspace=radish.client`：通过，生成 Capacitor Android 工程
 - `npm run cap:sync --workspace=radish.client`：通过，Web 产物同步到 Android 工程
 - `.\gradlew.bat assembleDebug`：通过，临时使用 `D:\MyKits\android` 作为 `ANDROID_HOME` / `ANDROID_SDK_ROOT`
-- Debug APK 产物：`Frontend/radish.client/android/app/build/outputs/apk/debug/app-debug.apk`
+- Debug APK 产物：`frontend/radish.client/android/app/build/outputs/apk/debug/app-debug.apk`
 - Android Studio Pixel 9 Pro API 35 模拟器人工复核：通过，`/docs` 可通过本机 Gateway 正常加载公开文档内容
 - 2026-05-04 补充：登录 / OIDC 回调评估在本机调试复杂度确认后终止，未进入人工登录验收；相关临时代码与配置已回滚，当时最终保留范围是 Capacitor Android `/docs` 本机 Gateway 调试链路
-- 2026-05-16 补充：Capacitor Android 已确认不再作为当前代码技术参考保留，`Frontend/radish.client/android`、`capacitor.config.ts`、`cap:*` scripts、`write-capacitor-local-runtime-config.mjs` 与 Capacitor npm 依赖已清理；本记录仅保留历史 spike 事实。
+- 2026-05-16 补充：Capacitor Android 已确认不再作为当前代码技术参考保留，`frontend/radish.client/android`、`capacitor.config.ts`、`cap:*` scripts、`write-capacitor-local-runtime-config.mjs` 与 Capacitor npm 依赖已清理；本记录仅保留历史 spike 事实。
 - `npm run type-check --workspace=radish.client`：Tauri 桥接后通过
 - `npm run test --workspace=radish.client`：Tauri 桥接后通过，96 个测试通过，新增 `tauriBridge` deep link 与 loopback 转换测试
 - `npm run build --workspace=radish.client`：Tauri 桥接后通过；第一次沙盒内执行因 Windows `spawn EPERM` 失败，提权后通过

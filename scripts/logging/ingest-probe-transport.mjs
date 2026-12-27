@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import policy from '../../src/Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json' with { type: 'json' };
-import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../Frontend/scripts/logging/runtime-event.mjs';
+import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../frontend/scripts/logging/runtime-event.mjs';
 import { until } from './probe-runtime.mjs';
 
 export const transportWorkload = { compact: 5200, maximal: 1200, retryMixed: 3, terminalFaults: 2, recovery: 1 };

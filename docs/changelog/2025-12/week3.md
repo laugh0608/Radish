@@ -865,7 +865,7 @@
 - **docs(client)**: 重构文档结构，文档归档到 radish.docs
   - 将 `COMPONENTS.md` 移至 `Docs/radish.docs/docs/ComponentLibrary.md`
   - 将 `QUICKSTART.md` 移至 `Docs/radish.docs/docs/WebOSQuickStart.md`
-  - 更新 `Frontend/radish.client/README.md` 为简洁版本，指向详细文档
+  - 更新 `frontend/radish.client/README.md` 为简洁版本，指向详细文档
   - 统一文档管理：所有详细文档集中在 radish.docs 项目
 
 ## 2025.12.11
@@ -1053,7 +1053,7 @@
 - **feat(gateway+client/oidc-through-gateway)**: 通过 Gateway 打通 Auth + Api + 前端的完整 OIDC 授权码链路
   - `Radish.Api/Radish.Api.oidc.http` 增补"6. （推荐）全量通过 Gateway 的 OIDC 测试流程"，统一使用 `https://localhost:5000` 作为 OIDC 入口（登录 / 授权码 / 换取 Token / 当前用户接口）。
   - `Radish.Gateway/appsettings.Local.json` 中为 `/Account/{**catch-all}` 与 `/connect/{**catch-all}` 新增 `auth-account-route` / `auth-connect-route`，将 OIDC 相关端点通过 Gateway 转发到 `Radish.Auth`，前端与 `.http` 示例均不再直连 5200 端口。
-  - `Frontend/radish.client/src/App.tsx` 新增最小 OIDC Demo：
+  - `frontend/radish.client/src/App.tsx` 新增最小 OIDC Demo：
     - 在首页"Authentication" 区块提供"通过 OIDC 登录"与"退出登录"按钮，登录走 `GET {apiBaseUrl}/connect/authorize`，退出调用 `POST {apiBaseUrl}/Account/Logout` 并清理 `localStorage` 中的 access_token/refresh_token。
     - 实现 `OidcCallback` 回调组件，处理 `/oidc/callback?code=xxx`，调用 `POST {apiBaseUrl}/connect/token` 换取 Token，持久化到 `localStorage` 后跳转回首页。
     - 首页挂载时通过 `GET {apiBaseUrl}/api/v1/User/GetUserByHttpContext` 拉取当前用户信息，并在界面显示 `userId/userName/tenantId`，验证 Auth ↔ Api ↔ Db 的映射配置。
@@ -1066,7 +1066,7 @@
   - `init` 通过 `CodeFirst.InitTables` 为所有实体（包含 `RoleModulePermission`）建表，`seed` 则按约定灌入 System/Admin 与 `GetUserByHttpContext` 相关的角色权限种子数据，确保权限表结构与数据与当前 OIDC/Auth 策略保持一致。
 
 - **docs(auth+gateway+frontend)**: 同步认证与 Gateway 文档，标记当前实现状态
-  - `AuthenticationGuide.md` 中说明当前仓库已在 `Frontend/radish.client/src/App.tsx` 中实现一套通过 Gateway 的极简 OIDC 流程，本节其余 `oidc-client-ts/react-oidc-context` 内容为后续正式接入方案。
+  - `AuthenticationGuide.md` 中说明当前仓库已在 `frontend/radish.client/src/App.tsx` 中实现一套通过 Gateway 的极简 OIDC 流程，本节其余 `oidc-client-ts/react-oidc-context` 内容为后续正式接入方案。
   - `GatewayPlan.md` Phase 0 验收标准中补充"通过 Gateway 反向代理 Radish.Auth 的 `/Account` 与 `/connect` 端点"，明确本地 OIDC 调试入口统一为 Gateway (`https://localhost:5000`)。
   - `FrontendDesign.md` 在 M4 迭代计划中说明：当前仍暂时保留 `src/App.tsx` 作为 WeatherForecast + Gateway OIDC 登录/退出的 Demo 页，未来将由 WebOS 桌面 Shell 取代。
 
@@ -1176,17 +1176,17 @@
 ## 2025.12.15
 
 - **refactor(forum/components)**: 优化前端组件架构，将通用组件迁移到共享库
-  - 将 `MarkdownRenderer` 组件从 `Frontend/radish.client/src/shared/` 迁移到 `Frontend/ui/src/components/`
+  - 将 `MarkdownRenderer` 组件从 `frontend/radish.client/src/shared/` 迁移到 `frontend/ui/src/components/`
     - 基于 react-markdown v9 + remark-gfm + rehype-highlight
     - 支持 GitHub Flavored Markdown (GFM)
     - 外链自动添加 target="_blank" 和安全属性
     - 表格自动添加横向滚动容器
     - 代码块语法高亮（rehype-highlight）
-  - 将 `GlassPanel` 毛玻璃面板组件迁移到 `Frontend/ui/src/components/`
+  - 将 `GlassPanel` 毛玻璃面板组件迁移到 `frontend/ui/src/components/`
     - 可配置透明度和模糊度
     - GPU 加速优化
   - 更新所有组件导入路径：`import { MarkdownRenderer, GlassPanel } from '@radish/ui'`
-  - 删除 `Frontend/radish.client/src/shared/` 目录（已完全迁移）
+  - 删除 `frontend/radish.client/src/shared/` 目录（已完全迁移）
   - 通过 npm workspaces 实现即时 HMR（修改 @radish/ui 无需重启 dev server）
   - **提交**: `045935f refactor: 将MarkdownRenderer和GlassPanel组件迁移到@radish/ui`
 
@@ -1971,11 +1971,11 @@
     - 保存按钮：蓝色主题
     - 取消按钮：灰色主题
   - **文件变更**：
-    - 修改：`Frontend/radish.client/src/apps/forum/components/CommentNode.tsx` (+100 行)
-    - 修改：`Frontend/radish.client/src/apps/forum/components/CommentNode.module.css` (+120 行)
-    - 修改：`Frontend/radish.client/src/apps/forum/components/CommentTree.tsx` (+2 行)
-    - 修改：`Frontend/radish.client/src/apps/forum/ForumApp.tsx` (+30 行)
-    - 修改：`Frontend/radish.client/src/api/forum.ts` (+25 行)
+    - 修改：`frontend/radish.client/src/apps/forum/components/CommentNode.tsx` (+100 行)
+    - 修改：`frontend/radish.client/src/apps/forum/components/CommentNode.module.css` (+120 行)
+    - 修改：`frontend/radish.client/src/apps/forum/components/CommentTree.tsx` (+2 行)
+    - 修改：`frontend/radish.client/src/apps/forum/ForumApp.tsx` (+30 行)
+    - 修改：`frontend/radish.client/src/api/forum.ts` (+25 行)
   - **提交**: `15aadd8 feat: 实现评论编辑功能`
 
 #### 2. 修复文本对齐问题
@@ -1990,8 +1990,8 @@
     - 帖子正文添加 `text-align: left`
     - 评论内容添加 `text-align: left`
   - **文件变更**：
-    - 修改：`Frontend/radish.client/src/apps/forum/components/PostDetail.module.css` (+2 行)
-    - 修改：`Frontend/radish.client/src/apps/forum/components/CommentNode.module.css` (+1 行)
+    - 修改：`frontend/radish.client/src/apps/forum/components/PostDetail.module.css` (+2 行)
+    - 修改：`frontend/radish.client/src/apps/forum/components/CommentNode.module.css` (+1 行)
   - **提交**: `f8ebc70 fix: 修复论坛帖子和评论的文本对齐问题`
 
 #### 3. 实现 MarkdownEditor 富文本编辑器组件
@@ -2034,11 +2034,11 @@
     - ✅ 论坛发帖表单（`PublishPostForm`）使用 MarkdownEditor
     - ⏸️ 评论表单（`CreateCommentForm`）保留 textarea（保持简单 + @提及功能）
   - **文件变更**：
-    - 新增：`Frontend/ui/src/components/MarkdownEditor/MarkdownEditor.tsx` (450 行)
-    - 新增：`Frontend/ui/src/components/MarkdownEditor/MarkdownEditor.module.css` (175 行)
-    - 新增：`Frontend/ui/src/components/MarkdownEditor/index.ts` (2 行)
-    - 修改：`Frontend/ui/src/components/index.ts` (+3 行)
-    - 修改：`Frontend/radish.client/src/apps/forum/components/PublishPostForm.tsx` (+8 行)
+    - 新增：`frontend/ui/src/components/MarkdownEditor/MarkdownEditor.tsx` (450 行)
+    - 新增：`frontend/ui/src/components/MarkdownEditor/MarkdownEditor.module.css` (175 行)
+    - 新增：`frontend/ui/src/components/MarkdownEditor/index.ts` (2 行)
+    - 修改：`frontend/ui/src/components/index.ts` (+3 行)
+    - 修改：`frontend/radish.client/src/apps/forum/components/PublishPostForm.tsx` (+8 行)
   - **提交**: 
     - `095690f feat: 实现 MarkdownEditor 富文本编辑器组件`
     - `d2f2456 fix: 修复 MarkdownEditor 组件的导入路径`

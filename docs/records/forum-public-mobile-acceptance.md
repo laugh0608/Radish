@@ -12,7 +12,7 @@
 
 ## 1. 适用改动范围
 
-- `Frontend/radish.client/src/public/` 下公开内容壳层入口、路由或状态回退逻辑改动后
+- `frontend/radish.client/src/public/` 下公开内容壳层入口、路由或状态回退逻辑改动后
 - `/forum`、`/forum/category/:categoryId`、`/forum/tag/:tagSlug`、`/forum/question`、`/forum/poll`、`/forum/lottery`、`/forum/search`、`/forum/post/:postId` 的移动阅读布局、分类 / 标签 / 类型上下文、搜索过滤、列表卡片密度、分页或返回链路改动后
 - 公开 forum 列表 / 详情对桌面 forum 组件的只读复用方式改动后
 
@@ -39,11 +39,11 @@
 
 ## 3. 联调资产
 
-- 前端入口：`Frontend/radish.client/src/public/PublicEntry.tsx`
-- 公开 forum 应用：`Frontend/radish.client/src/public/forum/PublicForumApp.tsx`
-- 列表卡片：`Frontend/radish.client/src/apps/forum/components/PostCard.tsx`
-- 详情复用组件：`Frontend/radish.client/src/apps/forum/components/PostDetail.tsx`
-- 评论树：`Frontend/radish.client/src/apps/forum/components/CommentTree.tsx`
+- 前端入口：`frontend/radish.client/src/public/PublicEntry.tsx`
+- 公开 forum 应用：`frontend/radish.client/src/public/forum/PublicForumApp.tsx`
+- 列表卡片：`frontend/radish.client/src/apps/forum/components/PostCard.tsx`
+- 详情复用组件：`frontend/radish.client/src/apps/forum/components/PostDetail.tsx`
+- 评论树：`frontend/radish.client/src/apps/forum/components/CommentTree.tsx`
 
 说明：
 

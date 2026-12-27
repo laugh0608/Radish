@@ -67,7 +67,7 @@ Radish 长期只维护两条正式产品线：
 1. **Web**：正式优先主线，覆盖 PC / mobile 浏览器、公开访问、SEO、分享、Author、Private 与 Console。
 2. **Flutter Native**：次级原生安装包产品线，目标覆盖 Android、iOS、Windows、macOS 与 Linux；移动端优先，桌面端达到阶段门禁后再产品化。
 
-`Frontend/radish.client` 的 WebOS `/desktop` 继续作为 Web 内的历史兼容入口，不构成第三条产品线。`Clients/radish-tauri` 正式弃用，只保留历史代码与验证资产，不进入当前开发、UI、CI、构建、发布或验收门禁。Flutter Web 不进入路线，避免维护第二套 Web 前端。
+`frontend/radish.client` 的 WebOS `/desktop` 继续作为 Web 内的历史兼容入口，不构成第三条产品线。`Clients/radish-tauri` 正式弃用，只保留历史代码与验证资产，不进入当前开发、UI、CI、构建、发布或验收门禁。Flutter Web 不进入路线，避免维护第二套 Web 前端。
 
 P1 启动时 Flutter 已不是功能空壳：Android MVP 具备认证、来源返回、发现、论坛、Docs、公开主页、通知、商城、订单、背包、钱包和经验等真实链路，但页面仍停留在早期 MVP / demo 级视觉，缺少可持续的主题、组件和宽屏交互系统。因此本专题采用“**保留业务 owner 与行为契约，重建视觉和自适应呈现**”，不从零重写数据层和状态机。P4 / P5 已完成首轮主题、壳层、高价值页面族、派生只读面和成组静态门禁；P6-B 两轮真实 AVD 已修正五组跨端契约、确认 medium OIDC / 冷启动 / 主题私域，并关闭 compact 真实输入法与根评论连续 CAS。项目所有者随后裁决双 AVD 足以给出 `Android UI AVD RC Go` 并进入下一阶段，P6-C 真机验收转为 Android 分发前后置门禁；P7-A 完成 iOS 工具链与 runtime owner readiness，P7-B 已生成 iOS 工程、建立安全认证存储、非敏感偏好、Android 幂等迁移及 UIScene OIDC callback，并通过 Android / iOS 原生 build 门禁。P7-C 随后在 iPhone compact 与 iPad medium / expanded 上完成 Safari OIDC、UIScene 冷 callback、Keychain / preferences、TLS、旋转、真实键盘、四主题和 fail-closed 真实验收，结论为 `Simulator Go`；P7-D1 已把经批准临时复用的生产 Gateway、distribution fail-closed、repository preflight 与无签名 Release 编译门禁关闭。项目所有者当前没有付费会员或可测试真机，P7-D2 / D3 暂缓；项目所有者随后确认转入 P8，P8-A / B readiness、P8-B1 platform foundation 与 P8-B2 macOS 本地运行验收均已关闭，连接功能先在 macOS 推进，P8-C Windows readiness 留到发布准备期。
 

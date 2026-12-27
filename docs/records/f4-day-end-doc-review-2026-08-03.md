@@ -27,9 +27,9 @@
 
 ### 运行时与 token
 
-- `Frontend/radish.ui/src/theme/family-ui-tokens.css` 与 JSON 副本已经升级到 `v26.7.3`，通用参考品牌为灰玉 `#5d6c57`。
-- `Frontend/radish.client/src/theme/theme-tokens.css` 当前仍显式把 `guofeng` 固定为胭脂 `#b24057`；`theme.test.ts` 同时检查上游副本灰玉与 Client 运行时胭脂，证明“灰玉是待实现产品目标”而不是已上线事实。
-- `Frontend/radish.ui/src/theme/antd-theme.ts` 继续使用胭脂品牌与墨蓝 Workbench 主操作，并通过 `familyThemeContract.test.ts` 固定两者不相等。
+- `frontend/radish.ui/src/theme/family-ui-tokens.css` 与 JSON 副本已经升级到 `v26.7.3`，通用参考品牌为灰玉 `#5d6c57`。
+- `frontend/radish.client/src/theme/theme-tokens.css` 当前仍显式把 `guofeng` 固定为胭脂 `#b24057`；`theme.test.ts` 同时检查上游副本灰玉与 Client 运行时胭脂，证明“灰玉是待实现产品目标”而不是已上线事实。
+- `frontend/radish.ui/src/theme/antd-theme.ts` 继续使用胭脂品牌与墨蓝 Workbench 主操作，并通过 `familyThemeContract.test.ts` 固定两者不相等。
 - 因此文档只保留灰玉设计目标，明确运行时实现必须等 `R1-P01` 结构通过后单独提交。
 
 ### `/discover` 当前事实

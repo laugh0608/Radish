@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../Frontend/scripts/logging/runtime-event.mjs';
+import { createRuntimeLogPolicy, serializeRuntimeLogEvent } from '../../frontend/scripts/logging/runtime-event.mjs';
 import { collectorFiles, configureProject, forwardedLogging, imageInputs, localImageName, localLogging, localServices,
   logRestored, logSource, loopback, postgresUser, producerServices, release, stageImage, stageRuntime } from './compose-probe-config.mjs';
 import { readLines, until } from './probe-runtime.mjs';

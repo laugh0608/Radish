@@ -100,9 +100,9 @@ maintenance: living
 - Docker Engine ≥ 24，能够拉取 `mcr.microsoft.com/dotnet/*` 官方镜像。
 - 若 `GHCR` 包为私有，还需要准备 `docker login ghcr.io` 所需凭据。
 - .NET SDK 10.0.0+，用于调试或本地 `dotnet publish`。
-- Node.js 24+：可选，用于宿主机本地构建前端；`Frontend/Dockerfile` 当前直接基于 Node 24 多阶段镜像完成构建与运行时封装。
+- Node.js 24+：可选，用于宿主机本地构建前端；`frontend/Dockerfile` 当前直接基于 Node 24 多阶段镜像完成构建与运行时封装。
 - PostgreSQL / Redis：测试与生产 Compose 默认会启动 PostgreSQL 16 与 Redis 7，并通过环境变量覆盖 `Databases` 与 `Redis` 共享配置；本地容器验证仍可继续使用 SQLite + 内存缓存。
-- **Auth 证书**：准备好 OIDC 签名/加密证书（`.pfx` 文件），或至少预留一个可持久化写入的挂载目录供容器在首次启动时自动生成证书；默认的 `Certs/dev-auth-cert.pfx` 仅用于本地联调，生产必须替换。
+- **Auth 证书**：准备好 OIDC 签名/加密证书（`.pfx` 文件），或至少预留一个可持久化写入的挂载目录供容器在首次启动时自动生成证书；默认的 `certs/dev-auth-cert.pfx` 仅用于本地联调，生产必须替换。
 
 ## 当前仓库资产
 
@@ -112,8 +112,8 @@ maintenance: living
   - `Radish.Auth/Dockerfile`
   - `Radish.Gateway/Dockerfile`
 - 前端镜像：
-  - `Frontend/Dockerfile`
-  - `Frontend/scripts/serve-static.mjs`
+  - `frontend/Dockerfile`
+  - `frontend/scripts/serve-static.mjs`
 - 最小编排：
   - `Deploy/docker-compose.yaml`
   - `Deploy/docker-compose.local.yaml`
@@ -158,7 +158,7 @@ maintenance: living
 
 当前 `frontend` 已接入统一 GHCR 推送规则；之所以可以直接纳入，是因为：
 
-- `Frontend/scripts/serve-static.mjs` 已支持按请求返回 `/runtime-config.js` 运行时配置脚本
+- `frontend/scripts/serve-static.mjs` 已支持按请求返回 `/runtime-config.js` 运行时配置脚本
 - `radish.client` 与 `radish.console` 当前都会优先读取运行时注入的公开地址与功能开关，再回退到构建期 `VITE_*`
 - `Deploy/docker-compose.local.yaml` 与部署态 `Deploy/docker-compose.yaml` 也已为 `frontend` 容器补齐运行时环境变量入口
 
@@ -173,9 +173,9 @@ maintenance: living
 
 - `Radish.DbMigrate/Dockerfile`：发布数据库初始化入口，默认用于容器部署时的 `apply` 一次性任务，处理业务库结构、OpenIddict 迁移、基础数据和严格检查。
 - `Radish.Api/Dockerfile`：发布 API，并把仓库 `Docs/` 一并带入镜像，确保固定文档能力在容器内可用。
-- `Radish.Auth/Dockerfile`：发布 OIDC 服务，并把仓库 `Certs/` 带入镜像，便于本地 / 内部开发版使用默认开发证书。
+- `Radish.Auth/Dockerfile`：发布 OIDC 服务，并把仓库 `certs/` 带入镜像，便于本地 / 内部开发版使用默认开发证书。
 - `Radish.Gateway/Dockerfile`：发布网关服务，作为默认对外入口。
-- `Frontend/Dockerfile`：使用 `node:24-bookworm-slim` 构建 client / console，以 `node:24-alpine` 作为最终运行层，只保留静态产物、内置静态服务器及统一日志运行适配 / 策略，并移除运行时不需要的 npm / npx / Corepack / Yarn 入口，统一托管 `/` 与 `/console/`。
+- `frontend/Dockerfile`：使用 `node:24-bookworm-slim` 构建 client / console，以 `node:24-alpine` 作为最终运行层，只保留静态产物、内置静态服务器及统一日志运行适配 / 策略，并移除运行时不需要的 npm / npx / Corepack / Yarn 入口，统一托管 `/` 与 `/console/`。
 
 常用单镜像构建命令如下：
 
@@ -201,7 +201,7 @@ docker build \
   -t radish/gateway:local .
 
 docker build \
-  -f Frontend/Dockerfile \
+  -f frontend/Dockerfile \
   -t radish/frontend:local .
 ```
 
@@ -245,7 +245,7 @@ docker compose -f Deploy/docker-compose.local.yaml up -d
 - `auth`：容器内监听 `5200`
 - `frontend`：容器内监听 `80`，由 `Gateway` 反向代理 `/` 与 `/console/`
 
-本地容器验证时，`Gateway` 镜像会内置 `Certs/dev-gateway-cert.pfx` 作为开发证书，使 `https://localhost:5000` 可以直接完成 TLS 握手；若浏览器提示证书不受信任，请先在宿主机信任该开发证书。
+本地容器验证时，`Gateway` 镜像会内置 `certs/dev-gateway-cert.pfx` 作为开发证书，使 `https://localhost:5000` 可以直接完成 TLS 握手；若浏览器提示证书不受信任，请先在宿主机信任该开发证书。
 
 <a id="deployment-paths"></a>
 

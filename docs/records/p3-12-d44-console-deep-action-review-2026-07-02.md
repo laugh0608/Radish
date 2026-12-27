@@ -34,7 +34,7 @@
 
 ## 验证
 
-- `node --test --test-isolation=none ./Frontend/radish.console/tests/consoleTroubleshootingPathContracts.test.ts ./Frontend/radish.console/tests/orderListUrlState.test.ts ./Frontend/radish.console/tests/productListUrlState.test.ts ./Frontend/radish.console/tests/rolePermissionHelpers.test.ts`
+- `node --test --test-isolation=none ./frontend/radish.console/tests/consoleTroubleshootingPathContracts.test.ts ./frontend/radish.console/tests/orderListUrlState.test.ts ./frontend/radish.console/tests/productListUrlState.test.ts ./frontend/radish.console/tests/rolePermissionHelpers.test.ts`
 - `npm run build --workspace=radish.console`
 
 结果：均通过。

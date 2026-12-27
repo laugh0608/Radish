@@ -91,7 +91,7 @@ Radish 根 `LICENSE` 为 Source-Available，并非因此自动满足所有第三
 
 ## 4. 图片链替代：优先利用已有 Rust
 
-项目已有 `Lib/radish.lib`、`IImageProcessor` 和 P/Invoke 接线。以下为迁移前静态核对事实；当前工作区已改为 Rust 单实现并移除 Six Labors，实际交付结果见[实施记录](../records/rust-image-replacement-2026-10-20.md)：
+项目已有 `lib/radish.lib`、`IImageProcessor` 和 P/Invoke 接线。以下为迁移前静态核对事实；当前工作区已改为 Rust 单实现并移除 Six Labors，实际交付结果见[实施记录](../records/rust-image-replacement-2026-10-20.md)：
 
 - Rust FFI 真正提供文字水印与 SHA256；当前应用上传 SHA256 主路径本身使用 .NET BCL，并非全部经 Rust。
 - `RustImageProcessor` 的缩略图、缩放、压缩、EXIF 移除、多尺寸、信息与有效性检查仍调用 `CSharpImageProcessor`；图片水印也是正常 C# 路由。

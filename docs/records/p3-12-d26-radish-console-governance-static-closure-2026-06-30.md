@@ -2,7 +2,7 @@
 
 > 日期：2026-06-30（Asia/Shanghai）
 >
-> 范围：`Frontend/radish.console/src/pages/Roles/RolePermissionPage.tsx`、`Frontend/radish.console/src/pages/Roles/RolePermissionPage.css`、`Frontend/radish.console/src/pages/Roles/RoleForm.tsx`、`Frontend/radish.console/src/pages/Roles/RoleList.css`、`Frontend/radish.console/src/pages/Moderation/moderationPageColumns.tsx`、`Frontend/radish.console/src/pages/Moderation/index.css`、`Frontend/radish.console/src/pages/Experience/experienceAdminColumns.tsx`、`Frontend/radish.console/src/pages/Experience/ExperienceUserQuerySummary.tsx`、`Frontend/radish.console/src/pages/Experience/ExperienceGovernanceActionForms.tsx`、`Frontend/radish.console/src/pages/Experience/ExperienceAdminPage.css`。
+> 范围：`frontend/radish.console/src/pages/Roles/RolePermissionPage.tsx`、`frontend/radish.console/src/pages/Roles/RolePermissionPage.css`、`frontend/radish.console/src/pages/Roles/RoleForm.tsx`、`frontend/radish.console/src/pages/Roles/RoleList.css`、`frontend/radish.console/src/pages/Moderation/moderationPageColumns.tsx`、`frontend/radish.console/src/pages/Moderation/index.css`、`frontend/radish.console/src/pages/Experience/experienceAdminColumns.tsx`、`frontend/radish.console/src/pages/Experience/ExperienceUserQuerySummary.tsx`、`frontend/radish.console/src/pages/Experience/ExperienceGovernanceActionForms.tsx`、`frontend/radish.console/src/pages/Experience/ExperienceAdminPage.css`。
 
 ## 目标
 
@@ -26,7 +26,7 @@
 
 ## 验证
 
-- `rg -n "style=|#[0-9a-fA-F]{3,8}|rgba\\(|rgb\\(" Frontend/radish.console/src/pages/Roles Frontend/radish.console/src/pages/Moderation Frontend/radish.console/src/pages/Experience`：无命中
+- `rg -n "style=|#[0-9a-fA-F]{3,8}|rgba\\(|rgb\\(" frontend/radish.console/src/pages/Roles frontend/radish.console/src/pages/Moderation frontend/radish.console/src/pages/Experience`：无命中
 - `npm run type-check --workspace=radish.console`
 - `npm run build --workspace=radish.console`
 - `npm run check:repo-hygiene:changed`

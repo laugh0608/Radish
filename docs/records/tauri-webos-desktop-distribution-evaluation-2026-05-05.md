@@ -35,7 +35,7 @@
 - 正式候选身份下已通过命令级构建并生成 Windows NSIS installer：`Clients/radish-tauri/target/release/bundle/nsis/Radish_0.1.0_x64-setup.exe`
 - 正式候选身份下已完成人工安装、登录、已登录功能访问、关闭浏览器后重试登录、覆盖安装和卸载验证，暂未发现问题
 - 正式候选包生产构建默认基址已从 `https://your-domain.com` 占位收口到 `https://radishx.com`
-- 已新增本地 Auth 验收构建模式：`npm run build:tauri-local --workspace=radish.client` 使用 `Frontend/radish.client/.env.tauri-local`，将 Gateway / Auth / SignalR 基址固定到 `https://localhost:5000`，用于在生产 Auth 客户端注册暂未更新时继续验证 Tauri loopback 登录
+- 已新增本地 Auth 验收构建模式：`npm run build:tauri-local --workspace=radish.client` 使用 `frontend/radish.client/.env.tauri-local`，将 Gateway / Auth / SignalR 基址固定到 `https://localhost:5000`，用于在生产 Auth 客户端注册暂未更新时继续验证 Tauri loopback 登录
 - 浏览器登录页被关闭后，同一路径的后续登录点击会复用等待中的 `127.0.0.1:48801` loopback listener，避免 5 分钟等待窗口内再次点击登录因端口占用失败
 
 ## 3. 当前调整边界
@@ -125,12 +125,12 @@ cargo tauri build
 
 - 用途：生产 `radishx.com` 的 `radish-client` 尚未登记 `http://127.0.0.1:48801/oidc/callback` 时，先使用本机 Gateway / Auth 验证 Tauri loopback 登录链路
 - 前端构建命令：`npm run build:tauri-local --workspace=radish.client`
-- 环境文件：`Frontend/radish.client/.env.tauri-local`
+- 环境文件：`frontend/radish.client/.env.tauri-local`
 - 默认 Gateway / Auth / SignalR 基址：`https://localhost:5000`
 - 后续 installer 命令：`cd Clients/radish-tauri` 后执行 `cargo tauri build`
 - 本轮结果：已通过 `npm run build:tauri-local --workspace=radish.client` 与 `cargo tauri build` 生成本地 Auth 验收 installer：`Clients/radish-tauri/target/release/bundle/nsis/Radish_0.1.0_x64-setup.exe`
 - installer 大小：`2,666,723 bytes`，约 `2.54 MiB`
-- dist 核对：`Frontend/radish.client/dist` 中未发现 `https://radishx.com` 或 `https://your-domain.com`，可检索到 `https://localhost:5000`
+- dist 核对：`frontend/radish.client/dist` 中未发现 `https://radishx.com` 或 `https://your-domain.com`，可检索到 `https://localhost:5000`
 - 使用前置：本机需运行 Gateway `https://localhost:5000`、Auth `http://localhost:5200` 与 API `http://localhost:5100`；启动服务命令由开发者手动执行
 - 判断边界：该包只用于本机登录 / 登出 / 安装包交互验收，不作为公开分发候选；个人开发阶段接受测试环境通过即可收口
 

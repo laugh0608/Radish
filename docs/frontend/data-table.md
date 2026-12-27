@@ -154,7 +154,7 @@ Applications 已从“大页请求 + 前端假分页”迁移为数据库权威�
 2. 服务端返回 `PageModel<OidcClient>`；不得请求 `pageSize=100` 后交给组件做本地分页。
 3. 只有当前 URL 快照成功加载后才允许编辑、删除或重置密钥。
 4. PC 可以直接使用 Ant Design Table 的受控 `pagination`；mobile 应按任务层级重排为卡片，不缩放桌面表格。
-5. 具体代码以 `Frontend/radish.console/src/pages/Applications/Applications.tsx` 和[开放平台设计](/features/open-platform)为准。
+5. 具体代码以 `frontend/radish.console/src/pages/Applications/Applications.tsx` 和[开放平台设计](/features/open-platform)为准。
 
 ### 分页表格示例
 

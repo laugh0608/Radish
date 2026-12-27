@@ -18,7 +18,7 @@ services:
     image: ${RADISH_FRONTEND_IMAGE:-radish/frontend:local}
     build:
       context: ..
-      dockerfile: Frontend/Dockerfile
+      dockerfile: frontend/Dockerfile
     environment:
       RADISH_PUBLIC_URL: https://localhost:5000
     expose:
@@ -40,7 +40,7 @@ services:
     volumes:
       - ../DataBases:/app/DataBases
       - ../Logs:/app/Logs
-      - ../Certs:/app/certs:ro
+      - ../certs:/app/certs:ro
     depends_on:
       dbmigrate:
         condition: service_completed_successfully
@@ -67,7 +67,7 @@ services:
     volumes:
       - ../DataBases:/app/DataBases
       - ../Logs:/app/Logs
-      - ../Certs:/app/certs:ro
+      - ../certs:/app/certs:ro
     depends_on:
       dbmigrate:
         condition: service_completed_successfully
@@ -97,7 +97,7 @@ services:
       ReverseProxy__Clusters__frontendCluster__Destinations__frontend__Address: http://frontend
       ReverseProxy__Clusters__consoleCluster__Destinations__console__Address: http://frontend
     volumes:
-      - ../Certs:/app/certs:ro
+      - ../certs:/app/certs:ro
     depends_on:
       - frontend
       - api

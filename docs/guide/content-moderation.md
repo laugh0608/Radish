@@ -142,7 +142,7 @@ Console：
 - Appeal：`GetAppeal / GetAppealEvents / StartAppealReview / CaptureAppealEvidence / ReviewAppeal`
 - Action：`ExecuteAppealRelief`，只执行已获准的纠正范围
 
-旧 `GetReviewQueue / Review / ApplyUserAction / GetActionLogs` HTTP 入口已在正式页面迁移后移除。案件、申诉和动作契约统一位于 `Frontend/radish.http/src/content-moderation-contract.ts`，不得恢复旧举报单写模型或另建 fetch / axios 封装。
+旧 `GetReviewQueue / Review / ApplyUserAction / GetActionLogs` HTTP 入口已在正式页面迁移后移除。案件、申诉和动作契约统一位于 `frontend/radish.http/src/content-moderation-contract.ts`，不得恢复旧举报单写模型或另建 fetch / axios 封装。
 
 LongId 在 HTTP 和 TypeScript 边界保持字符串；普通用户只接收 `mod_... / apl_...` 等公开标识和隐私裁剪后的字段。
 

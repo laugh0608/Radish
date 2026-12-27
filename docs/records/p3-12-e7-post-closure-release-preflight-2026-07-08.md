@@ -36,7 +36,7 @@
 
 ## 本轮修正
 
-`validate:ci` 首次失败在 `Frontend/radish.client/tests/publicSeoStatic.test.ts`：测试仍期待 E7-B 之前的旧文案 `private Web routes / 私域 Web 路由`。
+`validate:ci` 首次失败在 `frontend/radish.client/tests/publicSeoStatic.test.ts`：测试仍期待 E7-B 之前的旧文案 `private Web routes / 私域 Web 路由`。
 
 已将测试断言更新为当前产品口径：
 

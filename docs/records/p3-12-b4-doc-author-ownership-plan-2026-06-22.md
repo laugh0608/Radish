@@ -24,11 +24,11 @@
 - `Radish.Model/ViewModels/WikiDocumentVo.cs`
 - `Radish.Service/WikiDocumentService.cs`
 - `Radish.Service/WikiDocumentService.BuiltIn.cs`
-- `Frontend/radish.client/src/public/docs/*`
-- `Frontend/radish.client/src/public/docsRouteState.ts`
-- `Frontend/radish.client/src/apps/wiki/*`
-- `Frontend/radish.console/src/router/*`
-- `Frontend/radish.console/src/constants/permissions.ts`
+- `frontend/radish.client/src/public/docs/*`
+- `frontend/radish.client/src/public/docsRouteState.ts`
+- `frontend/radish.client/src/apps/wiki/*`
+- `frontend/radish.console/src/router/*`
+- `frontend/radish.console/src/constants/permissions.ts`
 - `Radish.Common/PermissionTool/ConsolePermissions.cs`
 - `Radish.DbMigrate/InitialDataSeeder.ConsoleAuthorization.cs`
 
@@ -91,9 +91,9 @@ Console 当前没有文档管理页面，也没有 `console.docs.*` 权限键。
 
 若把治理动作迁入 Console，需要同时补齐：
 
-- `Frontend/radish.console/src/constants/permissions.ts`
-- `Frontend/radish.console/src/router/routes.ts`
-- `Frontend/radish.console/src/router/routeMeta.ts`
+- `frontend/radish.console/src/constants/permissions.ts`
+- `frontend/radish.console/src/router/routes.ts`
+- `frontend/radish.console/src/router/routeMeta.ts`
 - `Radish.Common/PermissionTool/ConsolePermissions.cs`
 - `Radish.DbMigrate/InitialDataSeeder.ConsoleAuthorization.cs`
 - Console 权限覆盖矩阵文档
@@ -215,7 +215,7 @@ Console 负责：
 
 本轮已完成静态验证：
 
-- `node --test --test-isolation=none ./Frontend/radish.client/tests/publicRouteState.test.ts ./Frontend/radish.client/tests/authReturnPath.test.ts ./Frontend/radish.client/tests/entryRoute.test.ts ./Frontend/radish.client/tests/realUsagePathContracts.test.ts ./Frontend/radish.client/tests/publicSeoStatic.test.ts`
+- `node --test --test-isolation=none ./frontend/radish.client/tests/publicRouteState.test.ts ./frontend/radish.client/tests/authReturnPath.test.ts ./frontend/radish.client/tests/entryRoute.test.ts ./frontend/radish.client/tests/realUsagePathContracts.test.ts ./frontend/radish.client/tests/publicSeoStatic.test.ts`
 - `npm run type-check --workspace=radish.client`
 
 后续 B4 小阶段验收需要在用户确认前后端已启动后，通过 Gateway 覆盖 PC `1920x1080` 与移动 `390x844` CSS 视口的公开 `/docs`、作者入口、创建 / 编辑表单、修订回看和登录回流。
@@ -249,7 +249,7 @@ Console 负责：
    - 扩展 docs 路由识别，新增 `/docs/mine`、`/docs/compose`、`/docs/edit/:id`、`/docs/revisions/:id`。
    - `authReturnPath` 白名单只允许上述路径和受控 query，不允许外部 URL、hash、未知 query。
 2. API helper
-   - 复用 `Frontend/radish.client/src/apps/wiki/api/wiki.ts` 或抽出不依赖 WebOS 的 docs author API。
+   - 复用 `frontend/radish.client/src/apps/wiki/api/wiki.ts` 或抽出不依赖 WebOS 的 docs author API。
    - 继续统一使用 `@radish/http`。
 3. 页面能力
    - 新建正式 Web 作者页容器，不复用 `WikiApp` 顶层窗口壳。
@@ -287,8 +287,8 @@ Console 负责：
 
 B4-1 建议验证：
 
-- `Frontend/radish.client` docs route / auth return path 定向测试。
-- `Frontend/radish.client` 公开 docs 只读边界静态测试。
+- `frontend/radish.client` docs route / auth return path 定向测试。
+- `frontend/radish.client` 公开 docs 只读边界静态测试。
 - `npm run type-check --workspace=radish.client`
 - `npm run build --workspace=radish.client`
 - `git diff --check`

@@ -9,7 +9,7 @@
     <FileVersion>26.8.2</FileVersion>
 
     <!-- Rust native outputs (built by cargo) -->
-    <RadishRustTargetDir>$(MSBuildThisFileDirectory)Lib/radish.lib/target</RadishRustTargetDir>
+    <RadishRustTargetDir>$(MSBuildThisFileDirectory)lib/radish.lib/target</RadishRustTargetDir>
   </PropertyGroup>
 
 </Project>

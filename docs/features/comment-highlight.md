@@ -307,7 +307,7 @@ Content-Type: application/json
 
 ### 类型定义
 
-**文件位置**：`Frontend/radish.client/src/types/forum.ts`
+**文件位置**：`frontend/radish.client/src/types/forum.ts`
 
 **扩展 CommentNode 接口**：
 
@@ -346,7 +346,7 @@ export interface CommentHighlight {
 
 ### API 服务
 
-**文件位置**：`Frontend/radish.client/src/api/forum.ts`
+**文件位置**：`frontend/radish.client/src/api/forum.ts`
 
 **新增函数**：
 
@@ -374,7 +374,7 @@ export async function getCurrentSofas(
 
 #### ForumApp 组件
 
-**文件位置**：`Frontend/radish.client/src/apps/forum/ForumApp.tsx`
+**文件位置**：`frontend/radish.client/src/apps/forum/ForumApp.tsx`
 
 **改造内容**：
 
@@ -426,7 +426,7 @@ async function loadComments(postId: number) {
 
 #### CommentTree 组件
 
-**文件位置**：`Frontend/radish.client/src/apps/forum/components/CommentTree.tsx`
+**文件位置**：`frontend/radish.client/src/apps/forum/components/CommentTree.tsx`
 
 **改造内容**：
 
@@ -471,7 +471,7 @@ const displayComments = useMemo(() => {
 
 #### CommentNode 组件
 
-**文件位置**：`Frontend/radish.client/src/apps/forum/components/CommentNode.tsx`
+**文件位置**：`frontend/radish.client/src/apps/forum/components/CommentNode.tsx`
 
 **改造内容**：
 
@@ -776,13 +776,13 @@ comment:highlight:sofa:{parentCommentId}
 
 ### 前端文件
 
-- **类型定义**：`Frontend/radish.client/src/types/forum.ts`
-- **API 服务**：`Frontend/radish.client/src/api/forum.ts`
-- **评论 Hub 客户端**：`Frontend/radish.client/src/services/commentHub.ts`
-- **实时评论树工具**：`Frontend/radish.client/src/apps/forum/utils/commentRealtimeTree.ts`
-- **主应用**：`Frontend/radish.client/src/apps/forum/ForumApp.tsx`
-- **评论树**：`Frontend/radish.client/src/apps/forum/components/CommentTree.tsx`
-- **评论节点**：`Frontend/radish.client/src/apps/forum/components/CommentNode.tsx`
+- **类型定义**：`frontend/radish.client/src/types/forum.ts`
+- **API 服务**：`frontend/radish.client/src/api/forum.ts`
+- **评论 Hub 客户端**：`frontend/radish.client/src/services/commentHub.ts`
+- **实时评论树工具**：`frontend/radish.client/src/apps/forum/utils/commentRealtimeTree.ts`
+- **主应用**：`frontend/radish.client/src/apps/forum/ForumApp.tsx`
+- **评论树**：`frontend/radish.client/src/apps/forum/components/CommentTree.tsx`
+- **评论节点**：`frontend/radish.client/src/apps/forum/components/CommentNode.tsx`
 
 ---
 

@@ -20,7 +20,7 @@
 #### 4.1.2 当前目录关注点
 
 ```text
-Frontend/radish.console/src/
+frontend/radish.console/src/
 ├── api/                # 后台 API 封装
 ├── components/         # 共享布局与通用组件
 ├── constants/          # Console 权限常量等
@@ -115,7 +115,7 @@ Console 独立维护 `core / shell / dashboard / users / moderation / orders / p
 
 - 从 `getApiClientConfig()` 获取 base URL、timeout、token、语言与消息翻译器
 - 保留 `AbortSignal`、非幂等不自动重试、HTTP status、`Code / MessageKey / MessageArguments / TraceId` 和非 JSON 失败语义
-- 页面只调用 `Frontend/radish.console/src/api/attachmentApi.ts`，不得复制 XHR、认证或错误解析；其余请求继续使用 `@radish/http`
+- 页面只调用 `frontend/radish.console/src/api/attachmentApi.ts`，不得复制 XHR、认证或错误解析；其余请求继续使用 `@radish/http`
 
 ### 4.3 后端权限快照组装
 

@@ -579,5 +579,5 @@ F4-C 以 [聊天历史搜索与消息定位设计](./chat-message-search-design.
 | `Radish.Repository/ChatMessageReactionRepository.cs` | 回应幂等、并发与 revision |
 | `Radish.Repository/ChatMessagePinRepository.cs` | 置顶事务、容量与 revision |
 | `Radish.Repository/ChatReadReceiptRepository.cs` | 单调游标与隐私裁剪聚合 |
-| `Frontend/radish.client/src/services/chatHub.ts` | owner 生命周期、Hub 事件与重连 |
-| `Frontend/radish.client/src/stores/chatStore.ts` | 消息、未读、回应、置顶和回执状态 |
+| `frontend/radish.client/src/services/chatHub.ts` | owner 生命周期、Hub 事件与重连 |
+| `frontend/radish.client/src/stores/chatStore.ts` | 消息、未读、回应、置顶和回执状态 |

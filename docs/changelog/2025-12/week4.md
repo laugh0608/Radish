@@ -202,11 +202,11 @@
 - 修改：`Radish.Service/Jobs/FileCleanupJob.cs` (+20 行)
 - 修改：`Radish.Infrastructure/ImageProcessing/CSharpImageProcessor.cs` (+15 行)
 - 修改：`Radish.Infrastructure/FileStorage/LocalFileStorage.cs` (+10 行)
-- 修改：`Frontend/radish.client/src/api/attachment.ts` (+15 行)
-- 修改：`Frontend/radish.client/src/apps/forum/components/PublishPostForm.tsx` (+50 行)
-- 修改：`Frontend/radish.client/src/apps/forum/components/PublishPostForm.module.css` (+50 行)
-- 修改：`Frontend/radish.ui/src/components/FileUpload/FileUpload.tsx` (+80 行)
-- 修改：`Frontend/radish.ui/src/components/FileUpload/FileUpload.module.css` (+60 行)
+- 修改：`frontend/radish.client/src/api/attachment.ts` (+15 行)
+- 修改：`frontend/radish.client/src/apps/forum/components/PublishPostForm.tsx` (+50 行)
+- 修改：`frontend/radish.client/src/apps/forum/components/PublishPostForm.module.css` (+50 行)
+- 修改：`frontend/radish.ui/src/components/FileUpload/FileUpload.tsx` (+80 行)
+- 修改：`frontend/radish.ui/src/components/FileUpload/FileUpload.module.css` (+60 行)
 - 修改：`.gitignore` (+5 行)
 
 **今日工作总结**：
@@ -269,7 +269,7 @@
 
 - **feat(rust)**: 实现统一的 Rust 扩展库架构
   - **项目结构**：
-    - 创建 `Radish.Core/Lib/radish.lib/` 统一 Rust 扩展项目
+    - 创建 `Radish.Core/lib/radish.lib/` 统一 Rust 扩展项目
     - 模块化设计：image（图片处理）、hash（文件哈希）、benchmark（性能测试）、utils（工具函数）
     - 使用 cdylib 编译为 C 兼容动态库
   - **图片水印功能**：
@@ -295,7 +295,7 @@
 
 - **refactor(rust)**: 统一 Rust 扩展项目，避免维护多个项目
   - **迁移内容**：
-    - 将 test_lib 的性能测试功能迁移到 `Lib/radish.lib/src/benchmark/math.rs`
+    - 将 test_lib 的性能测试功能迁移到 `lib/radish.lib/src/benchmark/math.rs`
     - 保留所有性能测试函数：
       - `calculate_sum_rust`：整数求和
       - `calculate_fibonacci_like_rust`：斐波那契计算
@@ -308,7 +308,7 @@
     - 修正错误消息中的库文件名（radish_lib.dll / libradish_lib.so / libradish_lib.dylib）
   - **目录清理**：
     - 删除旧的 `Radish.Core/test_lib/` 目录
-    - 统一到 `Radish.Core/Lib/radish.lib/` 单一项目
+    - 统一到 `Radish.Core/lib/radish.lib/` 单一项目
   - **提交**：
     - `4959e28 refactor: 迁移 test_lib 到 radish-lib`
     - `72a0766 fix: 更新 RustTestController 使用 radish_lib`
@@ -348,7 +348,7 @@
 
 ```
 Radish.Core/
-└── Lib/radish.lib/                    # 统一的 Rust 扩展库
+└── lib/radish.lib/                    # 统一的 Rust 扩展库
     ├── src/
     │   ├── lib.rs                 # FFI 导出
     │   ├── image/                 # 图片处理
@@ -373,7 +373,7 @@ Radish.Core/
 ```
 
 **文件变更统计**：
-- 新增：`Radish.Core/Lib/radish.lib/` 目录（15 个文件，~1500 行）
+- 新增：`Radish.Core/lib/radish.lib/` 目录（15 个文件，~1500 行）
 - 新增：`Radish.Infrastructure/ImageProcessing/RustImageProcessor.cs` (~250 行)
 - 新增：`Radish.Infrastructure/ImageProcessing/ImageProcessorFactory.cs` (~70 行)
 - 修改：`Radish.Api/Program.cs` (+5 行)
@@ -578,16 +578,16 @@ Radish.Core/
 - 新增：`Radish.Model/ViewModels/UpdateMyProfileDto.cs` (~15 行)
 - 新增：`Radish.Model/ViewModels/SetMyAvatarDto.cs` (~10 行)
 - 新增：`Radish.Model/ViewModels/UserPointsVo.cs` (~10 行)
-- 新增：`Frontend/radish.client/src/utils/clipboard.ts` (~25 行)
+- 新增：`frontend/radish.client/src/utils/clipboard.ts` (~25 行)
 - 修改：`Radish.Api/Controllers/UserController.cs` (+250 行)
 - 修改：`Radish.Api/Controllers/AttachmentController.cs` (+30 行)
 - 修改：`Radish.IService/IAttachmentService.cs` (+5 行)
 - 修改：`Radish.Service/AttachmentService.cs` (+25 行)
 - 修改：`Radish.Api.Tests/Controllers/UserControllerTest.cs` (+80 行)
-- 修改：`Frontend/radish.client/src/apps/profile/components/UserInfoCard.tsx` (+120 行)
-- 修改：`Frontend/radish.client/src/apps/profile/components/UserInfoCard.module.css` (+15 行)
-- 修改：`Frontend/radish.client/src/apps/profile/components/UserAttachmentList.tsx` (+80 行)
-- 修改：`Frontend/radish.client/src/apps/profile/components/UserAttachmentList.module.css` (+50 行)
+- 修改：`frontend/radish.client/src/apps/profile/components/UserInfoCard.tsx` (+120 行)
+- 修改：`frontend/radish.client/src/apps/profile/components/UserInfoCard.module.css` (+15 行)
+- 修改：`frontend/radish.client/src/apps/profile/components/UserAttachmentList.tsx` (+80 行)
+- 修改：`frontend/radish.client/src/apps/profile/components/UserAttachmentList.module.css` (+50 行)
 - 修改：`Radish.Api.Tests/HttpTest/Radish.Api.AuthFlow.http` (+40 行)
 - 修改：`Radish.Api.Tests/HttpTest/Radish.Api.Attachment.http` (+20 行)
 

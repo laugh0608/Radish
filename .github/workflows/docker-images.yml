@@ -269,7 +269,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: Frontend/Dockerfile
+          file: frontend/Dockerfile
           load: true
           platforms: linux/amd64
           tags: local/radish-frontend:scan
@@ -358,7 +358,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: Frontend/Dockerfile
+          file: frontend/Dockerfile
           push: true
           sbom: true
           provenance: mode=max

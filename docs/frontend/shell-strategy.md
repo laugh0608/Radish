@@ -142,7 +142,7 @@ Flutter 不复刻 WebOS 工作台，也不因次级产品线定位自动扩完�
 `radish.client` 的纯 Web public / private 页面不再各自维护一套 header、移动底栏和状态卡。当前代码入口固定为：
 
 ```text
-Frontend/radish.client/src/components/web-shell/
+frontend/radish.client/src/components/web-shell/
 ├── WebShellHeader.tsx
 ├── WebShellHeader.module.css
 ├── WebStateSlot.tsx

@@ -27,8 +27,8 @@
 | OpenIddict application 存储 | `Radish.Auth.OpenIddict` 数据库 | 是 ClientId、客户端类型、URI、权限和 properties 的权威真相源 |
 | 客户端管理 API | `Radish.Api` | 通过 `IOpenIddictApplicationManager` 写入，通过 EF Core 权威查询服务分页读取 |
 | 公开 Wiki 目录 API Key | `Radish.Api` 与 Main | 逐请求读取 OpenIddict 应用资格，在 Main 管理授权、凭据验证值、共享额度和审计 |
-| 管理界面 | `Frontend/radish.console` `/applications` | PC 连续表格、mobile 卡片与 Bottom Sheet 工作流 |
-| API 客户端 | `Frontend/radish.console/src/api/clients.ts` | 复用 `@radish/http` 统一请求与错误契约 |
+| 管理界面 | `frontend/radish.console` `/applications` | PC 连续表格、mobile 卡片与 Bottom Sheet 工作流 |
+| API 客户端 | `frontend/radish.console/src/api/clients.ts` | 复用 `@radish/http` 统一请求与错误契约 |
 
 当前预置内部客户端：
 

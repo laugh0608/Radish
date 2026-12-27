@@ -15,7 +15,7 @@
 dotnet test Radish.Api.Tests/Radish.Api.Tests.csproj --no-restore --filter 'FullyQualifiedName~OutboxNativeLoggingTests|FullyQualifiedName~ReliableOutboxJobTest|FullyQualifiedName~ReliableOutboxServiceTest|FullyQualifiedName~ReliableOutboxRepositoryTest|FullyQualifiedName~RuntimeLog|FullyQualifiedName~AttachmentServiceUploadContractTest|FullyQualifiedName~ImageProcessorTest'
 dotnet build Radish.Api/Radish.Api.csproj --no-restore --warnaserror
 npm run check:logging-contract
-rustfmt --edition 2024 --config skip_children=true --check Lib/radish.lib/src/lib.rs
+rustfmt --edition 2024 --config skip_children=true --check lib/radish.lib/src/lib.rs
 npm run check:repo-quality:changed
 git diff --check
 ```
@@ -33,8 +33,8 @@ git diff --check
 当前 Xcode 工具链因许可未确认而无法链接；使用已安装且可运行的独立 Command Line Tools，并仅对本次命令设置 `DEVELOPER_DIR`，没有代接受许可或修改全局 xcode-select。
 
 ```bash
-DEVELOPER_DIR=/Library/Developer/CommandLineTools cargo test --locked --offline --manifest-path Lib/radish.lib/Cargo.toml --target-dir /private/tmp/radish-l2-native-target
-DEVELOPER_DIR=/Library/Developer/CommandLineTools cargo build --locked --offline --manifest-path Lib/radish.lib/Cargo.toml --target-dir /private/tmp/radish-l2-native-target
+DEVELOPER_DIR=/Library/Developer/CommandLineTools cargo test --locked --offline --manifest-path lib/radish.lib/Cargo.toml --target-dir /private/tmp/radish-l2-native-target
+DEVELOPER_DIR=/Library/Developer/CommandLineTools cargo build --locked --offline --manifest-path lib/radish.lib/Cargo.toml --target-dir /private/tmp/radish-l2-native-target
 RADISH_TEST_NATIVE_LIBRARY=/private/tmp/radish-l2-native-target/debug/libradish_lib.dylib dotnet test Radish.Api.Tests/Radish.Api.Tests.csproj --no-restore --filter 'FullyQualifiedName~OutboxNativeLoggingTests'
 ```
 

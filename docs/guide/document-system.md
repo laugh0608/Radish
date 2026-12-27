@@ -132,7 +132,7 @@ maintenance: living
 ### 4.1 目标架构
 
 ```text
-Frontend/radish.client
+frontend/radish.client
 ├─ 公开 /docs
 │  ├─ 固定文档树 / 在线文档树
 │  ├─ 公开搜索
@@ -143,7 +143,7 @@ Frontend/radish.client
 │  └─ 冲突恢复 / 审核时间线 / 正式版本查看
 └─ WebOS 文档应用（历史入口，稳定维护）
 
-Frontend/radish.console
+frontend/radish.console
 └─ Documents
    ├─ 待审队列 / 正式正文与草稿证据
    ├─ RequestChanges / Reject / Apply
@@ -197,13 +197,13 @@ Docs/
   - 通过 `WikiController` 暴露文档接口；
   - Controller 仅负责协调请求与响应，不直接写业务逻辑。
 
-- `Frontend/radish.client`
+- `frontend/radish.client`
   - `src/public/docs/` 承接公开 `/docs` 只读阅读；
   - `src/docs/` 承接正式 Web 作者入口；
   - `src/apps/wiki/` 保留 WebOS 文档应用历史实现；
   - 对外产品名称统一显示为“文档”。
 
-- `Frontend/radish.console`
+- `frontend/radish.console`
   - `src/pages/Documents/` 承接 Console 文档治理页；
   - `src/api/wikiGovernanceApi.ts` 统一封装治理接口调用；
   - 路由权限和按钮权限使用 `CONSOLE_PERMISSIONS.DOCS_*` 系列。

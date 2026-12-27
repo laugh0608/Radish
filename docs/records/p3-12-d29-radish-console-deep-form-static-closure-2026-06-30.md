@@ -12,7 +12,7 @@
 
 ## 代码变更
 
-- 新增 `Frontend/radish.console/src/pages/adminForm.css`，承载后台表单通用的隐藏输入、垂直字段栈、上传预览、表单控件宽度、帮助文本和弹窗 footer 动作布局。
+- 新增 `frontend/radish.console/src/pages/adminForm.css`，承载后台表单通用的隐藏输入、垂直字段栈、上传预览、表单控件宽度、帮助文本和弹窗 footer 动作布局。
 - `ProductForm` 迁出商品图标 / 封面预览、附件隐藏输入、价格 / 库存 / 限购 / 日期 / 排序宽度、未开放商品类型提示和弹窗 footer inline 样式。
 - `CategoryForm` 迁出分类图标 / 封面预览、附件隐藏输入、字段栈和排序控件宽度规则。
 - `StickerForm` 迁出表情图片预览、透明图片 `contain` 展示、字段栈和排序控件宽度规则。
@@ -43,7 +43,7 @@
 - `npm run check:repo-hygiene:changed`
 - `node Scripts/check-repo-hygiene.mjs Docs/records/p3-12-d29-radish-console-deep-form-static-closure-2026-06-30.md`
 - `git diff --check`
-- `rg -n "style=|#[0-9a-fA-F]{3,8}|rgba\\(|rgb\\(" Frontend/radish.console/src/pages/Products/ProductForm.tsx Frontend/radish.console/src/pages/Categories/CategoryForm.tsx Frontend/radish.console/src/pages/Stickers/StickerForm.tsx Frontend/radish.console/src/pages/Stickers/StickerGroupForm.tsx Frontend/radish.console/src/pages/adminForm.css`：无命中
+- `rg -n "style=|#[0-9a-fA-F]{3,8}|rgba\\(|rgb\\(" frontend/radish.console/src/pages/Products/ProductForm.tsx frontend/radish.console/src/pages/Categories/CategoryForm.tsx frontend/radish.console/src/pages/Stickers/StickerForm.tsx frontend/radish.console/src/pages/Stickers/StickerGroupForm.tsx frontend/radish.console/src/pages/adminForm.css`：无命中
 
 ## 下一步
 

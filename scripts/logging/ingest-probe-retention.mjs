@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { retainRuntimeJsonl } from '../../deploy/logging/retain-jsonl.mjs';
-import { serializeRuntimeLogEvent } from '../../Frontend/scripts/logging/runtime-event.mjs';
+import { serializeRuntimeLogEvent } from '../../frontend/scripts/logging/runtime-event.mjs';
 import { readLines, until } from './probe-runtime.mjs';
 
 const day = 86_400_000;

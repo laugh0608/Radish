@@ -135,10 +135,10 @@ Console 权限治理 V1 已完成“页面可见性 + 路由访问边界 + 真�
 
 现状落点：
 
-- `Frontend/radish.console/src/router/routeMeta.ts`
-- `Frontend/radish.console/src/router/index.tsx`
-- `Frontend/radish.console/src/hooks/usePermission.ts`
-- `Frontend/radish.console/src/constants/permissions.ts`
+- `frontend/radish.console/src/router/routeMeta.ts`
+- `frontend/radish.console/src/router/index.tsx`
+- `frontend/radish.console/src/hooks/usePermission.ts`
+- `frontend/radish.console/src/constants/permissions.ts`
 
 ### 4.2 当前后端链路
 

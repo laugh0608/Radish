@@ -34,8 +34,8 @@
 
 ## 验证
 
-- `node --test --test-isolation=none ./Frontend/radish.client/tests/publicSeoStatic.test.ts`
-- `node --test --test-isolation=none ./Frontend/radish.client/tests/authReturnPath.test.ts ./Frontend/radish.client/tests/entryRoute.test.ts ./Frontend/radish.client/tests/realUsagePathContracts.test.ts ./Frontend/radish.client/tests/publicSeoStatic.test.ts`
+- `node --test --test-isolation=none ./frontend/radish.client/tests/publicSeoStatic.test.ts`
+- `node --test --test-isolation=none ./frontend/radish.client/tests/authReturnPath.test.ts ./frontend/radish.client/tests/entryRoute.test.ts ./frontend/radish.client/tests/realUsagePathContracts.test.ts ./frontend/radish.client/tests/publicSeoStatic.test.ts`
 - `npm run build --workspace=radish.client`
 - `npm run check:repo-hygiene:changed`
 - `git diff --check`

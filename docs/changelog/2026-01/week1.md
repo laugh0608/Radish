@@ -357,7 +357,7 @@ Mount → start() 启动连接 → Unmount → cleanup stop() → Re-mount
 4. 添加详细的 JWT 认证调试日志（开发阶段保留）
 5. 映射 NotificationHub 端点到 `/hub/notification`
 
-**前端修复**（`Frontend/radish.client/src/desktop/Shell.tsx`）：
+**前端修复**（`frontend/radish.client/src/desktop/Shell.tsx`）：
 
 使用 `useRef` 跟踪连接状态，延迟 cleanup 执行：
 

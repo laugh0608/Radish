@@ -4,7 +4,7 @@
 
 `@radish/ui` 是 Radish 项目的统一前端 UI 组件库，为所有前端应用（radish.client、radish.console 等）提供一致的组件和工具函数。
 
-> 当前页面只维护高频入口与当前实现口径，不再尝试把所有导出逐项枚举为“完整清单”；更细粒度导出以 `Frontend/radish.ui/src/components/index.ts` 与 `package.json` 为准。
+> 当前页面只维护高频入口与当前实现口径，不再尝试把所有导出逐项枚举为“完整清单”；更细粒度导出以 `frontend/radish.ui/src/components/index.ts` 与 `package.json` 为准。
 
 ### 核心目标
 
@@ -17,7 +17,7 @@
 ## 项目结构
 
 ```
-Frontend/radish.ui/
+frontend/radish.ui/
 ├── src/
 │   ├── api/                  # 仅兼容重导出 @radish/http
 │   ├── components/          # UI 组件
@@ -272,7 +272,7 @@ import { ThemeProvider, antdLocales } from '@radish/ui';
 
 ### 热更新
 
-修改 `Frontend/radish.ui/` 中的代码会自动触发 Vite HMR，无需重启开发服务器。
+修改 `frontend/radish.ui/` 中的代码会自动触发 Vite HMR，无需重启开发服务器。
 
 ### 类型检查
 

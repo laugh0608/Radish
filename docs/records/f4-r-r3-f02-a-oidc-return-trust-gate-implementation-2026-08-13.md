@@ -21,7 +21,7 @@
 
 ## 2. 共享浏览器协议
 
-`Frontend/radish.http/src/oidc-callback.ts` 现在同时拥有 authorize 与 callback 协议事实：
+`frontend/radish.http/src/oidc-callback.ts` 现在同时拥有 authorize 与 callback 协议事实：
 
 1. 使用 Web Crypto 生成 32 字节随机 `state` 和 `code_verifier`，以 SHA-256 派生 S256 `code_challenge`；
 2. 尝试按 client id 写入 `sessionStorage`，绑定 redirect URI 与五分钟有效期，不进入长期存储；

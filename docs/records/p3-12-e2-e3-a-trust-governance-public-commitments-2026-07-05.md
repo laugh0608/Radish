@@ -20,42 +20,42 @@
 
 ### Console 错误恢复与治理任务边界
 
-- `Frontend/radish.console/src/components/NotFound/NotFound.tsx`
+- `frontend/radish.console/src/components/NotFound/NotFound.tsx`
   - 404 页“搜索”动作改为打开既有 `GlobalSearch`，移除仅展示不执行的占位逻辑。
   - 404 文案补充权限入口调整和页面移除场景，避免用户只得到“页面不存在”。
-- `Frontend/radish.console/src/components/ErrorBoundary/ErrorBoundary.tsx`
+- `frontend/radish.console/src/components/ErrorBoundary/ErrorBoundary.tsx`
   - 页面异常生成 `CONSOLE-*` 诊断编号。
   - 日志写入当前路由、错误对象和组件堆栈。
   - UI 提供复制诊断信息、重试、刷新和返回 `/console/` 首页动作。
-- `Frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`
+- `frontend/radish.console/src/pages/Moderation/ModerationPage.tsx`
   - 内容治理页新增“移动视图处理顺序”，将手机视图定位为低风险核对、单项审核、日志复核。
   - 高风险批量策略和复杂权限调整继续桌面优先，不在本批假装完整移动后台。
-- `Frontend/radish.console/src/pages/Moderation/moderationPageHelpers.ts`
+- `frontend/radish.console/src/pages/Moderation/moderationPageHelpers.ts`
   - `Unsupported` 回看状态调整为“未接入回看”，并给出基于快照、举报原因和用户治理记录复核的说明。
 
 ### 公开用户承诺入口
 
-- `Frontend/radish.client/src/public/legal/`
+- `frontend/radish.client/src/public/legal/`
   - 新增 `/legal` 公开用户承诺页，覆盖社区内容规则、公开 / 私域 / Console 可见边界、账号安全、虚拟商品和权益边界、未成年人 / 敏感内容、反馈诊断信息。
-- `Frontend/radish.client/src/public/legalRouteState.ts`
+- `frontend/radish.client/src/public/legalRouteState.ts`
   - 新增 `/legal` 公共路由状态。
-- `Frontend/radish.client/src/public/PublicEntry.tsx`
+- `frontend/radish.client/src/public/PublicEntry.tsx`
   - 将 `/legal` 接入公共壳层。
-- `Frontend/radish.client/src/public/publicHead.ts`
+- `frontend/radish.client/src/public/publicHead.ts`
   - 为 `/legal` 提供正式 title、description、canonical 和 share URL。
-- `Frontend/radish.client/src/public/components/PublicShellHeader.tsx`
-- `Frontend/radish.client/src/components/web-shell/WebShellHeader.tsx`
+- `frontend/radish.client/src/public/components/PublicShellHeader.tsx`
+- `frontend/radish.client/src/components/web-shell/WebShellHeader.tsx`
   - 公共导航与移动公共导航新增“规则”入口。
 - `Docs/guide/user-commitments.md`
   - 新增用户承诺与公开边界说明，作为 `/legal` 页面长期维护口径。
 
 ### 测试覆盖
 
-- `Frontend/radish.client/tests/entryRoute.test.ts`
+- `frontend/radish.client/tests/entryRoute.test.ts`
   - 覆盖 `/legal` 与 `/legal/` 属于公共内容路由。
-- `Frontend/radish.client/tests/realUsagePathContracts.test.ts`
+- `frontend/radish.client/tests/realUsagePathContracts.test.ts`
   - 覆盖 `/legal` public head、canonical 和 share URL。
-- `Frontend/radish.client/tests/publicSeoStatic.test.ts`
+- `frontend/radish.client/tests/publicSeoStatic.test.ts`
   - 覆盖 `/legal` 公共入口、公共导航和 Web 壳层导航契约。
 
 ## 发布前判断

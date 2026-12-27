@@ -106,10 +106,10 @@
 - `Docs/planning/p3-12-web-completion-webos-retirement.md`
 - `Docs/records/p3-12-b3-forum-author-web-plan-2026-06-21.md`
 - `Docs/records/p3-12-b4-doc-author-ownership-plan-2026-06-22.md`
-- `Frontend/radish.client/src/apps/forum/ForumApp.tsx`
-- `Frontend/radish.client/src/apps/forum/views/PostDetailContentView.tsx`
-- `Frontend/radish.client/src/public/forum/PublicForumDetail.tsx`
-- `Frontend/radish.client/src/apps/profile/components/UserInfoCard.tsx`
-- `Frontend/radish.client/src/apps/radish-pit/RadishPitApp.tsx`
-- `Frontend/radish.client/src/me/meRouteState.ts`
-- `Frontend/radish.console/src/pages/Documents/DocumentGovernancePage.tsx`
+- `frontend/radish.client/src/apps/forum/ForumApp.tsx`
+- `frontend/radish.client/src/apps/forum/views/PostDetailContentView.tsx`
+- `frontend/radish.client/src/public/forum/PublicForumDetail.tsx`
+- `frontend/radish.client/src/apps/profile/components/UserInfoCard.tsx`
+- `frontend/radish.client/src/apps/radish-pit/RadishPitApp.tsx`
+- `frontend/radish.client/src/me/meRouteState.ts`
+- `frontend/radish.console/src/pages/Documents/DocumentGovernancePage.tsx`

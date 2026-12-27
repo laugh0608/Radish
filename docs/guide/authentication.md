@@ -270,7 +270,7 @@ Authorization: Bearer {admin_token}
 
 ### 6.1 Web 与 Console
 
-[共享 OIDC 接线](https://github.com/laugh0608/Radish/blob/dev/Frontend/radish.http/src/oidc-callback.ts)从配置的授权服务器基址生成 `/connect/authorize` 和 `/connect/token`。这些固定路径可用时，依赖标准发现的外部客户端仍需单独核对元数据入口。业务 API 统一使用 `@radish/http`。
+[共享 OIDC 接线](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.http/src/oidc-callback.ts)从配置的授权服务器基址生成 `/connect/authorize` 和 `/connect/token`。这些固定路径可用时，依赖标准发现的外部客户端仍需单独核对元数据入口。业务 API 统一使用 `@radish/http`。
 
 ### 6.2 Flutter 原生客户端
 

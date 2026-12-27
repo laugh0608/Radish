@@ -73,7 +73,7 @@
 
 - **技术栈与产品线**：后端 ASP.NET Core 10 + SQLSugar ORM + PostgreSQL（本地默认 SQLite）；前端 React 19 + Vite（Rolldown）+ TypeScript；正式产品线为 Web 与 Flutter Native（`clients/radish.flutter`），多端兼容与弃用边界见[前端多壳层策略](docs/frontend/shell-strategy.md)。
 - **前端布局**：使用 npm workspaces（`radish.http`、`radish.client`、`radish.console`、`radish.ui`），`@radish/ui` 源码直连，`@radish/http` 为统一 API 与类型边界。
-- **后端宿主与扩展**：.NET 业务与宿主项目集中于 `src/`（含 `Radish.Api`、`Radish.Gateway`、`Radish.Auth` 与只读自检/初始化 `Radish.DbMigrate`），测试项目位于 `tests/Radish.Api.Tests`，静态默认资产位于 `assets/defaults/`，Rust 扩展位于 `Lib/radish.lib`。
+- **后端宿主与扩展**：.NET 业务与宿主项目集中于 `src/`（含 `Radish.Api`、`Radish.Gateway`、`Radish.Auth` 与只读自检/初始化 `Radish.DbMigrate`），测试项目位于 `tests/Radish.Api.Tests`，静态默认资产位于 `assets/defaults/`，Rust 扩展位于 `lib/radish.lib`。
 - **后端分层红线**：`Common` 不依赖业务层；Repository 只返回实体，Service 映射 DTO / `Vo`，禁止直接使用 `_repository.Db.Queryable` / `_repository.DbBase.Queryable`。
 - **Controller 与配置红线**：Controller 只注入 Service，不得返回匿名对象或暴露实体；配置仅允许 `appsettings.Shared.json`、宿主 `appsettings.json` 与本地不提交的 `appsettings.Local.json`。
 - **前端调用与主题**：API 调用统一走 `@radish/http`（特例见规范）；环境变量以 `VITE_` 开头并通过 `env.ts` 访问；颜色走语义 token，`radish.client` 支持 `default / guofeng` 主题。

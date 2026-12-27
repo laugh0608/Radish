@@ -322,7 +322,7 @@ ReactionBar 的 `VoIsReacted` 状态在用户 Toggle 操作后**乐观更新本�
 ## 七、前端组件目录总结
 
 ```
-Frontend/
+frontend/
 ├── radish.ui/src/components/
 │   ├── StickerPicker/
 │   │   ├── StickerPicker.tsx           # 主容器（含 Tab、搜索、网格）

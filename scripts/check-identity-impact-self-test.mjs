@@ -9,8 +9,8 @@ import {
 const positiveCases = [
   { file: 'src/Radish.Auth/Controllers/AccountController.cs', reasonKeys: ['auth-protocol-output'] },
   { file: 'src/Radish.Common/HttpContextTool/CurrentUser.cs', reasonKeys: ['identity-runtime'] },
-  { file: 'Frontend/radish.http/src/oidc-callback.ts', reasonKeys: ['official-consumer'] },
-  { file: 'Frontend/radish.console/src/api/moderationApi.ts', reasonKeys: ['external-long-id-contract'] },
+  { file: 'frontend/radish.http/src/oidc-callback.ts', reasonKeys: ['official-consumer'] },
+  { file: 'frontend/radish.console/src/api/moderationApi.ts', reasonKeys: ['external-long-id-contract'] },
   { file: 'clients/radish.flutter/lib/features/forum/data/forum_repository.dart', reasonKeys: ['external-long-id-contract'] },
   { file: 'scripts/check-long-id-safety.mjs', reasonKeys: ['default-flow-asset'] },
   { file: 'tests/Radish.Api.Tests/HttpTest/Radish.Api.AuthFlow.http', reasonKeys: ['official-consumer'] },
@@ -30,8 +30,8 @@ const negativeCases = [
   'scripts/repo-quality-contract.mjs',
   'scripts/check-repo-quality-contract.mjs',
   'scripts/validate-ci.mjs',
-  'Frontend/radish.client/src/pages/Desktop/index.tsx',
-  'Frontend/radish.console/src/pages/Settings/Settings.tsx',
+  'frontend/radish.client/src/pages/Desktop/index.tsx',
+  'frontend/radish.console/src/pages/Settings/Settings.tsx',
   'scripts/collect-changed-files.mjs',
   'README.md',
 ];

@@ -50,7 +50,7 @@
 ## 目录结构
 
 ```text
-Frontend/radish.client/src/apps/chat/
+frontend/radish.client/src/apps/chat/
 ├── ChatApp.tsx
 ├── ChatApp.module.css
 ├── ChatChannelSidebar.tsx
@@ -76,16 +76,16 @@ Frontend/radish.client/src/apps/chat/
 ├── useChatMessageSearch.ts
 ├── useChatReadReceipts.ts
 └── useChatConversationWorkspace.ts
-Frontend/radish.client/src/messages/
+frontend/radish.client/src/messages/
 ├── MessagesApp.tsx
 └── MessagesApp.module.css
-Frontend/radish.client/src/api/
+frontend/radish.client/src/api/
 └── chat.ts
-Frontend/radish.client/src/services/
+frontend/radish.client/src/services/
 └── chatHub.ts
-Frontend/radish.client/src/stores/
+frontend/radish.client/src/stores/
 └── chatStore.ts
-Frontend/radish.client/src/types/
+frontend/radish.client/src/types/
 └── chat.ts
 ```
 

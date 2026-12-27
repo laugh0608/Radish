@@ -152,7 +152,7 @@
    **视觉效果**：当用户获得萝卜币时，显示金币从触发位置飞向余额显示区的动画。
 
    ```tsx
-   // Frontend/radish.client/src/components/CoinAnimation/CoinFlyAnimation.tsx
+   // frontend/radish.client/src/components/CoinAnimation/CoinFlyAnimation.tsx
    import React, { useState, useEffect } from 'react';
    import styles from './CoinFlyAnimation.module.css';
 
@@ -248,7 +248,7 @@
 3. **余额趋势图表（Recharts）**
 
    ```tsx
-   // Frontend/radish.client/src/apps/profile/components/CoinBalanceChart.tsx
+   // frontend/radish.client/src/apps/profile/components/CoinBalanceChart.tsx
    import React, { useEffect, useState } from 'react';
    import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
    import { getCoinBalanceHistory } from '@/api/coin';
@@ -318,7 +318,7 @@
 4. **Toast 通知组件**
 
    ```tsx
-   // Frontend/radish.client/src/components/CoinToast/CoinToast.tsx
+   // frontend/radish.client/src/components/CoinToast/CoinToast.tsx
    import React from 'react';
    import { Toast } from '@radish/ui';
    import styles from './CoinToast.module.css';
@@ -370,7 +370,7 @@
 5. **萝卜币钱包页面（完整示例）**
 
    ```tsx
-   // Frontend/radish.client/src/apps/profile/pages/CoinWallet.tsx
+   // frontend/radish.client/src/apps/profile/pages/CoinWallet.tsx
    import React from 'react';
    import { useCoinBalance } from '@/hooks/useCoinBalance';
    import { CoinBalanceChart } from '../components/CoinBalanceChart';

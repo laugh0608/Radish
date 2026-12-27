@@ -6,7 +6,7 @@
 
 | 提交 | 代码与文档对照 |
 | --- | --- |
-| `c7509af5` | [Rust 图片扩展](../../Lib/radish.lib/Cargo.toml)将 `serde_json` 精确固定到 `1.0.157`。[锁文件](../../Lib/radish.lib/Cargo.lock)仅更新该项的版本与摘要，[依赖专题](../features/rust-image-processing-dependency-proposal.md)已登记三项公告。 |
+| `c7509af5` | [Rust 图片扩展](../../lib/radish.lib/Cargo.toml)将 `serde_json` 精确固定到 `1.0.157`。[锁文件](../../lib/radish.lib/Cargo.lock)仅更新该项的版本与摘要，[依赖专题](../features/rust-image-processing-dependency-proposal.md)已登记三项公告。 |
 | `5ad68389` | [共享运行日志策略](../../src/Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json)补齐 025–030 六个固定 ID，覆盖论坛列表索引、三项徽章、API Key 和农场。只改日志字段枚举，迁移实现、顺序与账本不变。将登记步骤和注册表测试补入[数据库变更流程](../guide/database-schema-change-governance.md#标准流程)。 |
 | `d83c8ffb` | PR #79 将 `dev@5ad68389` 合入 `master@60bfa88d`。合并结果与开发侧父提交的文件树一致。两条本地远端跟踪分支都指向合并提交，后续开发从该点继续。社区徽章、农场、公开 Wiki API Key 试点及 macOS 双实例等前期成果包含在此批。 |
 

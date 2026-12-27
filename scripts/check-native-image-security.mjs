@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 
-const metadata = spawnSync('cargo', ['metadata', '--manifest-path', 'Lib/radish.lib/Cargo.toml', '--locked', '--format-version', '1'],
+const metadata = spawnSync('cargo', ['metadata', '--manifest-path', 'lib/radish.lib/Cargo.toml', '--locked', '--format-version', '1'],
   { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
 if (metadata.error || metadata.status !== 0) throw new Error('Cannot read locked native dependency graph');
 const packages = JSON.parse(metadata.stdout).packages.filter(pkg => pkg.source?.startsWith('registry+'));

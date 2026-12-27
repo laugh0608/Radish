@@ -32,7 +32,7 @@ maintenance: living
 
 ##### 10.5.2 当前 head 契约
 
-`Frontend/radish.client/src/public/PublicHeadLifecycle.tsx` 是公开壳层 head 和 JSON-LD 的唯一运行时 DOM writer，`publicHead.ts` 和 `publicStructuredData.ts` 只提供构建与 DOM helper。公开页面进入或路由切换时，owner 先按当前 UI locale 写入路由基线；搜索词、分类、标签、榜单类型、商品、文档、帖子与用户名称等用户或运营内容保留原文。页面取得真实数据后只通过 `usePublicHeadSnapshot()` 提交 data-driven 快照：集合页可只覆盖 head，详情页同时提交 head + JSON-LD；任何页面都不得直接写 `document.head` 或 `document.title`。owner 统一维护：
+`frontend/radish.client/src/public/PublicHeadLifecycle.tsx` 是公开壳层 head 和 JSON-LD 的唯一运行时 DOM writer，`publicHead.ts` 和 `publicStructuredData.ts` 只提供构建与 DOM helper。公开页面进入或路由切换时，owner 先按当前 UI locale 写入路由基线；搜索词、分类、标签、榜单类型、商品、文档、帖子与用户名称等用户或运营内容保留原文。页面取得真实数据后只通过 `usePublicHeadSnapshot()` 提交 data-driven 快照：集合页可只覆盖 head，详情页同时提交 head + JSON-LD；任何页面都不得直接写 `document.head` 或 `document.title`。owner 统一维护：
 
 - `document.title`
 - `meta[name="description"]`
@@ -44,7 +44,7 @@ maintenance: living
 - 可选 `meta[property="og:image"]`
 - `meta[name="twitter:card"]`、title / description 与可选 image
 
-`Frontend/radish.client/index.html` 只提供 SPA 首包的中文语言、站点默认 title、description 与 Open Graph 基线；页面级标题、摘要、canonical 和分享 URL 由运行时 head helper 根据公开路由补齐。
+`frontend/radish.client/index.html` 只提供 SPA 首包的中文语言、站点默认 title、description 与 Open Graph 基线；页面级标题、摘要、canonical 和分享 URL 由运行时 head helper 根据公开路由补齐。
 
 公开壳层离开时，owner 必须清理 canonical、公开路由 Open Graph / Twitter 状态和 JSON-LD，并恢复站点级 title / description 基线，避免私域页面继承上一个公开详情的元信息。
 
@@ -92,7 +92,7 @@ API 侧根据 `GatewayService:PublicUrl` / `RADISH_PUBLIC_URL` 生成公开 cano
 
 ##### 10.5.4 结构化数据
 
-`Frontend/radish.client/src/public/publicStructuredData.ts` 负责运行时 JSON-LD 的构建与 DOM helper；实际注入、替换和清理由 `PublicHeadLifecycle` 与同一份页面快照协调。
+`frontend/radish.client/src/public/publicStructuredData.ts` 负责运行时 JSON-LD 的构建与 DOM helper；实际注入、替换和清理由 `PublicHeadLifecycle` 与同一份页面快照协调。
 
 - 公开集合页：`discover / leaderboard / forum / forum tag / docs / shop` 的非详情路由输出 `CollectionPage`；其他公开非详情路由输出 `WebPage`。fallback JSON-LD 必须复用 owner 最终解析的本地化 head，保证 `name / description` 与页面当前语言一致。
 - forum detail：输出 `BlogPosting`，优先使用 `PostVo.VoPublicId` canonical。
@@ -103,7 +103,7 @@ API 侧根据 `GatewayService:PublicUrl` / `RADISH_PUBLIC_URL` 生成公开 cano
 
 ##### 10.5.5 robots 与动态 sitemap
 
-- `Frontend/radish.client/public/robots.txt` 仍作为静态抓取入口约束，允许公开内容壳层，禁止 Console、认证回调、桌面工作台和登录后治理类路径，并指向公开域名下 `/sitemap.xml`。
+- `frontend/radish.client/public/robots.txt` 仍作为静态抓取入口约束，允许公开内容壳层，禁止 Console、认证回调、桌面工作台和登录后治理类路径，并指向公开域名下 `/sitemap.xml`。
 - `/sitemap.xml` 与 `/sitemaps/{fileName}` 当前由 Gateway 高优先级路由转发到 API，不应被前端 SPA catch-all 覆盖。
 - API 输出 sitemap index 与 `static / forum / tags / docs / shop` 分片；forum 优先使用 `/forum/post/{VoPublicId}`，tags 只收录具备公开帖子的可用 canonical 标签，docs 使用 `/docs/{slug}`，shop 使用 `/shop/product/{productId}`。
 - sitemap `<loc>` 必须使用公开 Gateway origin。配置优先使用 `GatewayService:PublicUrl` / `RADISH_PUBLIC_URL`；经 Gateway 转发到 API 时，允许使用安全的 `X-Forwarded-Proto / X-Forwarded-Host` 回推公开 origin。

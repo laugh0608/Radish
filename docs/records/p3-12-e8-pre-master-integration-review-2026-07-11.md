@@ -18,7 +18,7 @@
 
 | 范围 | 文件数 | 主要内容 |
 | --- | ---: | --- |
-| `Frontend/` | 150 | 正式 Web public / private / author 路径、WebOS 收束、Console 治理与移动任务流、共享 Markdown 安全能力 |
+| `frontend/` | 150 | 正式 Web public / private / author 路径、WebOS 收束、Console 治理与移动任务流、共享 Markdown 安全能力 |
 | `Docs/` | 96 | P3-12-D 至 E8 设计、规划、验收与发布工程口径 |
 | `output/` | 27 | 已提交的阶段性 PC / mobile 验收截图证据 |
 | 后端与测试 | 47 | API 暴露面删除、JWT audience、Auth transport / forwarded proto、通知与生产表面契约 |

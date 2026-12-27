@@ -9,7 +9,7 @@ maintenance: frozen
 
 **评估日期**: 2025-12-14
 **评估方式**: 代码审查（WSL 环境限制无法实际运行前端）
-**文件**: `Frontend/radish.client/src/apps/forum/ForumApp.tsx` (513 行)
+**文件**: `frontend/radish.client/src/apps/forum/ForumApp.tsx` (513 行)
 
 ---
 
@@ -273,7 +273,7 @@ pwsh ./start.ps1  # 选择 10 (Start ALL)
 # 2. 等待所有服务启动完成
 
 # 3. 在宿主机（非 WSL）启动前端
-cd Frontend/radish.client
+cd frontend/radish.client
 npm run dev
 
 # 4. 访问 http://localhost:3000

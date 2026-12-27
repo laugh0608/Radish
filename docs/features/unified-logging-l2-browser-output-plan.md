@@ -24,7 +24,7 @@ AST 定位当前两套应用直接使用 `log / logger` 的调用共 484 处（C
 
 ## 2. 公共实现与改动范围
 
-1. 公共安全处理和输出工厂放在现有 `Frontend/radish.http/src/`，通过新增 `@radish/http/logging` 子路径导出；不新增 workspace、包或外部依赖。该子路径保持纯 TypeScript，不引用 React、应用 env、Node 宿主或 HTTP 请求初始化。
+1. 公共安全处理和输出工厂放在现有 `frontend/radish.http/src/`，通过新增 `@radish/http/logging` 子路径导出；不新增 workspace、包或外部依赖。该子路径保持纯 TypeScript，不引用 React、应用 env、Node 宿主或 HTTP 请求初始化。
 2. Client / Console 的 `utils/logger.ts` 只负责绑定固定应用来源、各自事件目录和 env 模式。两份 `utils/logSanitizer.ts` 移除重复实现；若保留既有导入路径，仅作明确的迁移重导出，不形成三套策略。
 3. `client.ts`、`error-handler.ts` 直接使用同包公共输出；共享 HTTP 的五个错误事件不依赖应用初始化顺序，不增加 HTTP 客户端配置或全局可变诊断开关。
 4. 为两套应用建立经过审阅的固定事件目录：只收录当前调用实际使用的安全固定标签、说明及必要字段规则。提取脚本可用于列清单，不得直接把全仓字符串或翻译资源自动当作可信模板。

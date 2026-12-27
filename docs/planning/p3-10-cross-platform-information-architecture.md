@@ -61,8 +61,8 @@ status: done
 
 | 缺口 | 源码现状 | 开发判断 |
 | --- | --- | --- |
-| `/discover` 仍是公开聚合页 | `Frontend/radish.client/src/public/discover/PublicDiscoverApp.tsx` 当前只拉取少量最新帖子、公开文档和商品，并以 hero / 路由卡片组织首屏 | `P3-10-B1` 应优先把默认入口改造成内容流，而不是继续扩展导航卡片 |
-| 公开主页仍依赖用户 LongId | `Frontend/radish.client/src/api/user.ts` 的公开资料、公开帖子和公开评论接口仍以 `LongId` 作为输入 | `P3-10-B3` 应先处理 `User.PublicId` 与兼容路由，支撑个人圈子和分享回流 |
+| `/discover` 仍是公开聚合页 | `frontend/radish.client/src/public/discover/PublicDiscoverApp.tsx` 当前只拉取少量最新帖子、公开文档和商品，并以 hero / 路由卡片组织首屏 | `P3-10-B1` 应优先把默认入口改造成内容流，而不是继续扩展导航卡片 |
+| 公开主页仍依赖用户 LongId | `frontend/radish.client/src/api/user.ts` 的公开资料、公开帖子和公开评论接口仍以 `LongId` 作为输入 | `P3-10-B3` 应先处理 `User.PublicId` 与兼容路由，支撑个人圈子和分享回流 |
 | 评论缺少 post 级实时组 | 当前只映射 `/hub/notification` 和 `/hub/chat`，评论提交仍通过 REST 后刷新 | `P3-10-B4` 可复用 `ChatHub` 的分组、typing 和客户端连接模式，新增评论实时事件 |
 | 神评 / 沙发展示口径不稳 | 后端支持同赞数多条 current，高赞并列会被记录；前端默认只置顶一个并按最新优先 | `P3-10-B5` 需要稳定窗口、并列展示、替换阈值和奖励幂等，不按简单定期刷新处理 |
 | Token idle 规则缺失 | 前端只基于 token 过期 / 即将刷新和 foreground revalidate 判断登录态 | `P3-10-B6` 需要前端活跃记录与后端 refresh / session 校验共同生效 |
@@ -211,7 +211,7 @@ Web UI 改造的公开入口可参考 MiMo Code 的淡雅古风视觉气质，�
 - `评论 Hub`：公开帖子详情 `/forum/post/pst_019ea24e37ae7f75afd6503c88d01d3a` 正常加载，评论区显示 6 条讨论；`/hub/comment/negotiate` 与 `/hub/comment` 经 Gateway 建立连接，API 端 token 校验通过。
 - `Console /console/login?auto=1&reason=idle`：在 Chrome 现有 Auth 会话仍存在时会立即进入 `radish-console` 授权确认页。这符合 idle 退出不调用 `endsession` 的口径，但不会停留在 Console 登录页展示 idle 原因。
 - `验证限制`：本轮因 in-app Browser 触发 GPU 异常改用 Chrome 插件；Chrome 插件没有视口 / DPR 控制能力，无法按 `390x844 @ DPR 3` 做严格移动端 smoke。真实 7 天 idle 过期无法通过等待完成，也未通过篡改 Chrome storage 制造结果；由 `IdleSessionPolicyTest` 和 `authSession.test.ts` 覆盖服务端 / 前端判定逻辑。
-- `精准验证`：`dotnet test Radish.Api.Tests --filter FullyQualifiedName~IdleSessionPolicyTest` 通过 5 个测试；`node --test --test-isolation=none Frontend/radish.client/tests/authSession.test.ts` 通过 8 个测试。`dotnet test` 仅出现既有 `CoinController` XML 注释 warning。
+- `精准验证`：`dotnet test Radish.Api.Tests --filter FullyQualifiedName~IdleSessionPolicyTest` 通过 5 个测试；`node --test --test-isolation=none frontend/radish.client/tests/authSession.test.ts` 通过 8 个测试。`dotnet test` 仅出现既有 `CoinController` XML 注释 warning。
 
 本轮未发现新的 B6 代码阻断。移动 DPR 视图、真实 7 天 idle 等待、Hub 停连与评论匿名恢复的完整运行时回归，保留到工具条件满足或发布候选前批次级复核。
 
@@ -268,7 +268,7 @@ Gateway 真实复核已覆盖 PC `1318x809 @ DPR 2` 和移动 `412x915 @ DPR 3.5
 4. 需要多窗口、桌面工作台或开发者工具语义的能力，保留在 `/desktop`。
 5. 只是 WebOS 历史形态遗留、没有当前真实使用价值的能力，不进入迁移批次。
 
-当前源码入口以 `Frontend/radish.client/src/desktop/AppRegistry.tsx` 为准，首轮决策表如下：
+当前源码入口以 `frontend/radish.client/src/desktop/AppRegistry.tsx` 为准，首轮决策表如下：
 
 | WebOS 应用 | 现有覆盖 | 当前决策 | 首批处理 |
 | --- | --- | --- | --- |

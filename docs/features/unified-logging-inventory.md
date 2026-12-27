@@ -37,8 +37,8 @@
 | DbMigrate | 自建 HostApplicationBuilder，未接统一 Serilog；seed / runner / doctor 多处裸打印 | 引导期统一入口，区分报告结果与诊断日志，不破坏退出码 |
 | API 异常处理 | 自有 handler 对业务 4xx Warning、5xx Error；使用 TraceIdentifier 命名 TraceId | 明确 requestId / traceId，按可操作性分类 4xx，核对框架重复输出 |
 | 后台任务 | 如 FileCleanup / CommentHighlight 多次 Info，含无工作量、逐文件、批次信息 | 一次运行总结；错误保留对象标识及任务关联 |
-| `Frontend/scripts/serve-static.mjs` | Node 静态宿主默认 logger 为 console，有自定义安全字符串处理 | 复用统一 JSON schema / 三级策略，不按 Nginx 模板假设接入 |
-| `Lib/radish.lib/src/lib.rs` | FFI 错误使用 eprintln，包括路径 / 水印 / hash 失败 | 宿主一次记录，评估错误返回契约，不擅自改变 ABI |
+| `frontend/scripts/serve-static.mjs` | Node 静态宿主默认 logger 为 console，有自定义安全字符串处理 | 复用统一 JSON schema / 三级策略，不按 Nginx 模板假设接入 |
+| `lib/radish.lib/src/lib.rs` | FFI 错误使用 eprintln，包括路径 / 水印 / hash 失败 | 宿主一次记录，评估错误返回契约，不擅自改变 ABI |
 
 ## 3. 隐私、审计与客户端
 

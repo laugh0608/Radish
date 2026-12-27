@@ -32,18 +32,18 @@
 
 ## 代码范围
 
-- `Frontend/radish.client/src/public/discover/PublicDiscoverApp.module.css`
-- `Frontend/radish.client/src/public/forum/PublicForumApp.module.css`
-- `Frontend/radish.client/src/public/docs/PublicDocsApp.module.css`
-- `Frontend/radish.client/src/public/shop/PublicShopApp.module.css`
-- `Frontend/radish.client/src/public/leaderboard/PublicLeaderboardApp.module.css`
-- `Frontend/radish.client/src/public/profile/PublicProfileApp.module.css`
-- `Frontend/radish.client/src/apps/forum/components/PostCard.module.css`
-- `Frontend/radish.client/src/apps/forum/components/PostDetail.module.css`
-- `Frontend/radish.client/src/apps/forum/components/CommentNode.module.css`
-- `Frontend/radish.client/src/apps/forum/components/PostQuickReplyWall.module.css`
-- `Frontend/radish.client/src/apps/shop/pages/ShopHome.module.css`
-- `Frontend/radish.client/src/apps/shop/pages/ProductList.module.css`
+- `frontend/radish.client/src/public/discover/PublicDiscoverApp.module.css`
+- `frontend/radish.client/src/public/forum/PublicForumApp.module.css`
+- `frontend/radish.client/src/public/docs/PublicDocsApp.module.css`
+- `frontend/radish.client/src/public/shop/PublicShopApp.module.css`
+- `frontend/radish.client/src/public/leaderboard/PublicLeaderboardApp.module.css`
+- `frontend/radish.client/src/public/profile/PublicProfileApp.module.css`
+- `frontend/radish.client/src/apps/forum/components/PostCard.module.css`
+- `frontend/radish.client/src/apps/forum/components/PostDetail.module.css`
+- `frontend/radish.client/src/apps/forum/components/CommentNode.module.css`
+- `frontend/radish.client/src/apps/forum/components/PostQuickReplyWall.module.css`
+- `frontend/radish.client/src/apps/shop/pages/ShopHome.module.css`
+- `frontend/radish.client/src/apps/shop/pages/ProductList.module.css`
 
 ## 保持不变
 

@@ -2,7 +2,7 @@
 
 > 日期：2026-06-30（Asia/Shanghai）
 >
-> 范围：`Frontend/radish.console/src/pages/Roles/RoleList.tsx`、`Frontend/radish.console/src/pages/Roles/RolePermissionPage.tsx` 及对应 CSS。
+> 范围：`frontend/radish.console/src/pages/Roles/RoleList.tsx`、`frontend/radish.console/src/pages/Roles/RolePermissionPage.tsx` 及对应 CSS。
 
 ## 目标
 

@@ -9,15 +9,15 @@ const scriptPath = fileURLToPath(import.meta.url);
 const defaultRootDir = path.resolve(path.dirname(scriptPath), '..');
 const productPackageJsonFiles = [
   'package.json',
-  'Frontend/radish.http/package.json',
-  'Frontend/radish.client/package.json',
-  'Frontend/radish.console/package.json',
-  'Frontend/radish.ui/package.json',
+  'frontend/radish.http/package.json',
+  'frontend/radish.client/package.json',
+  'frontend/radish.console/package.json',
+  'frontend/radish.ui/package.json',
 ];
 const workspacePackagePaths = productPackageJsonFiles.slice(1).map((file) => path.dirname(file));
 const obsoleteWorkspaceLocks = [
-  'Frontend/radish.client/package-lock.json',
-  'Frontend/radish.console/package-lock.json',
+  'frontend/radish.client/package-lock.json',
+  'frontend/radish.console/package-lock.json',
 ];
 const productVersionPattern = /^\d{2}\.(?:[1-9]|1[0-2])\.(?:[1-9]\d*)$/;
 const releaseTagPattern = /^v(?<productVersion>\d{2}\.(?:[1-9]|1[0-2])\.(?:[1-9]\d*))(?<hotfix>\.(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|[1-9]\d))?-(?<track>dev|test|release)$/;
@@ -176,8 +176,8 @@ export function checkVersionContract({ rootDir = defaultRootDir, tag = null } = 
   }
 
   expectEqual(
-    'Lib/radish.lib/Cargo.toml#package.version',
-    readCargoPackageVersion(readText(rootDir, 'Lib/radish.lib/Cargo.toml')),
+    'lib/radish.lib/Cargo.toml#package.version',
+    readCargoPackageVersion(readText(rootDir, 'lib/radish.lib/Cargo.toml')),
     expectedProductVersion,
   );
   expectEqual(
@@ -251,7 +251,7 @@ export function syncVersionContract({ rootDir = defaultRootDir } = {}) {
   }
   writeText(rootDir, 'Directory.Build.props', buildProps);
 
-  for (const relativePath of ['Lib/radish.lib/Cargo.toml']) {
+  for (const relativePath of ['lib/radish.lib/Cargo.toml']) {
     const contents = readText(rootDir, relativePath);
     writeText(
       rootDir,
