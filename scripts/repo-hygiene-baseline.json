@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "issues": [
+    {
+      "file": "docs/changelog/2026-01/week1.md",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "docs/changelog/2026-01/week4.md",
+      "issue": "包含 Unicode 替换字符（U+FFFD），疑似已有乱码。"
+    },
+    {
+      "file": "docs/changelog/2026-01/week4.md",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "docs/guide/hangfire-scheduled-jobs.md",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "docs/guide/radish-pit-system.md",
+      "issue": "文件末尾缺少换行。"
+    },
+    {
+      "file": "tsconfig.base.json",
+      "issue": "文件末尾缺少换行。"
+    }
+  ]
+}

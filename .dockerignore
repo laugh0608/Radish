@@ -21,8 +21,8 @@
 **/obj
 DataBases
 Logs
-Frontend/**/dist
-Frontend/**/.vite
+frontend/**/dist
+frontend/**/.vite
 **/secrets.dev.yaml
 **/values.dev.yaml
 README.md
@@ -33,23 +33,23 @@ README.md
 !.git/refs/heads/**
 
 # Deployment state must never enter the image build context.
-Deploy/data
-Deploy/logs
-Deploy/backups
+deploy/data
+deploy/logs
+deploy/backups
 DeployData
 DeployBackups
 
 # Native artifacts are built for the container target, never copied from the host.
-Lib/radish.lib/target
+lib/radish.lib/target
 artifacts
 .tmp
-Clients/radish.flutter/build
-Clients/radish.flutter/.dart_tool
-Clients/radish.flutter/android/.gradle
-Clients/radish.flutter/ios/Pods
-Clients/radish.flutter/macos/Pods
-Docs/.vitepress/dist
-Docs/.vitepress/cache
+clients/radish.flutter/build
+clients/radish.flutter/.dart_tool
+clients/radish.flutter/android/.gradle
+clients/radish.flutter/ios/Pods
+clients/radish.flutter/macos/Pods
+docs/.vitepress/dist
+docs/.vitepress/cache
 # Host credentials and overrides are never production build inputs.
 **/appsettings.Local.json
 **/.env.local

@@ -1,5 +1,5 @@
 ## Line endings normalization
-# UTF-8 validity and BOM hygiene are enforced by Scripts/check-repo-hygiene.mjs
+# UTF-8 validity and BOM hygiene are enforced by scripts/check-repo-hygiene.mjs
 # Default to LF on checkout/commit for all text files
 * text=auto eol=lf
 
@@ -45,5 +45,8 @@
 
 # Repository asset checks
 /.radish-assets/* text eol=lf
+/.radish-size/* text eol=lf
+/.radish-layout/check.sh text eol=lf
+/.radish-layout/policy.tsv text eol=lf
 /.githooks/pre-commit text eol=lf
 /.githooks/pre-push text eol=lf

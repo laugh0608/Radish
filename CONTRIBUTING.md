@@ -4,12 +4,14 @@
 
 ## 开始之前
 
+项目现处于长期维护与观察期。请优先提供可复现的故障、受影响的版本与平台、预期结果和脱敏证据。功能建议请说明谁在什么场景遇到了什么困难，待维护者确认范围后再开始实现。提交建议不代表已排期。
+
 建议按以下顺序阅读：
 
-1. [当前进行中](Docs/planning/current.md)
-2. [文档入口](Docs/README.md)
-3. [架构规范](Docs/architecture/specifications.md)
-4. [验证基线](Docs/guide/validation-baseline.md)
+1. [当前进行中](docs/planning/current.md)
+2. [文档入口](docs/README.md)
+3. [架构规范](docs/architecture/specifications.md)
+4. [验证基线](docs/guide/validation-baseline.md)
 5. 与改动直接相关的专题文档
 
 同时请确认：
@@ -32,7 +34,7 @@
 
 ## 实现与文档要求
 
-- `Docs/` 是项目文档唯一真相源。长期功能、重要页面、跨模块能力或阶段性目标进入实现前，应先确认对应专题文档存在且边界清楚。
+- `docs/` 是项目文档唯一真相源。长期功能、重要页面、跨模块能力或阶段性目标进入实现前，应先确认对应专题文档存在且边界清楚。
 - 后端保持 `Controller -> Service -> Repository` 分层：Controller 不直接注入仓储，Repository 返回实体，Service 对外映射为 `Vo`。
 - 前端统一使用 `@radish/http` 访问 API，通用组件优先放入 `@radish/ui`；不要新增平行的 HTTP 封装或无真实复用价值的抽象。
 - Web 是优先产品线并覆盖 PC / mobile 浏览器；Flutter Native 是次级原生产品线。已弃用的 Tauri 资产不进入常规开发、构建和验收范围。
@@ -44,7 +46,7 @@
 
 ## 本地验证
 
-验证应与改动风险匹配，并以[验证基线](Docs/guide/validation-baseline.md)为准。常用入口包括：
+验证应与改动风险匹配，并以[验证基线](docs/guide/validation-baseline.md)为准。常用入口包括：
 
 ```bash
 # 文档或小型配置变更
@@ -62,7 +64,7 @@ npm run validate:identity
 npm run validate:candidate
 ```
 
-按改动范围也可以执行 `dotnet test Radish.Api.Tests`、`npm run type-check`、`npm run lint` 或对应 workspace 的测试与构建。真实页面联调和浏览器 smoke 不作为每次提交的默认步骤；成组功能准备验收时，应按[浏览器 Smoke 规则](Docs/guide/browser-smoke.md)通过 Gateway 同时复核 PC 与移动端视图。
+按改动范围也可以执行 `dotnet test tests/Radish.Api.Tests`、`npm run type-check`、`npm run lint` 或对应 workspace 的测试与构建。真实页面联调和浏览器 smoke 不作为每次提交的默认步骤；成组功能准备验收时，应按[浏览器 Smoke 规则](docs/guide/browser-smoke.md)通过 Gateway 同时复核 PC 与移动端视图。
 
 Pull Request 只记录实际执行过的验证。未执行、因环境受阻、被测试条件跳过或需要人工完成的项目必须显式说明，不得把静态检查、SQLite 结果或模拟结果写成 PostgreSQL、运行态或生产环境已经验证。
 

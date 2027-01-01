@@ -16,24 +16,24 @@
     <File Path="tsconfig.base.json" />
   </Folder>
   <Folder Name="/Test/">
-    <Project Path="Radish.Api.Tests\Radish.Api.Tests.csproj" />
+    <Project Path="tests\Radish.Api.Tests\Radish.Api.Tests.csproj" />
   </Folder>
-  <Project Path="Radish.Api/Radish.Api.csproj" />
-  <Project Path="Radish.Auth.Migrations.PostgreSql/Radish.Auth.Migrations.PostgreSql.csproj" />
-  <Project Path="Radish.Auth.Migrations.Sqlite/Radish.Auth.Migrations.Sqlite.csproj" />
-  <Project Path="Radish.Auth.Persistence/Radish.Auth.Persistence.csproj" />
-  <Project Path="Radish.Auth/Radish.Auth.csproj" />
-  <Project Path="Radish.Common/Radish.Common.csproj" />
-  <Project Path="Radish.Core/Radish.Core.csproj" />
-  <Project Path="Radish.DbMigrate/Radish.DbMigrate.csproj" />
-  <Project Path="Radish.Extension.Log/Radish.Extension.Log.csproj" />
-  <Project Path="Radish.Extension/Radish.Extension.csproj" />
-  <Project Path="Radish.Gateway/Radish.Gateway.csproj" />
-  <Project Path="Radish.Infrastructure/Radish.Infrastructure.csproj" />
-  <Project Path="Radish.IRepository/Radish.IRepository.csproj" />
-  <Project Path="Radish.IService/Radish.IService.csproj" />
-  <Project Path="Radish.Model/Radish.Model.csproj" />
-  <Project Path="Radish.Repository/Radish.Repository.csproj" />
-  <Project Path="Radish.Service/Radish.Service.csproj" />
-  <Project Path="Radish.Shared/Radish.Shared.csproj" />
+  <Project Path="src/Radish.Api/Radish.Api.csproj" />
+  <Project Path="src/Radish.Auth.Migrations.PostgreSql/Radish.Auth.Migrations.PostgreSql.csproj" />
+  <Project Path="src/Radish.Auth.Migrations.Sqlite/Radish.Auth.Migrations.Sqlite.csproj" />
+  <Project Path="src/Radish.Auth.Persistence/Radish.Auth.Persistence.csproj" />
+  <Project Path="src/Radish.Auth/Radish.Auth.csproj" />
+  <Project Path="src/Radish.Common/Radish.Common.csproj" />
+  <Project Path="src/Radish.Core/Radish.Core.csproj" />
+  <Project Path="src/Radish.DbMigrate/Radish.DbMigrate.csproj" />
+  <Project Path="src/Radish.Extension.Log/Radish.Extension.Log.csproj" />
+  <Project Path="src/Radish.Extension/Radish.Extension.csproj" />
+  <Project Path="src/Radish.Gateway/Radish.Gateway.csproj" />
+  <Project Path="src/Radish.Infrastructure/Radish.Infrastructure.csproj" />
+  <Project Path="src/Radish.IRepository/Radish.IRepository.csproj" />
+  <Project Path="src/Radish.IService/Radish.IService.csproj" />
+  <Project Path="src/Radish.Model/Radish.Model.csproj" />
+  <Project Path="src/Radish.Repository/Radish.Repository.csproj" />
+  <Project Path="src/Radish.Service/Radish.Service.csproj" />
+  <Project Path="src/Radish.Shared/Radish.Shared.csproj" />
 </Solution>

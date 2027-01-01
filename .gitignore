@@ -69,8 +69,8 @@ artifacts/
 *.tmp
 *.tmp_proj
 *.log
-!Radish.Extension.Log/.gitkeep
-!Radish.Extension.Log/
+!src/Radish.Extension.Log/.gitkeep
+!src/Radish.Extension.Log/
 *.vspscc
 *.vssscc
 .builds
@@ -200,8 +200,8 @@ ClientBin/
 *.dbmdl
 *.dbproj.schemaview
 *.pfx
-!Certs/dev-auth-cert.pfx
-!Certs/dev-gateway-cert.pfx
+!certs/dev-auth-cert.pfx
+!certs/dev-gateway-cert.pfx
 *.publishsettings
 node_modules/
 orleans.codegen.cs
@@ -273,6 +273,7 @@ paket-files/
 
 # JetBrains Rider
 **/.idea/
+.run/
 *.sln.iml
 
 # ABP Studio
@@ -298,22 +299,14 @@ tempkey.jwk
 *.db-wal
 *.db-journal
 
-# DataBases directory
-DataBases/**
-!DataBases/**/
-!DataBases/README.md
-!DataBases/Uploads/DefaultAvatars/.gitkeep
-!DataBases/Uploads/DefaultAvatars/*
-!DataBases/Uploads/DefaultShopImage/.gitkeep
-!DataBases/Uploads/DefaultShopImage/*
-!DataBases/Uploads/DefaultIco/.gitkeep
-!DataBases/Uploads/DefaultIco/*
+# DataBases directory (pure local runtime data)
+DataBases/
 
 # Deployment runtime data
 DeployData/**
-/Deploy/data/
-/Deploy/logs/
-/Deploy/backups/
+/deploy/data/
+/deploy/logs/
+/deploy/backups/
 
 # Environment files
 .env

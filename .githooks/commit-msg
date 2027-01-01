@@ -8,4 +8,4 @@ if [ -z "$repo_root" ]; then
 fi
 
 cd "$repo_root" || exit 1
-node Scripts/validate-commit-message.mjs "$1"
+node scripts/validate-commit-message.mjs "$1"
