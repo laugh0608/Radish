@@ -45,7 +45,7 @@ configureApiClient({
 | 字段 | 作用 |
 | --- | --- |
 | `baseUrl` | 相对 API 路径的统一前缀 |
-| `timeout` | 请求超时毫秒数，默认 `30000` |
+| `timeout` | 业务 API 请求超时毫秒数，默认 `30000`。[OIDC 授权码换取令牌](../guide/authentication-service.md#oidc-exchange-timeout)单独限时 15 秒，含正文读取 |
 | `getToken` | 在 `withAuth=true` 时提供 Bearer Token |
 | `acquireSessionToken / recoverSessionToken` | 宿主的同源会话令牌获取与 401 恢复入口 |
 | `getLanguage` | 提供当前请求语言；客户端在未显式覆盖时写入 `Accept-Language` |

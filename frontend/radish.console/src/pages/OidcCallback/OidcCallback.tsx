@@ -55,6 +55,7 @@ export function OidcCallback() {
             return i18n.t('console.callback.authorizationError');
           },
           tokenRequestNetworkErrorMessage: i18n.t('console.callback.tokenRequestNetworkError'),
+          tokenRequestTimeoutMessage: i18n.t('console.callback.tokenRequestTimeout'),
           invalidTokenResponseMessage: i18n.t('console.callback.invalidTokenResponse'),
           missingAccessTokenMessage: i18n.t('console.callback.missingAccessToken'),
           buildTokenRequestFailedMessage: ({ status, statusText }) => (

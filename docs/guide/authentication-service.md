@@ -150,7 +150,7 @@ redirectToLogin({
   - `/shop/orders`、`/shop/inventory`、`/shop/order/:orderId`：用于订单、背包和订单详情登录回流，不接受额外 query
   - `/docs/mine`、`/docs/compose`、`/docs/edit/:documentId`、`/docs/revisions/:documentId`：用于文档作者工作流登录回流，不接受 query 或 hash
 - 普通公开阅读来源、专题返回和分享复制不应进入认证返回路径；公开详情 canonical、OpenGraph、JSON-LD、sitemap 和复制链接不携带 `intent`、`commentId` 或来源状态
-- 回调成功后一次性消费；失败、取消或再次登录不会长期保留旧上下文
+- 换码超时后保留合法返回路径，重新授权成功后一次性消费。
 
 #### logout()
 
@@ -413,25 +413,29 @@ configureApiClient({
 
 当前实现要点：
 
-- 回调地址固定为 `${window.location.origin}/oidc/callback`
-- Client 与 Console 共用 `@radish/http` 的授权 / 回调 owner；授权尝试按 client id 保存随机 `state`、`code_verifier`、redirect URI 和开始时间，五分钟后失效
+- Web 与 Console 在当前源分别使用 `/oidc/callback` 与 `/console/callback`。
+- 两端共用 `@radish/http` 的授权与回调处理。授权尝试按 client id 保存随机 `state`、`code_verifier`、redirect URI 和开始时间，五分钟后失效。
 - callback 先从地址栏移除 code、state、issuer、session 与授权错误参数，再一次性消费对应授权尝试；state 缺失 / 失配、尝试缺失 / 过期和重复消费均失败关闭
-- 回调页调用 `redeemOidcAuthorizationCode()` 并提交同次 `code_verifier` 完成授权码换 Token；React Strict Mode 同一轮重复 effect 只复用进行中的请求
+- 回调页调用 `redeemOidcAuthorizationCode()` 并提交同次 `code_verifier` 完成[换码](#oidc-exchange-timeout)。React Strict Mode 重复执行同一回调时复用在途请求及其剩余时间。
 - 授权取消、Token 网络 / 非 2xx / 无效响应使用稳定的本地化错误；原始 `error_description` 与 Token 响应正文不直接展示
-- Token 写入统一的 `tokenService`
-- 写入 Token 后调用 `hydrateAuthUser()` 预热当前用户资料
-- 成功后优先消费一次性认证返回路径；若不存在有效返回路径，则执行 `window.location.replace('/')` 回到根入口
+- 两端通过 `tokenService` 保存令牌。Web 调用 `hydrateAuthUser()` 预热头像、昵称和等级等资料。Console 通知应用令牌已更新。
+- `cached_user_info` 仅用于与当前访问令牌身份绑定的一次性引导，消费后清理，禁止跨账号或租户复用。
+- 成功后优先消费一次性认证返回路径。Web 无有效来源时通过 `window.location.replace('/')` 回到根入口。
 - 普通浏览器根入口 `/` 会进入 `/discover` Web 公开分发页；暂时弃用的 Tauri 历史资产仍保留进入 `/desktop` 的兼容行为
 - 当前认证返回路径使用严格白名单：`/desktop` 用于工作台上下文，`/circle` 用于我的圈子登录回流，`/notifications`、`/me`、`/messages` 和 `/pet` 用于纯 Web 登录态私域复访，`/forum/post/:postId?intent=comment|quickReply` 用于公开详情轻参与回流
 - Console 只恢复同一 Console base 内的安全来源，拒绝外部地址、登录 / callback 循环、反斜杠、控制字符及 query / fragment 中的凭据参数，并按当前标签页一次性消费
 
 回调页只负责协议闭环和用户资料预热，不承载登录测试 UI、天气示例或其他 demo 行为。
 
-### 当前实现补充
+<a id="oidc-exchange-timeout"></a>
 
-- OIDC 回调完成并写入 token 后，`radish.client` 当前会先执行一次当前用户资料预热，再恢复一次性认证返回路径或返回根入口；普通浏览器根入口进入 `/discover`，Tauri 当前进入 `/desktop`，以优先同步头像、昵称、等级经验等高频信息。
-- 这一步的目标不是扩大缓存生命周期，而是缩短“刚登录成功但桌面头像 / 等级信息还要再等几秒”的体感空窗。
-- `cached_user_info` 仍只允许作为与当前 `access token` 身份强绑定的一次性引导缓存；资料预热完成后应继续按既有规则消费并清理，不能回退为跨账号、跨租户的长期缓存。
+### Web 与 Console 换码超时恢复
+
+[共享换码请求](../../frontend/radish.http/src/oidc-callback.ts)从发起 `POST /connect/token` 到读完成功或错误正文共用 **15 秒**。收到响应头或部分正文不会重新计时。此时限不包含用户在浏览器中登录、同意授权或换码成功后的资料加载。普通 Web 的同源会话开关仍默认关闭。
+
+超时后中止请求，清除本次换码记录，使用 `token_request_failed` 和本地化超时提示。服务端可能已经消费授权码。用户选择“重新登录”后重新发起授权，使用新的 `state`、PKCE 参数和授权码。保留合法来源，成功后只消费一次。旧响应不能写入令牌、跳转或清除新尝试。
+
+[自动化测试](../../frontend/radish.http/tests/oidcFlow.test.ts) · [桌面与移动视口联验记录](../records/web-console-oidc-timeout-2027-01-01.md)
 
 ### 入口分流
 

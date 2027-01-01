@@ -18,6 +18,7 @@ export const enCore = {
   'oidc.backHome': 'Back to home',
   'oidc.errorDetailPrefix': 'Error detail: ',
   'oidc.tokenRequestNetworkError': 'A network error prevented sign-in from completing.',
+  'oidc.tokenRequestTimeout': 'Sign-in timed out. Check your connection and sign in again.',
   'oidc.invalidTokenResponse': 'The identity service returned an invalid sign-in response.',
   'oidc.missingAccessToken': 'Token response does not contain access_token.',
   'oidc.tokenRequestFailed': 'Token request failed: {{status}} {{statusText}}',

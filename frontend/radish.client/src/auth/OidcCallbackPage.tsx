@@ -59,6 +59,7 @@ export function OidcCallbackPage() {
             return t('oidc.authorizationError');
           },
           tokenRequestNetworkErrorMessage: t('oidc.tokenRequestNetworkError'),
+          tokenRequestTimeoutMessage: t('oidc.tokenRequestTimeout'),
           invalidTokenResponseMessage: t('oidc.invalidTokenResponse'),
           missingAccessTokenMessage: t('oidc.missingAccessToken'),
           buildTokenRequestFailedMessage: ({ status, statusText }) => (

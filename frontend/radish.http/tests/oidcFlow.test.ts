@@ -327,6 +327,113 @@ test('OIDC token 非 JSON 成功响应使用稳定消息', async () => {
   );
 });
 
+for (const stage of ['等待响应头', '成功正文断流', '错误正文断流']) {
+  test(`OIDC 换码${stage}时共用 15 秒，超时取消且允许重新授权`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const storage = createMemoryStorage();
+    const options = {
+      ...baseOptions,
+      sessionStorage: storage,
+      history: createHistoryRecorder().history,
+      tokenRequestTimeoutMessage: 'mapped timeout',
+    };
+    const callback = async (code: string) => {
+      const url = new URL(await createOidcAuthorizationUrl(options));
+      return `${options.redirectUri}?code=${code}&state=${url.searchParams.get('state')}`;
+    };
+    const oldCode = `old-${stage}`;
+    const headers = Promise.withResolvers<Response>();
+    const codes: string[] = [];
+    let signal: AbortSignal | null | undefined;
+    const fetchImpl: typeof fetch = async (_, init) => {
+      codes.push((init?.body as URLSearchParams).get('code')!);
+      signal = init?.signal;
+      return headers.promise;
+    };
+    // 模拟 StrictMode 再次挂载，第二次读取的地址已经清除了授权参数。
+    const first = redeemOidcAuthorizationCode({
+      ...options, fetchImpl, locationHref: await callback(oldCode),
+    });
+    t.mock.timers.tick(8_000);
+    const shared = redeemOidcAuthorizationCode({
+      ...options, fetchImpl, locationHref: options.redirectUri,
+    });
+    const results = Promise.allSettled([first, shared]);
+    let body: ReadableStreamDefaultController<Uint8Array>;
+    if (stage !== '等待响应头') {
+      const response = new Response(new ReadableStream({
+        start(controller) {
+          body = controller;
+          controller.enqueue(new TextEncoder().encode('{"'));
+        },
+      }), { status: stage === '错误正文断流' ? 400 : 200 });
+      headers.resolve(response);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      assert.ok(response.bodyUsed);
+    }
+    t.mock.timers.tick(6_999);
+    assert.equal(signal?.aborted, false);
+    assert.equal(storage.length, 1);
+    t.mock.timers.tick(1);
+    assert.equal(signal?.aborted, true);
+    for (const result of await results) {
+      assert.equal(result.status, 'rejected');
+      assert.ok(result.reason instanceof OidcCallbackError);
+      assert.equal(result.reason.code, 'token_request_failed');
+      assert.equal(result.reason.message, 'mapped timeout');
+      assert.equal(result.reason.details, undefined);
+    }
+    assert.equal(storage.length, 0);
+    assert.deepEqual(codes, [oldCode]);
+    await assert.rejects(redeemOidcAuthorizationCode({
+      ...options, fetchImpl, locationHref: options.redirectUri,
+    }), { code: 'missing_code' });
+
+    // 即使传输层忽略了取消，旧请求的迟到结果也不能清理新请求或重放旧授权码。
+    const retryHeaders = Promise.withResolvers<Response>();
+    const retry = redeemOidcAuthorizationCode({
+      ...options,
+      locationHref: await callback('new-code'),
+      fetchImpl: async (_, init) => {
+        codes.push((init?.body as URLSearchParams).get('code')!);
+        return retryHeaders.promise;
+      },
+    });
+    if (stage === '等待响应头') {
+      headers.resolve(Response.json({ access_token: 'old' }));
+    } else {
+      body!.enqueue(new TextEncoder().encode('access_token":"old"}'));
+      body!.close();
+    }
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(storage.length, 1);
+    retryHeaders.resolve(Response.json({ access_token: 'new' }));
+    assert.equal((await retry).access_token, 'new');
+    assert.equal(storage.length, 0);
+    assert.deepEqual(codes, [oldCode, 'new-code']);
+  });
+}
+
+test('OIDC 换码已正常结束时撤销计时，不再取消传输', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const storage = createMemoryStorage();
+  const options = { ...baseOptions, sessionStorage: storage };
+  const authorize = new URL(await createOidcAuthorizationUrl(options));
+  let signal: AbortSignal | null | undefined;
+  await redeemOidcAuthorizationCode({
+    ...options,
+    locationHref: `${options.redirectUri}?code=ok&state=${authorize.searchParams.get('state')}`,
+    history: createHistoryRecorder().history,
+    fetchImpl: async (_, init) => {
+      signal = init?.signal;
+      return Response.json({ access_token: 'success' });
+    },
+  });
+  t.mock.timers.tick(30_000);
+  assert.equal(signal?.aborted, false);
+  assert.equal(storage.length, 0);
+});
+
 test('sessionStorage 不可用时不会发起无法校验 state 的登录', async () => {
   await assert.rejects(
     createOidcAuthorizationUrl({

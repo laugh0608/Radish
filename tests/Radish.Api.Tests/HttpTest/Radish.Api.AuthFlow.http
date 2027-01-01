@@ -7,11 +7,20 @@
 ### 注意：
 ### - 这份脚本默认按“官方回归闭环”申请 `openid profile offline_access radish-api`
 ### - 这样才能同时验证授权码、`/connect/userinfo` 与 refresh_token 三条链路
+### - 默认从 B 节的 HTTPS Gateway 验证。A 节仅用于已有可直连 OIDC 入口的环境，按实际地址替换 authBase。
+### - 默认 Auth 要求安全传输。内网 HTTP 地址不能直接用于授权，请保留校验并走 HTTPS Gateway。
 
 ### 环境变量（按本地默认端口配置）
 @authBase = http://localhost:5200
 @gatewayBase = https://localhost:5000
 @apiBase = http://localhost:5100
+
+### 每次授权前，在本机临时副本用下列 Node 命令生成一组独立的 PKCE 参数和 state。
+### node -e "const c=require('node:crypto'),r=()=>c.randomBytes(32).toString('base64url'),v=r();console.log({verifier:v,challenge:c.createHash('sha256').update(v).digest('base64url'),state:r()})"
+### 将本次 challenge 和 state 填入授权链接，verifier 只填入对应换码请求。不要提交临时凭据。
+### 改用其他端口时同步替换授权与换码中的编码回调地址，须与 Auth 登记一致。
+### 回调页会清理地址栏。请在浏览器网络面板保留重定向记录，核对回调地址与 state 一致后再使用 code。
+### 每个 code 只兑换一次。超时后从新授权开始。
 
 ### 开发演示账号口径：
 ### - 仅当 Seed:DeveloperDefaultsEnabled=true 且 RadishDeployment:Stage=local/test 时，DbMigrate 才会创建 system/admin/test 开发默认账号。
@@ -28,21 +37,21 @@
 ###    {{authBase}}/Account/Login
 ###    http://localhost:5200/Account/Login
 ### 2) 使用当前环境有效账号登录；若本地/受控测试环境已开启开发默认用户种子，可使用：
-###    用户名: test
+###    邮箱: test@radishx.com
 ###    密  码: test123456
 ###
 ### 这一步只是建立 Auth 侧的 Cookie 会话，后续授权码流程会用到。
 
 ### A.2 在浏览器中触发授权码流程（直连 Auth）
 ### 步骤：
-### 1) 浏览器访问：
-###    {{authBase}}/connect/authorize?response_type=code&client_id=radish-client&redirect_uri=https%3A%2F%2Flocalhost%3A5000%2Foidc%2Fcallback&scope=openid%20profile%20offline_access%20radish-api
-###    http://localhost:5200/connect/authorize?response_type=code&client_id=radish-client&redirect_uri=https%3A%2F%2Flocalhost%3A5000%2Foidc%2Fcallback&scope=openid%20profile%20offline_access%20radish-api
+### 1) 将模板中的基址、challenge 和 state 替换为本次值，在浏览器访问：
+###    {{authBase}}/connect/authorize?response_type=code&client_id=radish-client&redirect_uri=https%3A%2F%2Flocalhost%3A5000%2Foidc%2Fcallback&scope=openid%20profile%20offline_access%20radish-api&code_challenge_method=S256&code_challenge={{authChallenge}}&state={{authState}}
 ### 2) 如果未登录，会跳到登录页，用上面的当前环境账号登录；
 ### 3) 登录/授权成功后，会跳转到：
-###    https://localhost:5000/oidc/callback?code=xxxxx
+###    https://localhost:5000/oidc/callback?code=xxxxx&state=本次值
 ### 4) 从回调 URL 中复制 `code=` 后面的那一段值，粘到下面的 @authCode 变量里。
 
+@authVerifier = 本次授权的 verifier
 @authCode = 在这里粘贴从回调 URL 中复制的授权码
 
 ### A.3 使用授权码向 Auth 换取 Access Token + Refresh Token（直连 Auth）
@@ -50,10 +59,7 @@
 POST {{authBase}}/connect/token
 Content-Type: application/x-www-form-urlencoded
 
-grant_type=authorization_code&
-client_id=radish-client&
-code={{authCode}}&
-redirect_uri=https%3A%2F%2Flocalhost%3A5000%2Foidc%2Fcallback
+grant_type=authorization_code&client_id=radish-client&code={{authCode}}&redirect_uri=https%3A%2F%2Flocalhost%3A5000%2Foidc%2Fcallback&code_verifier={{authVerifier}}
 
 ### 执行上面的请求后，响应示例：
 ### HTTP/1.1 200 OK
@@ -94,9 +100,7 @@ Authorization: Bearer {{accessToken}}
 POST {{authBase}}/connect/token
 Content-Type: application/x-www-form-urlencoded
 
-grant_type=refresh_token&
-client_id=radish-client&
-refresh_token={{refreshToken}}
+grant_type=refresh_token&client_id=radish-client&refresh_token={{refreshToken}}
 
 ### 执行后，同样会返回一组新的 access_token / refresh_token。
 ### 你可以再次更新 @accessToken / @refreshToken 变量，重复 A.4/A.5 测试。
@@ -111,18 +115,18 @@ refresh_token={{refreshToken}}
 ###    {{gatewayBase}}/Account/Login
 ###    https://localhost:5000/Account/Login
 ### 2) 使用当前环境有效账号登录；若本地/受控测试环境已开启开发默认用户种子，可使用：
-###    用户名: test
+###    邮箱: test@radishx.com
 ###    密  码: test123456
 
 ### B.2 在浏览器中通过 Gateway 触发授权码流程
 ### 步骤：
-### 1) 浏览器访问：
-###    {{gatewayBase}}/connect/authorize?response_type=code&client_id=radish-client&redirect_uri=https%3A%2F%2Flocalhost%3A5000%2Foidc%2Fcallback&scope=openid%20profile%20offline_access%20radish-api
-###    https://localhost:5000/connect/authorize?response_type=code&client_id=radish-client&redirect_uri=https%3A%2F%2Flocalhost%3A5000%2Foidc%2Fcallback&scope=openid%20profile%20offline_access%20radish-api
+### 1) 将模板中的基址、challenge 和 state 替换为本次值，在浏览器访问：
+###    {{gatewayBase}}/connect/authorize?response_type=code&client_id=radish-client&redirect_uri=https%3A%2F%2Flocalhost%3A5000%2Foidc%2Fcallback&scope=openid%20profile%20offline_access%20radish-api&code_challenge_method=S256&code_challenge={{gatewayChallenge}}&state={{gatewayState}}
 ### 2) 未登录会跳转登录页，登录后会重定向到：
-###    https://localhost:5000/oidc/callback?code=xxxxx
+###    https://localhost:5000/oidc/callback?code=xxxxx&state=本次值
 ### 3) 从 URL 中复制 code 参数，粘到下面的 @gatewayAuthCode 变量。
 
+@gatewayVerifier = 本次授权的 verifier
 @gatewayAuthCode = 在这里粘贴从回调 URL 中复制的授权码
 
 ### B.3 使用授权码（经 Gateway）换取 Access Token + Refresh Token
@@ -130,9 +134,9 @@ refresh_token={{refreshToken}}
 POST {{gatewayBase}}/connect/token
 Content-Type: application/x-www-form-urlencoded
 
-grant_type=authorization_code&client_id=radish-client&code={{gatewayAuthCode}}&redirect_uri=https%3A%2F%2Flocalhost%3A5000%2Foidc%2Fcallback
+grant_type=authorization_code&client_id=radish-client&code={{gatewayAuthCode}}&redirect_uri=https%3A%2F%2Flocalhost%3A5000%2Foidc%2Fcallback&code_verifier={{gatewayVerifier}}
 
-### 和 A.3 一样，从响应中复制 access_token，填到下面。
+### 在本地临时副本填入本次返回的 access_token 与 refresh_token。
 
 @gatewayAccessToken = 在这里粘贴上一步返回的 access_token
 
@@ -140,6 +144,20 @@ grant_type=authorization_code&client_id=radish-client&code={{gatewayAuthCode}}&r
 
 GET {{gatewayBase}}/api/v1/User/GetUserByHttpContext
 Authorization: Bearer {{gatewayAccessToken}}
+
+### B.4.1 通过 Gateway 获取用户信息，核对 sub 与登录用户一致
+
+GET {{gatewayBase}}/connect/userinfo
+Authorization: Bearer {{gatewayAccessToken}}
+
+### B.4.2 刷新后用新的 access_token 复验 B.4，下一次刷新使用轮换后的 refresh_token
+
+@gatewayRefreshToken = 在这里粘贴本次返回的 refresh_token
+
+POST {{gatewayBase}}/connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=refresh_token&client_id=radish-client&refresh_token={{gatewayRefreshToken}}
 
 ### B.5 个人中心：获取我的资料
 GET {{gatewayBase}}/api/v1/User/GetMyProfile

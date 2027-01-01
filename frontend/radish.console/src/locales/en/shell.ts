@@ -84,6 +84,7 @@ export const enShell = {
   'console.callback.serverError': 'The identity service could not complete sign-in. Try again later.',
   'console.callback.authorizationError': 'The identity service rejected this sign-in request.',
   'console.callback.tokenRequestNetworkError': 'A network error prevented sign-in from completing.',
+  'console.callback.tokenRequestTimeout': 'Sign-in timed out. Check your connection and sign in again.',
   'console.callback.invalidTokenResponse': 'The identity service returned an invalid sign-in response.',
   'console.callback.missingAccessToken': 'The token response did not include an access token.',
   'console.callback.tokenRequestFailed': 'The token request failed: {{status}} {{statusText}}',

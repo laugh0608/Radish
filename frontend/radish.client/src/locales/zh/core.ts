@@ -18,6 +18,7 @@ export const zhCore = {
   'oidc.backHome': '返回首页',
   'oidc.errorDetailPrefix': '错误详情：',
   'oidc.tokenRequestNetworkError': '网络连接失败，暂时无法完成登录。',
+  'oidc.tokenRequestTimeout': '登录超时，请检查网络后重试。',
   'oidc.invalidTokenResponse': '身份服务返回了无效的登录响应。',
   'oidc.missingAccessToken': 'Token 响应中缺少 access_token。',
   'oidc.tokenRequestFailed': 'Token 请求失败: {{status}} {{statusText}}',

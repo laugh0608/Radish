@@ -1,6 +1,7 @@
 const OIDC_AUTHORIZATION_SESSION_PREFIX = 'radish:oidc:authorization:';
 const OIDC_CALLBACK_SESSION_PREFIX = 'radish:oidc:callback:';
 const OIDC_CALLBACK_SESSION_TTL_MS = 5 * 60 * 1000;
+const OIDC_TOKEN_REQUEST_TIMEOUT_MS = 15_000;
 const SENSITIVE_QUERY_PARAMS = [
   'code',
   'state',
@@ -88,6 +89,7 @@ export interface RedeemOidcAuthorizationCodeOptions {
   attemptMissingOrExpiredMessage?: string;
   buildAuthorizationErrorMessage?: (details: OidcAuthorizationErrorDetails) => string;
   tokenRequestNetworkErrorMessage?: string;
+  tokenRequestTimeoutMessage?: string;
   invalidTokenResponseMessage?: string;
   missingAccessTokenMessage?: string;
   buildTokenRequestFailedMessage?: (details: OidcTokenRequestFailureDetails) => string;
@@ -597,7 +599,20 @@ export async function redeemOidcAuthorizationCode(
   }
 
   const fetchImpl = options.fetchImpl ?? fetch;
-  const requestPromise = (async () => {
+  // 重复挂载共享同一次请求和时限，收到响应头后仍需等待读完正文。
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout>;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      // 先确定超时结果，再取消传输，避免正文读取将取消误报为解析失败。
+      reject(new OidcCallbackError(
+        'token_request_failed',
+        options.tokenRequestTimeoutMessage ?? 'Sign-in timed out. Please sign in again.',
+      ));
+      controller.abort();
+    }, OIDC_TOKEN_REQUEST_TIMEOUT_MS);
+  });
+  const exchange = (async () => {
     const body = new URLSearchParams();
     body.set('grant_type', 'authorization_code');
     body.set('client_id', options.clientId);
@@ -609,6 +624,7 @@ export async function redeemOidcAuthorizationCode(
     try {
       response = await fetchImpl(`${options.authServerBaseUrl}/connect/token`, {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
@@ -622,8 +638,10 @@ export async function redeemOidcAuthorizationCode(
       );
     }
 
+    controller.signal.throwIfAborted();
     if (!response.ok) {
       const failureDetails = await extractFailureDetails(response);
+      controller.signal.throwIfAborted();
       const message = options.buildTokenRequestFailedMessage
         ? options.buildTokenRequestFailedMessage(failureDetails)
         : buildDefaultTokenRequestFailedMessage(failureDetails);
@@ -650,7 +668,10 @@ export async function redeemOidcAuthorizationCode(
     }
 
     return tokenResponse as OidcTokenResponse;
-  })().finally(() => {
+  })();
+
+  const requestPromise = Promise.race([exchange, deadline]).finally(() => {
+    clearTimeout(timer);
     inFlightOidcRedemptions.delete(requestKey);
     clearPendingOidcRedemption(storage, options.clientId, options.redirectUri, pending.code);
   });

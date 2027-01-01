@@ -84,6 +84,7 @@ export const zhShell = {
   'console.callback.serverError': '身份服务暂时无法完成登录，请稍后重试。',
   'console.callback.authorizationError': '身份服务拒绝了本次登录授权。',
   'console.callback.tokenRequestNetworkError': '网络连接失败，暂时无法完成登录。',
+  'console.callback.tokenRequestTimeout': '登录超时，请检查网络后重试。',
   'console.callback.invalidTokenResponse': '身份服务返回了无效的登录响应。',
   'console.callback.missingAccessToken': 'Token 响应中没有 access token。',
   'console.callback.tokenRequestFailed': 'Token 请求失败：{{status}} {{statusText}}',

@@ -5,7 +5,7 @@ status: open
 
 # 当前进行中
 
-**Phase 4 · F4 既有功能持续完成**。Flutter [换码超时恢复](../frontend/client-server-connection-plan.md#authorization-code-timeout)已通过本机 HTTPS 和组件测试。Android 专用包已验双站通知和断站恢复，默认入口仍受本机 CA 信任阻塞。Web 公开主页互动拒绝已通过双账号联验。Web F4-B 继续关闭。
+**Phase 4 · F4 既有功能持续完成**。[Web 与 Console 换码超时恢复](../guide/authentication-service.md#oidc-exchange-timeout)已通过 Chromium 桌面与移动视口联验。Android 默认入口仍受本机 CA 信任阻塞。Web F4-B 继续关闭。
 
 ## 接下来的事项
 
@@ -93,7 +93,7 @@ status: open
 
 ## 最近结论
 
-- 2027-01-01 Flutter 单次换码限时 15 秒，超时关闭连接，不重发授权码。已验证原站重登、切站登录及迟到响应隔离。静态分析和 633 项测试通过，未新增设备验收。
+- 2027-01-01 [Flutter 换码](../frontend/client-server-connection-plan.md#authorization-code-timeout)限时 15 秒，超时关闭连接，不重发授权码。已验证原站重登、切站登录及迟到响应隔离。静态分析和 633 项测试通过，未新增设备验收。
 - 2027-01-01 [Android 双站复验](../records/f4-flutter-android-recovery-2027-01-01.md)完成。新版默认包连接不受信的站点时，发现页可提示失败并重试。专用包 A → B → A 已读隔离通过，B 停服重启应用后重试恢复会话，未再次换码。
 - 2027-01-01 [Auth 开发证书](../guide/authentication.md#local-auth-certificate)已轮换。桌面和移动 Web 使用默认 Auth 证书配置与本地 Authority，经隔离 Gateway 登录并刷新成功。
 - 2027-01-01 [Web 公开主页双账号实测](../features/user-block-relationship-isolation-design.md#profile-denial-live)在 `962a29dc` 使用临时证书通过。通知前拒绝即停用互动并重读一次，迟到响应未覆盖计数或触发跳转。

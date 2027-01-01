@@ -270,7 +270,8 @@ Authorization: Bearer {admin_token}
 
 ### 6.1 Web 与 Console
 
-[共享 OIDC 接线](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.http/src/oidc-callback.ts)从配置的授权服务器基址生成 `/connect/authorize` 和 `/connect/token`。这些固定路径可用时，依赖标准发现的外部客户端仍需单独核对元数据入口。业务 API 统一使用 `@radish/http`。
+- [共享 OIDC 实现](../../frontend/radish.http/src/oidc-callback.ts)根据授权服务器基址生成 `/connect/authorize` 和 `/connect/token`。依赖标准发现的外部客户端仍需单独核对元数据入口。业务 API 统一使用 `@radish/http`。
+- 默认 Web 与 Console 的[换码请求和正文读取](authentication-service.md#oidc-exchange-timeout)共用 15 秒。超时后提示重新登录，不重发授权码。授权尝试仍在五分钟后失效。
 
 ### 6.2 Flutter 原生客户端
 
