@@ -1,12 +1,12 @@
 ---
 maintenance: living
 status: partial
-statusNote: 仓库转移和完整性复核已完成，组织内 PR 检查与镜像交付待实测
+statusNote: 仓库转移和完整性复核已完成，首版验收结果由 PR 和发布工作流记录
 ---
 
 # 组织迁移与交付清单
 
-**2027-01-01 已将 `laugh0608/Radish` [原仓转移](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)至 [RadishIntelligence/Radish](https://github.com/RadishIntelligence/Radish)。** 项目保持[长期维护与观察](current.md)。本次未合入主线、创建标签、发布或部署。
+**2027-01-01 已将 `laugh0608/Radish` [原仓转移](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)至 [RadishIntelligence/Radish](https://github.com/RadishIntelligence/Radish)。** 项目保持[长期维护与观察](current.md)。转移时的快照与后续发行分开记录。
 
 ## 接管复核
 
@@ -32,11 +32,11 @@ git ls-remote --symref origin HEAD 'refs/heads/*' 'refs/tags/*'
 
 - `Protect master via PR` 仍生效，禁止删除和非快进更新，要求 PR、解决评审对话及严格的 `Candidate Quality`。允许 merge 和 rebase，禁用 squash。`dev` 仍未设置保护。
 - **管理员 PR 绕过列表已清空。** 迁移前允许管理员仅经 PR 绕过，迁移后实际规则更严格。仓内 `.github/rulesets/master-protection.json` 保留原模板，提交信息正则也仅见于模板。按 Conventional Commits 提交，勿直接用模板覆盖线上规则。
-- **Actions 默认令牌权限由写入变为读取。** `Docker Images` 已显式声明 `packages: write`，发布页任务声明 `contents: write`。首次组织发布前复核包创建、访问继承与可见性，实际写入、匿名拉取和发布页创建均待验证。
+- **Actions 默认令牌权限由写入变为读取。** `Docker Images` 已显式声明 `packages: write`，发布页任务声明 `contents: write`。首发前组织包列表未见五个目标同名包。交付时分别复核包写入、可见性、匿名拉取和发布页创建。
 
 ## 组织内验证
 
-以下步骤按当次授权执行。普通 `dev` 推送不触发整套 PR 检查。
+[PR #80](https://github.com/RadishIntelligence/Radish/pull/80) 已触发组织内检查。首版范围、回归和升级路径归入 [27.1.1 发布记录](../records/m15-release-record-v27.1.1-2027-01-01.md)。以下步骤按当次授权执行。普通 `dev` 推送不触发整套 PR 检查。
 
 | 顺序 | 操作与通过条件 | 未通过时 |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ git ls-remote --symref origin HEAD 'refs/heads/*' 'refs/tags/*'
 | 3. 测试发布 | 按[版本规则](../guide/version-governance.md)使用与目标提交一致的未占用 `v*-test`，验证扫描策略、组织 GHCR 写入与拉取、五镜像摘要和 GitHub Pre-release。预发布不得占用 Latest。 | 保留原标签，检查工作流权限、包关联和可见性。缺镜像或发布页时继续标记为待验。 |
 | 4. 组织首个正式版 | 有明确发行需求时完成 Release Go。正式记录须先随候选进入目标提交，必要时另走 PR 与回灌。正式标签重新验证五镜像、固定版本和 Latest。 | 保留测试预发布与历史版本，禁止挪用标签或改写预发布。 |
 
-六项检查为 Repo Hygiene、Frontend Lint、Baseline Quick、Backend Guard、Identity Guard 和 Native Images。迁移时的完整差异涉及目录调整与认证修复，命中后端与身份专题。通用检查不覆盖 Flutter 全平台，相关提交仍需对应验收证据。源码版本 `26.8.2` 与旧测试标签同号，当前修复尚未发布。
+六项检查为 Repo Hygiene、Frontend Lint、Baseline Quick、Backend Guard、Identity Guard 和 Native Images。迁移时的完整差异涉及目录调整与认证修复，命中后端与身份专题。通用检查不覆盖 Flutter 全平台，相关提交仍需对应验收证据。迁移时源码版本 `26.8.2` 与旧测试标签同号，组织首版使用独立版本。
 
 迁移前资产提醒已复核。按历史 Git 对象去重，65 份二进制内容共 22,464,369 字节，64 份在原 `master` 已存在，含移动目录的 Noto 字体。新增 4,203 字节为 `3bf6df8f` 轮换的本地开发证书，生产证书单独管理。
 

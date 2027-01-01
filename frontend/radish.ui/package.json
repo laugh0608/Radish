@@ -1,6 +1,6 @@
 {
   "name": "@radish/ui",
-  "version": "26.8.2",
+  "version": "27.1.1",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",

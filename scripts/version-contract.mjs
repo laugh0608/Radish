@@ -19,6 +19,9 @@ const obsoleteWorkspaceLocks = [
   'frontend/radish.client/package-lock.json',
   'frontend/radish.console/package-lock.json',
 ];
+const rustLockPath = 'lib/radish.lib/Cargo.lock';
+// Cargo writes name and version first. Match the local package only, never a registry dependency.
+const rustLockVersion = /^(\[\[package\]\]\r?\nname = "radish-lib"\r?\nversion = ")([^"\r\n]+)"(?=\r?\n(?:dependencies = \[|\r?\n|$))/gm;
 const productVersionPattern = /^\d{2}\.(?:[1-9]|1[0-2])\.(?:[1-9]\d*)$/;
 const releaseTagPattern = /^v(?<productVersion>\d{2}\.(?:[1-9]|1[0-2])\.(?:[1-9]\d*))(?<hotfix>\.(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|[1-9]\d))?-(?<track>dev|test|release)$/;
 
@@ -180,6 +183,12 @@ export function checkVersionContract({ rootDir = defaultRootDir, tag = null } = 
     readCargoPackageVersion(readText(rootDir, 'lib/radish.lib/Cargo.toml')),
     expectedProductVersion,
   );
+  const rustEntries = [...readText(rootDir, rustLockPath).matchAll(rustLockVersion)];
+  if (rustEntries.length !== 1) {
+    issues.push(rustLockPath + ' 需要唯一的本地 radish-lib 包，实际为 ' + rustEntries.length + ' 个。');
+  } else {
+    expectEqual(rustLockPath + '#radish-lib.version', rustEntries[0][2], expectedProductVersion);
+  }
   expectEqual(
     'clients/radish.flutter/pubspec.yaml#version',
     readPubspecVersion(readText(rootDir, 'clients/radish.flutter/pubspec.yaml')),
@@ -225,6 +234,12 @@ export function checkVersionContract({ rootDir = defaultRootDir, tag = null } = 
 export function syncVersionContract({ rootDir = defaultRootDir } = {}) {
   const config = readVersionConfig(rootDir);
   const productVersion = config.productVersion;
+  const rustLock = replaceSingle(
+    readText(rootDir, rustLockPath),
+    rustLockVersion,
+    (_, prefix) => prefix + productVersion + '"',
+    rustLockPath + '#radish-lib.version',
+  );
 
   for (const relativePath of productPackageJsonFiles) {
     const packageJson = readJson(rootDir, relativePath);
@@ -265,6 +280,7 @@ export function syncVersionContract({ rootDir = defaultRootDir } = {}) {
     );
   }
 
+  writeText(rootDir, rustLockPath, rustLock);
   const pubspecPath = 'clients/radish.flutter/pubspec.yaml';
   writeText(
     rootDir,

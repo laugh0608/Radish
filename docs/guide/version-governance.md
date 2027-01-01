@@ -10,7 +10,7 @@ maintenance: normative
 
 - 根目录 `version.json` 是唯一允许人工决定产品版本的位置。
 - .NET、npm workspaces、Rust 扩展与 Flutter 跟随同一个 Radish 日历版本。
-- Flutter 的商店构建号独立递增，但展示版本仍跟随产品版本，例如 `26.8.2+1`。
+- Flutter 的商店构建号独立递增，展示版本跟随产品版本。本轮未发布商店包，保留构建号 `1`。
 - Git tag 的环境后缀只表示发布轨道，不改变产品版本。
 - `v*-test` 在五镜像成功后自动创建 GitHub Pre-release，`v*-release` 自动创建正式 Latest Release；`v*-dev` 不创建 Release 页面。
 - `Version Contract` 会阻止源码、lockfile、tag、镜像和正式发布记录不一致。
@@ -23,7 +23,7 @@ maintenance: normative
 ```json
 {
   "schemaVersion": 1,
-  "productVersion": "26.8.2",
+  "productVersion": "27.1.1",
   "flutterBuildNumber": 1
 }
 ```
@@ -47,7 +47,7 @@ npm run check:version-contract
 |------|----------|------|
 | .NET 全部项目 | `Directory.Build.props` 的 `Version / AssemblyVersion / FileVersion` | 跟随 `productVersion` |
 | npm 根项目与四个 workspace | 各 `package.json` 和根 `package-lock.json` | 跟随 `productVersion` |
-| Rust 原生扩展 | `lib/radish.lib/Cargo.toml` | 跟随 `productVersion` |
+| Rust 原生扩展 | `lib/radish.lib/Cargo.toml` 和同目录 `Cargo.lock` 的本地 `radish-lib` | 跟随 `productVersion`，不更新第三方依赖 |
 | Flutter | `clients/radish.flutter/pubspec.yaml` | `${productVersion}+${flutterBuildNumber}` |
 | 正式 Web 发布矩阵镜像 | DbMigrate、API、Auth、Gateway、Frontend | 使用同一个完整 Git tag |
 
@@ -116,7 +116,7 @@ imageTag: v26.7.1-release
 ## 自动门禁
 
 - `npm run check:version-contract`：只读检查所有生成版本字段和 lockfile 归属。
-- `npm run check:version-contract:self-test`：验证 tag 格式与发布记录元数据解析规则。
+- `npm run check:version-contract:self-test` 验证 tag 格式、发布记录元数据和 Rust 本地包锁定版本。缺少本地包或匹配到多个候选时停止同步。
 - `npm run validate:baseline:quick`：包含以上两项。
 - GitHub `Repo Quality` 通过 `Baseline Quick` 执行版本检查，结果汇入 PR 的 `Candidate Quality`。
 - GitHub `Docker Images`：在登录 GHCR 和构建前执行 tag 校验；正式 tag 额外校验发布记录。Candidate Quality、五镜像漏洞策略和推送全部成功后，`test` tag 创建 Pre-release，正式 tag 创建 Latest Release。

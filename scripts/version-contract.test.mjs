@@ -7,6 +7,7 @@ import {
   checkVersionContract,
   parseReleaseRecordMetadata,
   parseReleaseTag,
+  syncVersionContract,
 } from './version-contract.mjs';
 
 function writeFixtureFile(rootDir, relativePath, contents) {
@@ -49,10 +50,30 @@ function createVersionFixture(t) {
 <FileVersion>26.7.1</FileVersion>
 `);
   writeFixtureFile(rootDir, 'lib/radish.lib/Cargo.toml', '[package]\nname = "radish-lib"\nversion = "26.7.1"\n');
+  writeFixtureFile(rootDir, 'lib/radish.lib/Cargo.lock', '[[package]]\nname = "radish-lib"\nversion = "26.7.1"\n');
   writeFixtureFile(rootDir, 'clients/radish.flutter/pubspec.yaml', 'version: 26.7.1+1\n');
 
   return rootDir;
 }
+
+test('version sync updates only the local Rust package and rejects ambiguous lock entries', (t) => {
+  const rootDir = createVersionFixture(t);
+  const lock = 'lib/radish.lib/Cargo.lock';
+  const external = '[[package]]\nname = "radish-lib"\nversion = "1.0.0"\nsource = "registry+https://example.org"\n\n';
+  const local = '[[package]]\nname = "radish-lib"\nversion = "26.7.1"\ndependencies = [\n "example",\n]\n';
+  writeFixtureFile(rootDir, lock, external + local.replace('26.7.1', '26.6.1'));
+  assert.match(checkVersionContract({ rootDir }).issues.join('\n'), /Cargo\.lock#radish-lib.version/);
+  syncVersionContract({ rootDir });
+  assert.equal(fs.readFileSync(path.join(rootDir, lock), 'utf8'), external + local);
+  assert.deepEqual(checkVersionContract({ rootDir }).issues, []);
+
+  for (const invalid of [external, local + '\n' + local]) {
+    writeFixtureFile(rootDir, lock, invalid);
+    assert.match(checkVersionContract({ rootDir }).issues.join('\n'), /Cargo\.lock/);
+    assert.throws(() => syncVersionContract({ rootDir }), /Cargo\.lock/);
+    assert.equal(fs.readFileSync(path.join(rootDir, lock), 'utf8'), invalid);
+  }
+});
 
 test('parseReleaseTag accepts product and hotfix track tags', () => {
   assert.deepEqual(parseReleaseTag('v26.7.1-test'), {

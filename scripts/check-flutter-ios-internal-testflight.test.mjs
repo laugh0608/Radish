@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
@@ -67,8 +68,9 @@ test('repository Internal TestFlight preflight passes current candidate facts', 
   const result = checkFlutterIosInternalTestFlight();
   assert.deepEqual(result.issues, []);
   assert.equal(result.summary.gatewayOrigin, 'https://radishx.com');
-  assert.equal(result.summary.productVersion, '26.8.2');
-  assert.equal(result.summary.buildNumber, 1);
+  const version = JSON.parse(readFileSync(new URL('../version.json', import.meta.url), 'utf8'));
+  assert.equal(result.summary.productVersion, version.productVersion);
+  assert.equal(result.summary.buildNumber, version.flutterBuildNumber);
   assert.deepEqual(result.summary.dependencyPrivacyManifestPackages, [
     'flutter_secure_storage_darwin',
     'shared_preferences_foundation',

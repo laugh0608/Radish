@@ -11,7 +11,7 @@ status: open
 
 **没有默认开发任务。** 按根入口默认只读。收到故障、安全报告或可复现反馈，先判断影响与优先级。项目所有者明确任务后仅处理对应范围，结束后回到观察。持续开发需单独确认目标、验收和停止线。见[反馈与重开流程](post-release-maintenance-feature-completion.md)。
 
-2027-01-01 已将原仓转移至 [RadishIntelligence/Radish](https://github.com/RadishIntelligence/Radish)，两分支与 17 个标签均已核对。[组织迁移与交付清单](organization-transfer.md)记录保护规则和 Actions 权限变化。组织内 PR 检查与五镜像测试发布待实测，合入、发行和部署分别确认。服务器就绪后再验收长期实例。
+2027-01-01 已将原仓转移至 [RadishIntelligence/Radish](https://github.com/RadishIntelligence/Radish)，两分支与 17 个标签均已核对。[组织迁移与交付清单](organization-transfer.md)记录权限变化。[PR #80](https://github.com/RadishIntelligence/Radish/pull/80) 用于首批组织 CI 和版本集成，同一合并提交先验测试版，再发正式版。长期实例待服务器就绪后独立验收。
 
 ## 条件满足后再启动
 
@@ -108,8 +108,8 @@ status: open
 - 2026-12-23 [发现页](../features/discover-public-app.md#discover-feed-pagination)、[圈子](../features/circle.md#circle-page-recovery)已验分页和迟到响应隔离。[登录态分发](../features/forum-features.md#feed-visibility)在 SQLite 与 PostgreSQL 验证了禁用、恢复和双向屏蔽。
 - 12 月的[双站与 Gateway 验收](../records/day-end-doc-review-2026-12-17.md)、[macOS 会话与回调](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)、[六项提案的分项证据](community-platform-next-proposals.md)按原候选读取。[原生实例发现](../frontend/client-server-connection-plan.md#discovery)和[普通 Web 同源会话](../features/auth-session-overnight-recovery-plan.md#web-session-repair)默认关闭。Web 访客可直接浏览 `/discover`。
 - [日志出口](../records/unified-logging-exit-review-2026-11-21.md)仅覆盖 OrbStack 隔离候选登记来源。保留首次同步前崩溃窗口，满卷未观测尾段数量未知。
-- **源码候选版本**为 `26.8.2`。迁移时 GitHub 仅有 `v26.8.2-test` 预发布，指向旧提交 `3d87eb37`。保留旧标签，新候选按[版本规则](../guide/version-governance.md#tag-规则)选择未占用标识，测试发布、镜像和部署分别复核。
-- **最近正式发布**为 `v26.8.1-release`（2026-08-15，正式 tag 与五镜像已发布）。迁移前后均无 GitHub Latest Release。生产部署与长期运维由项目所有者独立负责。
+- **源码版本**为 `27.1.1`。[组织首版发布记录](../records/m15-release-record-v27.1.1-2027-01-01.md)包含五镜像、升级与回滚说明。实际发行状态以 [GitHub Releases](https://github.com/RadishIntelligence/Radish/releases) 和镜像摘要为准。此次不部署生产实例，不分发原生客户端。
+- **迁移前正式版**为 `v26.8.1-release`（2026-08-15，正式 tag 与五镜像已发布）。旧预发布 `v26.8.2-test` 指向 `3d87eb37`，保留原标签。
 
 ## 规划阅读链
 
