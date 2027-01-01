@@ -11,6 +11,8 @@ const repoRoot = path.resolve(scriptDirectory, '..');
 const composePath = path.join(repoRoot, 'deploy', 'docker-compose.yaml');
 const deployScript = path.join(repoRoot, 'deploy', 'deploy-production.sh');
 const releaseTag = 'v26.7.1.1204-release';
+const historicalRegistry = 'ghcr.io/laugh0608';
+const organizationRegistry = 'ghcr.io/radishintelligence';
 
 function readComposeServiceBlock(serviceName) {
   const lines = fs.readFileSync(composePath, 'utf8').split('\n');
@@ -41,7 +43,7 @@ function createFixture(t, options = {}) {
 
   fs.writeFileSync(envFile, [
     'COMPOSE_PROJECT_NAME=radish-contract-test',
-    'RADISH_IMAGE_REGISTRY=ghcr.io/laugh0608',
+    ...(options.registry === undefined ? [] : [`RADISH_IMAGE_REGISTRY=${options.registry}`]),
     'RADISH_IMAGE_TRACK=release',
     `RADISH_IMAGE_TAG=${options.imageTag ?? releaseTag}`,
     'RADISH_PUBLIC_URL=https://radish.example.com',
@@ -66,7 +68,11 @@ printf '%s\\n' "$*" >> "$FAKE_COMMAND_LOG"
 
 if [[ "$*" == *"config --images"* ]]; then
   for image in radish-dbmigrate radish-frontend radish-api radish-auth radish-gateway; do
-    printf 'ghcr.io/laugh0608/%s:%s\\n' "$image" "$FAKE_IMAGE_TAG"
+    registry="$FAKE_IMAGE_REGISTRY"
+    if [[ "$image" == radish-gateway ]]; then
+      registry="$FAKE_GATEWAY_REGISTRY"
+    fi
+    printf '%s/%s:%s\\n' "$registry" "$image" "$FAKE_IMAGE_TAG"
   done
   exit 0
 fi
@@ -161,6 +167,8 @@ fi
 
 function runDeploy(fixture, {
   args = ['--confirm-production'],
+  imageRegistry = historicalRegistry,
+  gatewayRegistry = imageRegistry,
   timestamp = '20260725T120000Z',
   failApply = false,
   failBackup = false,
@@ -180,6 +188,8 @@ function runDeploy(fixture, {
       FAKE_COMMAND_LOG: fixture.commandLog,
       FAKE_STATE_ROOT: fixture.stateRoot,
       FAKE_IMAGE_TAG: releaseTag,
+      FAKE_IMAGE_REGISTRY: imageRegistry,
+      FAKE_GATEWAY_REGISTRY: gatewayRegistry,
       FAKE_FAIL_APPLY: failApply ? 'true' : 'false',
       FAKE_FAIL_BACKUP: failBackup ? 'true' : 'false',
       FAKE_FAIL_HEALTH: failHealth ? 'true' : 'false',
@@ -193,6 +203,47 @@ function readCommandLog(fixture) {
     ? fs.readFileSync(fixture.commandLog, 'utf8')
     : '';
 }
+
+test('all five Compose images support an explicit registry and preserve the historical fallback', () => {
+  const example = fs.readFileSync(path.join(repoRoot, 'deploy', '.env.example'), 'utf8');
+  assert.ok(example.split('\n').includes(`RADISH_IMAGE_REGISTRY=${historicalRegistry}`));
+  for (const service of ['dbmigrate', 'frontend', 'api', 'auth', 'gateway']) {
+    const image = readComposeServiceBlock(service).match(/^    image: "(.+)"$/m)?.[1];
+    assert.equal(
+      image,
+      `\${RADISH_IMAGE_REGISTRY:-${historicalRegistry}}/radish-${service}:` +
+        '${RADISH_IMAGE_TAG:-${RADISH_IMAGE_TRACK:-test}-latest}',
+      service,
+    );
+  }
+});
+
+for (const registry of [historicalRegistry, organizationRegistry, undefined]) {
+  test(`preflight accepts five pinned images from ${registry ?? 'the legacy default'}`, (t) => {
+    const fixture = createFixture(t, { registry });
+    const result = runDeploy(fixture, {
+      args: ['--preflight-only'],
+      imageRegistry: registry ?? historicalRegistry,
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(readCommandLog(fixture), /config --images/);
+    assert.doesNotMatch(readCommandLog(fixture), / pull | stop |dbmigrate apply/);
+  });
+}
+
+test('a single image from the old registry blocks an organization rollout before pull', (t) => {
+  const fixture = createFixture(t, { registry: organizationRegistry });
+  const result = runDeploy(fixture, {
+    imageRegistry: organizationRegistry,
+    gatewayRegistry: historicalRegistry,
+  });
+
+  assert.notEqual(result.status, 0);
+  assert.ok(result.stderr.includes(`${organizationRegistry}/radish-gateway:${releaseTag}`), result.stderr);
+  assert.doesNotMatch(readCommandLog(fixture), / pull | stop |dbmigrate apply/);
+  assert.equal(fs.existsSync(fixture.backupRoot), false);
+});
 
 test('production deploy preflight rejects floating image aliases before Docker changes state', (t) => {
   const fixture = createFixture(t, { imageTag: 'release-latest' });

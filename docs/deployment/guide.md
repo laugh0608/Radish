@@ -5,7 +5,7 @@ maintenance: living
 # 部署与容器指南
 
 ## 目标
-本指南面向需要在本地或服务器上快速部署 Radish 的维护者，说明如何使用 DbMigrate、API、Auth、Gateway 与 Frontend 五个镜像入口，并通过 `Deploy/docker-compose.local.yaml` 或 `Deploy/docker-compose.yaml` 组织应用服务及 PostgreSQL / Redis。当前部署口径已经收束为“开发环境直接 IDE / 宿主机运行，本地容器验证保留容器内 HTTPS，测试与生产环境统一采用外部反代 HTTPS、容器内 HTTP，并默认启用 PostgreSQL / Redis”。
+本指南面向需要在本地或服务器上快速部署 Radish 的维护者，说明如何使用 DbMigrate、API、Auth、Gateway 与 Frontend 五个镜像入口，并通过 `deploy/docker-compose.local.yaml` 或 `deploy/docker-compose.yaml` 组织应用服务及 PostgreSQL / Redis。当前部署口径已经收束为“开发环境直接 IDE / 宿主机运行，本地容器验证保留容器内 HTTPS，测试与生产环境统一采用外部反代 HTTPS、容器内 HTTP，并默认启用 PostgreSQL / Redis”。
 
 当前若要按仓库现实执行发版、部署、发布后最小复核与回滚，请优先参考：
 
@@ -28,7 +28,7 @@ maintenance: living
   - 目标是调试效率，不要求与线上部署形态完全一致
 - **本地容器验证**
   - 仅用于可选的本地容器构建与启动验证
-  - 使用 `Deploy/docker-compose.local.yaml`
+  - 使用 `deploy/docker-compose.local.yaml`
   - 允许在本机执行 `build`，但不作为日常开发启动方式
 - **测试部署**
   - 面向企业内部环境或外部客户试用
@@ -107,26 +107,26 @@ maintenance: living
 ## 当前仓库资产
 
 - 后端镜像：
-  - `Radish.DbMigrate/Dockerfile`
-  - `Radish.Api/Dockerfile`
-  - `Radish.Auth/Dockerfile`
-  - `Radish.Gateway/Dockerfile`
+  - `src/Radish.DbMigrate/Dockerfile`
+  - `src/Radish.Api/Dockerfile`
+  - `src/Radish.Auth/Dockerfile`
+  - `src/Radish.Gateway/Dockerfile`
 - 前端镜像：
   - `frontend/Dockerfile`
   - `frontend/scripts/serve-static.mjs`
 - 最小编排：
-  - `Deploy/docker-compose.yaml`
-  - `Deploy/docker-compose.local.yaml`
+  - `deploy/docker-compose.yaml`
+  - `deploy/docker-compose.local.yaml`
 - 生产交付样例：
-  - `Deploy/.env.example`
-  - `Deploy/nginx.prod.conf`
+  - `deploy/.env.example`
+  - `deploy/nginx.prod.conf`
 - CI / 镜像工作流：
   - `.github/workflows/repo-quality.yml`
   - `.github/workflows/docker-images.yml`
 - 容器证书入口脚本：
-  - `Scripts/docker/auth-entrypoint.sh`
-  - `Scripts/docker/gateway-entrypoint.sh`
-  - `Scripts/docker/cert-utils.sh`
+  - `scripts/docker/auth-entrypoint.sh`
+  - `scripts/docker/gateway-entrypoint.sh`
+  - `scripts/docker/cert-utils.sh`
 
 ## GHCR 镜像工作流
 
@@ -138,7 +138,7 @@ maintenance: living
 - `push -> v*-release`：构建五个镜像入口，并把 `radish-dbmigrate`、`radish-api`、`radish-auth`、`radish-gateway`、`radish-frontend` 以 `<tag>` + `release-latest` + `latest` 推送到 `GHCR`
 - `workflow_dispatch`：可手动补跑；仅当当前 ref 为 `v*-dev`、`v*-test` 或 `v*-release` tag，且显式启用 `push_backend`、`push_frontend` 对应开关时，才会推送对应镜像
 
-当前镜像命名约定如下：
+工作流按仓库所有者的小写名称生成 `ghcr.io/<owner>`。部署机从 `RADISH_IMAGE_REGISTRY` 读取前缀，仓库转移不会替部署机改写配置。见[组织迁移与交付清单](../planning/organization-transfer.md)。
 
 - `ghcr.io/<owner>/radish-dbmigrate`
 - `ghcr.io/<owner>/radish-api`
@@ -160,43 +160,43 @@ maintenance: living
 
 - `frontend/scripts/serve-static.mjs` 已支持按请求返回 `/runtime-config.js` 运行时配置脚本
 - `radish.client` 与 `radish.console` 当前都会优先读取运行时注入的公开地址与功能开关，再回退到构建期 `VITE_*`
-- `Deploy/docker-compose.local.yaml` 与部署态 `Deploy/docker-compose.yaml` 也已为 `frontend` 容器补齐运行时环境变量入口
+- `deploy/docker-compose.local.yaml` 与部署态 `deploy/docker-compose.yaml` 也已为 `frontend` 容器补齐运行时环境变量入口
 
-因此当前 `frontend` 已具备“同一个镜像按运行时环境复用”的能力；当前工作流已补齐统一推送规则，且 `frontend` GHCR 首次真实产物已可通过 `docker pull` 获取，当前剩余重点转为上线前外部交付复核。
+同一前端镜像可通过运行时配置复用。首次使用新命名空间时，需按目标身份重新核对五个镜像的可拉取性和摘要。
 
-当前统一日志 collector 仍处于隔离验证阶段，尚未加入生产 Compose；`RadishLogging.Enabled` 默认关闭。`Deploy/logging` 脚本和 Frontend 镜像中的生成适配不表示部署已切换为集中入库，进度与门禁见[统一日志契约](/features/unified-logging-contract)。
+当前统一日志 collector 仍处于隔离验证阶段，尚未加入生产 Compose；`RadishLogging.Enabled` 默认关闭。`deploy/logging` 脚本和 Frontend 镜像中的生成适配不表示部署已切换为集中入库，进度与门禁见[统一日志契约](/features/unified-logging-contract)。
 
 ## 构建服务镜像
 以下内容主要用于 `CI`、本地容器验证或手动验证镜像入口。测试部署与生产部署默认应直接拉取 `GHCR` 里的预构建镜像，而不是在部署机执行 `docker build` 或 `docker compose build`。
 
 当前仓库已提供首版最小镜像链，对应五个构建入口：
 
-- `Radish.DbMigrate/Dockerfile`：发布数据库初始化入口，默认用于容器部署时的 `apply` 一次性任务，处理业务库结构、OpenIddict 迁移、基础数据和严格检查。
-- `Radish.Api/Dockerfile`：发布 API，并把仓库 `Docs/` 一并带入镜像，确保固定文档能力在容器内可用。
-- `Radish.Auth/Dockerfile`：发布 OIDC 服务，并把仓库 `certs/` 带入镜像，便于本地 / 内部开发版使用默认开发证书。
-- `Radish.Gateway/Dockerfile`：发布网关服务，作为默认对外入口。
+- `src/Radish.DbMigrate/Dockerfile`：发布数据库初始化入口，默认用于容器部署时的 `apply` 一次性任务，处理业务库结构、OpenIddict 迁移、基础数据和严格检查。
+- `src/Radish.Api/Dockerfile`：发布 API，并把仓库 `docs/` 一并带入镜像，确保固定文档能力在容器内可用。
+- `src/Radish.Auth/Dockerfile`：发布 OIDC 服务，并把仓库 `certs/` 带入镜像，便于本地 / 内部开发版使用默认开发证书。
+- `src/Radish.Gateway/Dockerfile`：发布网关服务，作为默认对外入口。
 - `frontend/Dockerfile`：使用 `node:24-bookworm-slim` 构建 client / console，以 `node:24-alpine` 作为最终运行层，只保留静态产物、内置静态服务器及统一日志运行适配 / 策略，并移除运行时不需要的 npm / npx / Corepack / Yarn 入口，统一托管 `/` 与 `/console/`。
 
 常用单镜像构建命令如下：
 
 ```bash
 docker build \
-  -f Radish.DbMigrate/Dockerfile \
+  -f src/Radish.DbMigrate/Dockerfile \
   --build-arg BUILD_CONFIGURATION=Release \
   -t radish/dbmigrate:local .
 
 docker build \
-  -f Radish.Api/Dockerfile \
+  -f src/Radish.Api/Dockerfile \
   --build-arg BUILD_CONFIGURATION=Release \
   -t radish/api:local .
 
 docker build \
-  -f Radish.Auth/Dockerfile \
+  -f src/Radish.Auth/Dockerfile \
   --build-arg BUILD_CONFIGURATION=Release \
   -t radish/auth:local .
 
 docker build \
-  -f Radish.Gateway/Dockerfile \
+  -f src/Radish.Gateway/Dockerfile \
   --build-arg BUILD_CONFIGURATION=Release \
   -t radish/gateway:local .
 
@@ -217,13 +217,13 @@ docker build \
 ## 运行容器
 当前最小链默认以 `Gateway` 作为唯一对外入口。Compose 现在收束为两类：
 
-- `Deploy/docker-compose.yaml`：测试 / 生产共用的部署态编排，直接拉取远程镜像，默认启用 PostgreSQL / Redis，`Gateway` 容器内监听 HTTP，外部反代终止 HTTPS。
-- `Deploy/docker-compose.local.yaml`：本地容器验证编排，保留本地 `build` 入口，默认使用 SQLite + 内存缓存，并让 `Gateway` 在容器内监听 HTTPS。
+- `deploy/docker-compose.yaml`：测试 / 生产共用的部署态编排，直接拉取远程镜像，默认启用 PostgreSQL / Redis，`Gateway` 容器内监听 HTTP，外部反代终止 HTTPS。
+- `deploy/docker-compose.local.yaml`：本地容器验证编排，保留本地 `build` 入口，默认使用 SQLite + 内存缓存，并让 `Gateway` 在容器内监听 HTTPS。
 
 开发运行不走 Compose；Compose 只建议按以下两种组合使用：
 
-- 本地容器验证：`Deploy/docker-compose.local.yaml`
-- 测试 / 生产部署：进入 `Deploy/` 目录后使用默认 `docker-compose.yaml + .env`
+- 本地容器验证：`deploy/docker-compose.local.yaml`
+- 测试 / 生产部署：进入 `deploy/` 目录后使用默认 `docker-compose.yaml + .env`
 
 ### 开发运行：IDE / 宿主机直跑
 
@@ -232,8 +232,8 @@ docker build \
 ### 本地容器验证
 
 ```bash
-docker compose -f Deploy/docker-compose.local.yaml build
-docker compose -f Deploy/docker-compose.local.yaml up -d
+docker compose -f deploy/docker-compose.local.yaml build
+docker compose -f deploy/docker-compose.local.yaml up -d
 ```
 
 本地容器验证口径如下：
@@ -261,28 +261,30 @@ docker compose -f Deploy/docker-compose.local.yaml up -d
 
 **准备配置**
 
-仅在首次准备部署目录且不存在 `Deploy/.env` 时，从仓库根目录执行以下两条命令。已有环境保留原文件和数据路径。
+仅在首次准备部署目录且不存在 `deploy/.env` 时，从仓库根目录执行以下两条命令。已有环境保留原文件和数据路径。
 
 ```bash
-cp Deploy/.env.example Deploy/.env
-chmod 600 Deploy/.env
+cp deploy/.env.example deploy/.env
+chmod 600 deploy/.env
 ```
 
-在 `Deploy/.env` 中填入真实的外部 HTTPS 地址、PostgreSQL 与 Redis 凭据、持久化目录和 Auth 证书口令。生产首次部署与升级均须满足以下条件。
+在 `deploy/.env` 中填入真实的外部 HTTPS 地址、PostgreSQL 与 Redis 凭据、持久化目录和 Auth 证书口令。生产首次部署与升级均须满足以下条件。
 
+- `RADISH_IMAGE_REGISTRY` 按实际发布来源填写。历史发行沿用 `ghcr.io/laugh0608`，未指定时也沿用此值。仅在组织相应轨道的五镜像核验后改为 `ghcr.io/radishintelligence`。自建镜像源保留其实际前缀。
 - 同时设置 `RADISH_IMAGE_TRACK=release` 与 `RADISH_IMAGE_TAG`。五个镜像固定为同一个不可变 `v*-release` tag，须与[发布记录](/guide/version-governance)匹配。模板中按轨道推导的浮动别名不能用于生产。
 - 设置 `RADISH_DEPLOYMENT_STAGE=production` 与 `RADISH_SEED_DEVELOPER_DEFAULTS_ENABLED=false`，指定专用 `RADISH_BACKUP_PATH`。逐项核对[生产变量清单](/guide/production-database-migration-deployment)。
 
 **测试环境与生产首次空环境**
 
-空库首次启动前，将站点及初始化接口的访问限制在部署人员范围内。已有测试库先完成备份。从仓库根目录进入 `Deploy/`，核对展开后的镜像与挂载路径。配置输出可能包含凭据，勿粘贴到日志或工单。
+空库首次启动前，将站点及初始化接口的访问限制在部署人员范围内。已有测试库先完成备份。从仓库根目录进入 `deploy/`，核对展开后的镜像与挂载路径。配置输出可能包含凭据，勿粘贴到日志或工单。
 
 ```bash
-cd Deploy
+cd deploy
+docker compose config --images
 docker compose config
 ```
 
-确认目标、备份和访问限制后，继续在 `Deploy/` 执行。
+确认目标、备份和访问限制后，继续在 `deploy/` 执行。
 
 ```bash
 docker compose pull
@@ -293,16 +295,16 @@ docker compose up -d
 
 **已有生产库升级**
 
-回到仓库根目录运行 `./Deploy/deploy-production.sh --preflight-only`。预检通过后，按[维护窗口与失败处理流程](/guide/production-database-migration-deployment)执行获批的正式发布。即使没有待执行的迁移，也必须保留独立校验。
+回到仓库根目录运行 `./deploy/deploy-production.sh --preflight-only`。预检通过后，按[维护窗口与失败处理流程](/guide/production-database-migration-deployment)执行获批的正式发布。即使没有待执行的迁移，也必须保留独立校验。
 
 部署态由环境变量把 Main、Log、Message、Chat、OpenIddict 与 Hangfire 指向 PostgreSQL，并启用 Redis；公开地址、Gateway、Issuer、CORS 与 OIDC 回调统一服从 `RADISH_PUBLIC_URL`。TLS 在外部反向代理终止，容器内保持 HTTP。持久化目录、证书生成和生产 migration 的完整契约分别见[配置管理](/guide/configuration)、[OpenIddict 数据库与迁移](/guide/authentication-openiddict-database)和[生产数据库迁移与发布编排](/guide/production-database-migration-deployment)。
 
 ### 持久化目录与整目录迁移
 
-默认镜像部署的全部宿主持久化路径都在 `Deploy/` 内，Compose 首次启动自动创建缺失目录：
+默认镜像部署的全部宿主持久化路径都在 `deploy/` 内，Compose 首次启动自动创建缺失目录：
 
 ```text
-Deploy/
+deploy/
 ├── .env
 ├── docker-compose.yaml
 ├── postgres-init/
@@ -320,7 +322,7 @@ Deploy/
 **旧部署迁入新布局**：先保留现有 `.env` 和镜像版本，再在原 Compose 配置下停止全部容器。以下复制示例仅适用于旧版默认路径；自定义路径以当前 `docker compose config` 的挂载源为准，不输出或共享含密码的解析配置。
 
 ```bash
-# 当前位于 Deploy；先停止旧路径下的全部容器，包括 PostgreSQL / Redis。
+# 当前位于 deploy；先停止旧路径下的全部容器，包括 PostgreSQL / Redis。
 docker compose stop
 # 新目标必须尚不存在，避免混合两份 PostgreSQL 数据目录。
 test ! -e data && mkdir data
@@ -335,9 +337,9 @@ cp -a ../DataBases data/app
 
 保留 `.env` 内原有密码、库名、项目名、域名、证书口令；只将路径改为 `.env.example` 中的 `./data/postgres`、`./data/redis`、`./data/auth-certs`、`./data/app`、`./logs` 和 `./backups`。切换代码时先核对最终挂载，再按对应部署流程启动。旧 `.env` 的显式路径不会被新默认值自动覆盖，未搬迁前可继续保持旧挂载；旧 `DataBases / Logs` 可通过新增的 `RADISH_APP_DATA_PATH / RADISH_LOGS_PATH` 显式指定。完成附件、登录和数据核对前保留原目录。
 
-**整目录冷备份 / 搬机**：停止全部容器后，在父目录以可保留 UID/GID、权限与隐藏文件的方式打包整个 `Deploy`，包括 `.env`；恢复到目标机器时保留文件属主和权限。使用相同 PostgreSQL 主版本及兼容架构，固定五个应用镜像的版本或 digest 后再启动。`test-latest` 是可变别名，单独保存 `.env` 并不能固定它指向的镜像。不要在 PostgreSQL 运行中直接压缩数据目录；在线备份应使用逻辑备份或数据库支持的一致性备份方案。
+**整目录冷备份 / 搬机**：停止全部容器后，在父目录以可保留 UID/GID、权限与隐藏文件的方式打包整个 `deploy`，包括 `.env`；恢复到目标机器时保留文件属主和权限。使用相同 PostgreSQL 主版本及兼容架构，固定五个应用镜像的版本或 digest 后再启动。`test-latest` 是可变别名，单独保存 `.env` 并不能固定它指向的镜像。不要在 PostgreSQL 运行中直接压缩数据目录；在线备份应使用逻辑备份或数据库支持的一致性备份方案。
 
-这一保证适用于默认本地存储和 `Deploy` 内路径。自定义到目录外的挂载、符号链接指向的数据、S3/对象存储及外部 TLS 反向代理配置需另行备份；压缩包含凭据与私钥，应按部署密钥保管。开发专用 `docker-compose.local.yaml` 仍按本地源码与开发证书布局运行，不属于此独立镜像部署布局。
+这一保证适用于默认本地存储和 `deploy` 内路径。自定义到目录外的挂载、符号链接指向的数据、S3/对象存储及外部 TLS 反向代理配置需另行备份；压缩包含凭据与私钥，应按部署密钥保管。开发专用 `docker-compose.local.yaml` 仍按本地源码与开发证书布局运行，不属于此独立镜像部署布局。
 
 ### 最小回滚入口
 
@@ -350,7 +352,7 @@ cp -a ../DataBases data/app
 - 合并到 `master` 前至少盘点历史 `/uploads/**` 直链；阶段验收取得启动授权后，再通过真实 Gateway 验证用户上传静态路径不可达、`DefaultIco` 可达及受控附件状态 / 私有访问规则。
 
 ## Docker Compose 示例
-本地容器验证可先用 `docker compose -f Deploy/docker-compose.local.yaml config` 核对配置，再按上文执行本机构建和启动。测试与生产按[场景表](#deployment-paths)选择入口。
+本地容器验证可先用 `docker compose -f deploy/docker-compose.local.yaml config` 核对配置，再按上文执行本机构建和启动。测试与生产按[场景表](#deployment-paths)选择入口。
 
 - 本地容器验证默认使用仓库共享配置中的 SQLite 与内存缓存；测试与生产默认启用 PostgreSQL / Redis。
 - 本地容器验证、测试与生产首次空环境由 Compose 安排 `dbmigrate apply`。已有生产库升级由发布脚本编排备份、迁移、独立校验与应用重建。
@@ -372,9 +374,9 @@ cp -a ../DataBases data/app
 本地或隔离测试环境：
 
 ```bash
-dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- doctor
-dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- apply
-dotnet run --project Radish.DbMigrate/Radish.DbMigrate.csproj -- verify
+dotnet run --project src/Radish.DbMigrate/Radish.DbMigrate.csproj -- doctor
+dotnet run --project src/Radish.DbMigrate/Radish.DbMigrate.csproj -- apply
+dotnet run --project src/Radish.DbMigrate/Radish.DbMigrate.csproj -- verify
 ```
 
 本地需要单独检查结构初始化时可使用 `init`。生产禁止单独调用 `init / seed`，按[部署场景](#deployment-paths)执行。
@@ -405,14 +407,14 @@ HTTP (5000/5100) → ASP.NET Core 应用
 
 #### 当前仓库交付文件
 
-- `Deploy/nginx.prod.conf`：当前仓库随代码交付的生产反向代理样例，默认采用“宿主机 Nginx 终止 HTTPS，再回源 `127.0.0.1:5000`”的口径。
-- `Deploy/.env.example`：当前部署态组合的最小变量样例，至少覆盖 `RADISH_IMAGE_TRACK`、`RADISH_PUBLIC_URL`、PostgreSQL / Redis 密码，以及 Auth 证书密码。用于生产时必须显式设置 `RADISH_IMAGE_TAG` 并完成[生产配置](#deployment-paths)。
-- `Radish.Gateway/Program.cs`：当前已经显式启用 `X-Forwarded-For / X-Forwarded-Proto / X-Forwarded-Host` 识别，能够正确处理反代后的 Scheme、Host 与重定向。
+- `deploy/nginx.prod.conf`：当前仓库随代码交付的生产反向代理样例，默认采用“宿主机 Nginx 终止 HTTPS，再回源 `127.0.0.1:5000`”的口径。
+- `deploy/.env.example`：当前部署态组合的最小变量样例，至少覆盖 `RADISH_IMAGE_TRACK`、`RADISH_PUBLIC_URL`、PostgreSQL / Redis 密码，以及 Auth 证书密码。用于生产时必须显式设置 `RADISH_IMAGE_TAG` 并完成[生产配置](#deployment-paths)。
+- `src/Radish.Gateway/Program.cs`：当前已经显式启用 `X-Forwarded-For / X-Forwarded-Proto / X-Forwarded-Host` 识别，能够正确处理反代后的 Scheme、Host 与重定向。
 - `Radish.Auth`：OpenIddict transport security 在非 Development 环境不允许关闭；Gateway 的 `/Account` 与 `/connect` 路由会显式传递 `X-Forwarded-Proto`，Auth 仅处理最近一跳。部署编排必须继续只对 Auth 使用 `expose: 5200`，不得添加宿主 `ports`。
 
 #### Nginx 落地步骤
 
-1. 复制 `Deploy/nginx.prod.conf` 到服务器的 Nginx 主配置或站点配置位置。
+1. 复制 `deploy/nginx.prod.conf` 到服务器的 Nginx 主配置或站点配置位置。
 2. 把 `server_name` 改成真实域名，把 `ssl_certificate` / `ssl_certificate_key` 改成正式证书路径。
 3. 保持 `proxy_pass http://127.0.0.1:5000;`，即可覆盖 `/`、`/console/`、`/api`、`/connect`、`/Account`、`/health` 等当前 Gateway 入口。
 4. 若 Nginx 不是宿主机部署，而是作为同一 Docker 网络内的单独容器运行，请把 upstream 从 `127.0.0.1:5000` 改为 `gateway:5000`。
@@ -425,8 +427,8 @@ HTTP (5000/5100) → ASP.NET Core 应用
 
 ### 注意事项
 
-- **本地容器验证**：`Deploy/docker-compose.local.yaml` 当前直接让 Gateway 在容器内终止 TLS，并只对宿主机暴露 `https://localhost:5000`
-- **测试 / 生产部署**：进入 `Deploy/` 目录后，`docker compose` 会自动读取 `docker-compose.yaml` 与 `.env`，由 `.env` 注入真实域名、镜像 tag 与密钥，再由外层 Nginx 终止 HTTPS
+- **本地容器验证**：`deploy/docker-compose.local.yaml` 当前直接让 Gateway 在容器内终止 TLS，并只对宿主机暴露 `https://localhost:5000`
+- **测试 / 生产部署**：进入 `deploy/` 目录后，`docker compose` 会自动读取 `docker-compose.yaml` 与 `.env`，由 `.env` 注入真实域名、镜像 tag 与密钥，再由外层 Nginx 终止 HTTPS
 - **生产环境**：Gateway / Api / Auth 当前仍默认走 HTTP 容器内通信，TLS 只在反向代理层终止
 - **内网可信场景**：反代到 HTTP 端口是安全的
 - **零信任架构**：如需端到端加密，可配置反代到 HTTPS，但需要额外证书管理
@@ -455,7 +457,7 @@ HTTP (5000/5100) → ASP.NET Core 应用
 - 如本轮触达宿主 / 配置 / `DbMigrate` / 部署链，`npm run validate:baseline:host` 已通过
   - 当前它也是 `M14` 的默认宿主验证入口，失败时优先回到 [M14 宿主运行首轮执行清单](/records/m14-host-runtime-checklist) 按顺序分诊
 - 当前没有阻塞主线的已知 `P0 / P1` 问题
-- 已具备真实外部 HTTPS 域名，可为 `Deploy/.env` 提供真实 `RADISH_PUBLIC_URL`
+- 已具备真实外部 HTTPS 域名，可为 `deploy/.env` 提供真实 `RADISH_PUBLIC_URL`
 - 已具备可持久化 Auth OIDC 证书的宿主目录；首次部署可由容器自动生成，后续必须复用同一组证书
 - 已具备 Docker 镜像可构建、可推送、可拉取、可部署的最小条件
 
@@ -464,15 +466,15 @@ HTTP (5000/5100) → ASP.NET Core 应用
 1. **先确认生产变量与证书路径**
    - `RADISH_IMAGE_TRACK=release` 且 `RADISH_IMAGE_TAG` 为与发布记录匹配的不可变 `v*-release` tag
    - `RADISH_DEPLOYMENT_STAGE=production`、`RADISH_SEED_DEVELOPER_DEFAULTS_ENABLED=false`，已配置专用 `RADISH_BACKUP_PATH`
-   - `Deploy/.env` 中的 `RADISH_PUBLIC_URL` 必须与真实外部 HTTPS 域名完全一致
+   - `deploy/.env` 中的 `RADISH_PUBLIC_URL` 必须与真实外部 HTTPS 域名完全一致
    - `RADISH_POSTGRES_USER / RADISH_POSTGRES_PASSWORD / RADISH_REDIS_PASSWORD`
    - `RADISH_AUTH_SIGNING_CERT_PASSWORD / RADISH_AUTH_ENCRYPTION_CERT_PASSWORD` 应分别用 `openssl rand -hex 32` 生成，并在 `RADISH_AUTH_CERTS_PATH` 目录生命周期内保持不变
    - 确认 `RADISH_POSTGRES_DATA_PATH / RADISH_REDIS_DATA_PATH / RADISH_AUTH_CERTS_PATH` 指向的宿主目录会被保留和备份
 
 2. **先做静态展开，不直接启动**
-   - 从仓库根目录进入 `Deploy/` 后执行：
+   - 从仓库根目录进入 `deploy/` 后执行：
      ```bash
-     cd Deploy
+     cd deploy
      docker compose config
      ```
    - 确认 `dbmigrate / gateway / api / auth / frontend` 五个镜像均为指定版本
@@ -485,7 +487,7 @@ HTTP (5000/5100) → ASP.NET Core 应用
      - `X-Forwarded-For`
      - `X-Forwarded-Proto`
      - `X-Forwarded-Host`
-   - 若使用 Nginx，可基于 `Deploy/nginx.prod.conf` 修改 `server_name` 与证书路径后再上线
+   - 若使用 Nginx，可基于 `deploy/nginx.prod.conf` 修改 `server_name` 与证书路径后再上线
 
 4. **按数据库状态发布并做运行态检查**
    - 首次空环境可按[部署场景](#deployment-paths)启动 Compose。
@@ -536,12 +538,12 @@ HTTP (5000/5100) → ASP.NET Core 应用
 
 ## 文档系统部署
 
-固定文档已统一收口到仓库 `Docs/`，不再维护独立的 `radish.docs` 文档站，也不再建议通过 Gateway 额外挂载一个 `/docs` 站点。
+固定文档已统一收口到仓库 `docs/`，不再维护独立的 `radish.docs` 文档站，也不再建议通过 Gateway 额外挂载一个 `/docs` 站点。
 
 ### 当前推荐方案
 
-1. 固定文档直接存放在 `Docs/` 目录，按 `architecture/`、`guide/`、`frontend/`、`features/`、`deployment/`、`changelog/` 等分类维护。
-2. 开关启用且所需表已就绪时，API 启动扫描 `Docs/**/*.md`，排除 `README.md`，同步为只读固定文档，并重写站内链接与资源路径。
+1. 固定文档直接存放在 `docs/` 目录，按 `architecture/`、`guide/`、`frontend/`、`features/`、`deployment/`、`changelog/` 等分类维护。
+2. 开关启用且所需表已就绪时，API 启动扫描 `docs/**/*.md`，排除 `README.md`，同步为只读固定文档，并重写站内链接与资源路径。
 3. 正式 Web 的 `/docs` 展示固定文档与在线文档，`/desktop` 仅保留历史兼容入口。在线文档存入数据库。
 4. 通过 `Document.ShowBuiltInDocs` 控制是否展示固定文档，便于其他站点复用时关闭项目内置文档。
 
@@ -557,7 +559,7 @@ HTTP (5000/5100) → ASP.NET Core 应用
 {
   "Document": {
     "ShowBuiltInDocs": true,
-    "BuiltInDocsPath": "Docs",
+    "BuiltInDocsPath": "docs",
     "StaticAssetsRequestPath": "/docs-assets"
   }
 }
@@ -583,4 +585,4 @@ HTTP (5000/5100) → ASP.NET Core 应用
 
 ## 后续镜像治理边界
 
-当前真实交付仍以五个独立镜像和 `Deploy/docker-compose*.yaml` 为准，不维护未落地的“两镜像多容器”草案。若未来因镜像复用、制品体积或资源治理重新立项，需先确认服务隔离、独立扩缩容、健康检查、资源限制与回滚边界，再新增专题设计；不得用草案替代本页记录的真实部署入口。
+当前真实交付仍以五个独立镜像和 `deploy/docker-compose*.yaml` 为准，不维护未落地的“两镜像多容器”草案。若未来因镜像复用、制品体积或资源治理重新立项，需先确认服务隔离、独立扩缩容、健康检查、资源限制与回滚边界，再新增专题设计；不得用草案替代本页记录的真实部署入口。

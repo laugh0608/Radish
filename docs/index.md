@@ -46,7 +46,7 @@ Radish 是面向真实互动与持续复访的兴趣社区。帖子、评论和�
 ## 当前协作
 
 - [Agent 协作](guide/agent-collaboration.md) · [文档标准](STANDARDS.md) · [分支与 PR](adr/0001-branch-and-pr-governance.md) · [页面联调](guide/browser-smoke.md)
-- [发布后维护与功能完成](planning/post-release-maintenance-feature-completion.md) · [后置事项](planning/backlog.md) · [工程改进](planning/engineering-improvement-candidates.md)
+- [发布后维护与功能完成](planning/post-release-maintenance-feature-completion.md) · [组织迁移与交付](planning/organization-transfer.md) · [后置事项](planning/backlog.md) · [工程改进](planning/engineering-improvement-candidates.md)
 
 ## 历史与证据
 

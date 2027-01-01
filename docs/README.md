@@ -4,7 +4,7 @@
 
 - [文档首页](index.md) · [快速开始](guide/getting-started.md) · [运行与排障](guide/operations-runbook.md)
 - [当前进行中](planning/current.md) · [整体路线图](development-plan.md) · [能力专题地图](planning/topics.md)
-- [架构与进度图（本地 HTML）](architecture/architecture-map.html) · [发布后维护策略](planning/post-release-maintenance-feature-completion.md)
+- [架构与进度图（本地 HTML）](architecture/architecture-map.html) · [发布后维护策略](planning/post-release-maintenance-feature-completion.md) · [组织迁移与交付清单](planning/organization-transfer.md)
 - [后置事项](planning/backlog.md) · [工程改进候选](planning/engineering-improvement-candidates.md) · [社区与平台提案](planning/community-platform-next-proposals.md)
 
 ## 开发与协作

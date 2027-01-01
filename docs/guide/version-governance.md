@@ -1,3 +1,7 @@
+---
+maintenance: normative
+---
+
 # 产品版本与发布标识治理
 
 > 本页是 Radish 产品版本、客户端版本、Git tag、镜像 tag 与发布记录的一致性真相源；若旧的架构总规范或部署总指南中的历史版本示例与本页冲突，以本页为准。
@@ -5,12 +9,12 @@
 ## 核心结论
 
 - 根目录 `version.json` 是唯一允许人工决定产品版本的位置。
-- .NET、npm workspaces、Rust 扩展、Tauri 与 Flutter 均跟随同一个 Radish 日历版本。
+- .NET、npm workspaces、Rust 扩展与 Flutter 跟随同一个 Radish 日历版本。
 - Flutter 的商店构建号独立递增，但展示版本仍跟随产品版本，例如 `26.8.2+1`。
 - Git tag 的环境后缀只表示发布轨道，不改变产品版本。
 - `v*-test` 在五镜像成功后自动创建 GitHub Pre-release，`v*-release` 自动创建正式 Latest Release；`v*-dev` 不创建 Release 页面。
 - `Version Contract` 会阻止源码、lockfile、tag、镜像和正式发布记录不一致。
-- 当前源码产品版本为 `26.8.2`；最近生产部署仍使用固定扩展 tag `v26.7.1.1204-release`。候选版本不代表已经创建 tag 或完成部署。
+- 源码版本、既有标签与实际发行分别核对，见[当前进行中](../planning/current.md#最近结论)。转移仓库不改变旧标签或镜像归属，见[组织迁移与交付清单](../planning/organization-transfer.md)。
 
 ## 单一真值
 
@@ -44,11 +48,10 @@ npm run check:version-contract
 | .NET 全部项目 | `Directory.Build.props` 的 `Version / AssemblyVersion / FileVersion` | 跟随 `productVersion` |
 | npm 根项目与四个 workspace | 各 `package.json` 和根 `package-lock.json` | 跟随 `productVersion` |
 | Rust 原生扩展 | `lib/radish.lib/Cargo.toml` | 跟随 `productVersion` |
-| Tauri | `Cargo.toml`、`tauri.conf.json`、`Cargo.lock` | 跟随 `productVersion` |
-| Flutter | `Clients/radish.flutter/pubspec.yaml` | `${productVersion}+${flutterBuildNumber}` |
+| Flutter | `clients/radish.flutter/pubspec.yaml` | `${productVersion}+${flutterBuildNumber}` |
 | 正式 Web 发布矩阵镜像 | DbMigrate、API、Auth、Gateway、Frontend | 使用同一个完整 Git tag |
 
-Tauri 与 Flutter 即使不属于本次正式 Web 发布矩阵，也不维护独立产品版本。它们复用 Radish 产品能力和服务端契约，因此展示版本统一；跟随产品版本只解决资产可追溯性，不代表进入活跃开发、候选构建、签名或分发。当前 Flutter 为条件维护，Tauri 为冻结实验。
+Flutter 跟随产品版本，平台构建、签名与分发分别验收。Tauri 已弃用，不在当前版本同步脚本的检查范围内。
 
 npm workspace 只允许根 `package-lock.json`。`frontend/radish.client` 与 `frontend/radish.console` 下不得恢复独立 lockfile。
 
@@ -78,10 +81,10 @@ vYY.M.RELEASE.DDXX-(dev|test|release)
 - `v26.7.1-release`
 - `v26.7.1.1204-release`
 
-本地创建 tag 前必须执行：
+本地创建 tag 前，用拟发布的完整标签设置 `RADISH_RELEASE_TAG`，再执行以下检查。
 
 ```bash
-node Scripts/version-contract.mjs --tag v26.7.1-test
+node scripts/version-contract.mjs --tag "${RADISH_RELEASE_TAG:?请先设置拟发布的完整标签}"
 ```
 
 ## 正式发布记录契约
@@ -115,7 +118,7 @@ imageTag: v26.7.1-release
 - `npm run check:version-contract`：只读检查所有生成版本字段和 lockfile 归属。
 - `npm run check:version-contract:self-test`：验证 tag 格式与发布记录元数据解析规则。
 - `npm run validate:baseline:quick`：包含以上两项。
-- GitHub `Repo Quality / Version Contract`：PR 中独立展示版本结果；现有必需检查 `Baseline Quick` 同时执行相同门禁，因此无需修改远程 ruleset 也能阻断漂移。
+- GitHub `Repo Quality` 通过 `Baseline Quick` 执行版本检查，结果汇入 PR 的 `Candidate Quality`。
 - GitHub `Docker Images`：在登录 GHCR 和构建前执行 tag 校验；正式 tag 额外校验发布记录。Candidate Quality、五镜像漏洞策略和推送全部成功后，`test` tag 创建 Pre-release，正式 tag 创建 Latest Release。
 - Docker 镜像统一写入 `org.opencontainers.image.version=<完整 tag>`。
 
@@ -125,10 +128,10 @@ imageTag: v26.7.1-release
 2. 执行 `npm run version:sync`，提交全部生成字段。
 3. 完成 Release Go 验证，并把正式发布记录随候选提交纳入 `dev -> master` PR。
 4. 合并到 `master` 后，先把最新 `origin/master` 回灌并推送到 `dev`，关闭本次 PR 的分支拓扑。
-5. 在 tag 目标提交执行 `node Scripts/version-contract.mjs --tag <tag>`。
+5. 在 tag 目标提交核对本地和远端均未占用拟用标识，设置 `RADISH_RELEASE_TAG` 并执行上面的版本检查。
 6. 创建并推送 tag；Docker workflow 复核相同契约后才允许推送镜像。
 7. 等待五镜像与漏洞策略全部成功，再确认同 tag GitHub Release 已自动创建：`test` 为 Pre-release 且不占用 Latest，正式轨道为 Latest Release。
-8. 部署时用 `RADISH_IMAGE_TAG=<tag>` 固定五个镜像。
+8. 部署时设置 `RADISH_IMAGE_REGISTRY` 和 `RADISH_IMAGE_TAG`，核对五个镜像的来源与固定版本。
 9. 部署后更新发布记录中的真实验证与回滚结论。
 
 合并 `master`、创建 tag 和部署仍是三个独立决策。版本同步完成不自动授权创建 tag 或部署。

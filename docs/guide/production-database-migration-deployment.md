@@ -10,24 +10,25 @@ maintenance: living
 
 - 所有生产部署都必须使用与仓库发布记录一致的不可变 `v*-release` tag，禁止使用 `release-latest` 或 `latest`。
 - 仅首次空环境可按[部署指南](../deployment/guide.md#deployment-paths)直接使用 Compose。一次性任务 `apply` 包含严格检查，Compose 不会另跑独立 `verify`。
-- 已有生产库升级统一从仓库根目录执行 `Deploy/deploy-production.sh`。恢复或搬迁的数据库也按已有库处理，不用 `docker compose up -d` 替代升级编排。
+- 已有生产库升级统一从仓库根目录执行 `deploy/deploy-production.sh`。恢复或搬迁的数据库也按已有库处理，不用 `docker compose up -d` 替代升级编排。
 - 表、字段、索引、约束和必要的数据回填必须先进入有序 Radish migration；生产环境由一次性 `Radish.DbMigrate apply` 任务执行，不允许 Api、Auth 或 Gateway 启动时自行迁移。
 - 每个生产升级批次即使没有 pending migration，也会显式执行一次 `apply` 和独立 `verify`，以确认数据库 ledger、结构和数据语义与发布镜像一致。
 - 已有生产库迁移开始前必须停止应用写入并备份六个 PostgreSQL 数据库；迁移或严格校验失败后保持应用停止，由维护者明确决定前滚修复或整批恢复。
 
 ## 使用入口
 
-仅在初次配置且 `Deploy/.env` 尚不存在时创建文件。升级沿用原配置和持久化目录，先核对凭据、路径与版本，避免覆盖。
+仅在初次配置且 `deploy/.env` 尚不存在时创建文件。升级沿用原配置和持久化目录，先核对凭据、路径与版本，避免覆盖。
 
 ```bash
-cp Deploy/.env.example Deploy/.env
-chmod 600 Deploy/.env
-mkdir -p Deploy/data/postgres Deploy/data/redis Deploy/data/auth-certs
-mkdir -p Deploy/data/app Deploy/logs Deploy/backups
+cp deploy/.env.example deploy/.env
+chmod 600 deploy/.env
+mkdir -p deploy/data/postgres deploy/data/redis deploy/data/auth-certs
+mkdir -p deploy/data/app deploy/logs deploy/backups
 ```
 
 至少确认以下生产值：
 
+- `RADISH_IMAGE_REGISTRY=<该版五镜像的完整仓库前缀>`，参见[组织迁移与镜像切换](../planning/organization-transfer.md#镜像切换与长期实例)
 - `RADISH_IMAGE_TRACK=release`
 - `RADISH_IMAGE_TAG=<明确的 v*-release tag>`
 - `RADISH_DEPLOYMENT_STAGE=production`
@@ -39,16 +40,16 @@ mkdir -p Deploy/data/app Deploy/logs Deploy/backups
 
 ### 已有生产库升级
 
-从仓库根目录先执行只读预检。
+从仓库根目录先执行只读预检。若提示目标镜像不符，先检查当前 shell 导出的 `RADISH_IMAGE_REGISTRY` 和 `RADISH_IMAGE_TAG` 是否覆盖了 `deploy/.env`。不要通过修改发布记录来匹配意外的解析结果。
 
 ```bash
-./Deploy/deploy-production.sh --preflight-only
+./deploy/deploy-production.sh --preflight-only
 ```
 
 预检通过并进入获批的维护窗口后，执行完整发布：
 
 ```bash
-./Deploy/deploy-production.sh --confirm-production
+./deploy/deploy-production.sh --confirm-production
 ```
 
 完整发布会改变生产容器与数据库状态；执行前仍须按照发布流程确认版本、备份空间、维护窗口和恢复负责人。
@@ -58,8 +59,8 @@ mkdir -p Deploy/data/app Deploy/logs Deploy/backups
 脚本按以下顺序执行：
 
 1. 校验 `.env` 权限、生产阶段、开发种子开关、外部 HTTPS 地址、数据库标识符和备份目录。
-2. 校验 `RADISH_IMAGE_TAG` 为不可变 release tag，并确认 `Docs/records/*.md` 当前层存在 `releaseTag` 与 `imageTag` 均匹配的发布记录。[版本契约](/guide/version-governance)另要求记录唯一。
-3. 解析 Compose 配置，确认 DbMigrate、Frontend、Api、Auth、Gateway 五个镜像全部精确落到该 tag。
+2. 校验 `RADISH_IMAGE_TAG` 为不可变 release tag，并确认 `docs/records/*.md` 当前层存在 `releaseTag` 与 `imageTag` 均匹配的发布记录。[版本契约](/guide/version-governance)另要求记录唯一。
+3. 解析 Compose 配置，确认 DbMigrate、Frontend、Api、Auth、Gateway 五个镜像均匹配目标仓库前缀与固定 tag。预检只验证解析结果，不能证明目标账号可以拉取。
 4. 在维护窗口前拉取五个固定镜像，避免应用停止后才等待大体积下载。
 5. 确认 PostgreSQL 与 Redis 已启动并通过 Compose 健康检查。
 6. 记录此前正在运行的应用服务，然后停止 Gateway、Api、Auth、Frontend，阻断跨库业务写入。
@@ -76,7 +77,7 @@ mkdir -p Deploy/data/app Deploy/logs Deploy/backups
 <RADISH_BACKUP_PATH>/<UTC timestamp>-<release tag>/
 ```
 
-默认 `RADISH_BACKUP_PATH=./backups`，相对于 `Deploy/` 解析；备份目录与 PostgreSQL 数据目录分离，且整体归入部署目录。旧路径迁入及冷备份要求见[部署指南](/deployment/guide)。
+默认 `RADISH_BACKUP_PATH=./backups`，相对于 `deploy/` 解析；备份目录与 PostgreSQL 数据目录分离，且整体归入部署目录。旧路径迁入及冷备份要求见[部署指南](/deployment/guide)。
 
 其中包含 globals、六库 dump、校验和、元数据以及成功或失败标记。脚本不会自动清理历史备份。
 
@@ -124,7 +125,7 @@ mkdir -p Deploy/data/app Deploy/logs Deploy/backups
 npm run check:production-deploy
 ```
 
-该测试使用隔离的假 Docker / curl 驱动，验证固定 tag、备份顺序、重复发布仍执行 migration、迁移失败阻断发布和备份失败恢复旧应用等契约，不连接真实 Docker 或数据库。
+该测试使用隔离的假 Docker / curl 驱动，覆盖个人、组织与旧配置默认前缀、单个镜像来源不符时在拉取前停止、固定 tag、备份顺序、重复迁移、失败阻断与恢复旧应用。测试不访问镜像仓库或数据库。
 
 生产发布前还应按照风险执行仓库门禁和发布记录复核；真实执行后的镜像、迁移、健康检查、备份路径与恢复判断写入对应发布记录。
 

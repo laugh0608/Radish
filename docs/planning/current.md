@@ -5,24 +5,27 @@ status: open
 
 # 当前进行中
 
-**Phase 4 · F4 既有功能持续完成**。[Web 与 Console 换码超时恢复](../guide/authentication-service.md#oidc-exchange-timeout)已通过 Chromium 桌面与移动视口联验。Android 默认入口仍受本机 CA 信任阻塞。Web F4-B 继续关闭。
+**MAINTENANCE · 长期维护与观察**。2027-01-01 经项目所有者确认，Phase 4 结束 F4 主动功能开发。长期实例待部署，官方服务尚未开放，各平台原有验收条件继续保留。
 
 ## 接下来的事项
 
-**有两套 Flutter 与 Chrome 共同受信的 HTTPS 站点后，复验 [Android 默认入口](../frontend/client-server-connection-plan.md#android-seventh)。** 单独确认启动和清理范围，按 APK 摘要分别核对第五批原包的发现、登录与切站，以及新版默认入口的真实通知回流、已读隔离、来源返回和故障恢复。保留严格校验，专用包结论限于该包。
+**没有默认开发任务。** 按根入口默认只读。收到故障、安全报告或可复现反馈，先判断影响与优先级。项目所有者明确任务后仅处理对应范围，结束后回到观察。持续开发需单独确认目标、验收和停止线。见[反馈与重开流程](post-release-maintenance-feature-completion.md)。
+
+[组织迁移与交付](organization-transfer.md)已完成本地准备，尚未转移。建议迁移后由组织 PR 验证 CI，再以测试预发布验证五镜像交付。合入、正式发行和部署分别确认。服务器就绪后再验收长期实例，依实际反馈安排改进。
 
 ## 条件满足后再启动
 
+- **Android 默认入口受阻。** 有两套 Flutter 与 Chrome 共同受信的 HTTPS 站点后，单独确认[复验](../frontend/client-server-connection-plan.md#android-seventh)范围。按 APK 摘要区分第五批原包的发现、登录与切站，以及新版默认入口的通知回流、已读隔离、来源返回和故障恢复。保留严格校验，专用包结论限于该包。
 - **内容发现按[已有候选](backlog.md#discovery-review)复评。** 保留“待解决优先”，只有读者需要完全排除已解决问题时才评估独立筛选，暂不扩大推荐入口或调整计分。
 - **官方服务开放后按[客户端连接标准](../frontend/client-server-connection-plan.md#验收标准)单独验收。** Gateway 标准 OIDC 发现和 JWKS 已通过[本机 HTTPS 双实例验收](../records/gateway-oidc-https-2026-12-17.md)，签发方、协议地址、签名公钥与单站故障隔离均符合预期。原生实例发现和固定登录路径保持不变。
-- **功能收口后集中验收桌面平台。** 日志候选与计划内产品功能完成、准备正式发布并转入长期维护时，再启动 P8-C Windows、P8-D Linux 和 P8-E 成组验收。届时按平台核对工具链、安全存储、窗口输入、重启和分发条件。日常功能迭代在本机 macOS 验证，产品需要的数据库和浏览器按功能使用。
+- **桌面平台后置。** 准备正式发行且确认相应平台范围后，再按届时机器启动 P8-C Windows、P8-D Linux 与 P8-E 成组验收。核对工具链、安全存储、窗口输入、重启和分发条件。
 - [牧场](./community-platform-next-proposals.md#farm)暂缓，待社区复访场景和产物用途明确后再评审。[受信插件](./community-platform-next-proposals.md#plugins)等待具体扩展需求。两者均不阻塞客户端或 F4 收口。
 - 通知摘要已完成双库验收。分页总数查询保留为独立性能候选，有收件箱分页端到端性能依据时再评审。[摘要复验与分页评估](../records/notification-inbox-summary-review-2026-12-01.md#summary-sql-reuse-validation)
 - 日志生产候选开关维持关闭。实际部署另核目标架构、七类来源、镜像、daemon 路径、容量及停写备份顺序。慢 SQL 同语句聚合等待安全指纹。[部署预检](../features/unified-logging-l3-ingest-plan.md#l1-l3-compose-preflight) · [告警契约](../features/unified-logging-governance-design.md#首轮查询和告警入口)
 
 数据库、浏览器和移动端按功能需要验证。保留已有模拟器和用户数据。使用容器或模拟器前核对可用空间，结束或中止仅清理本轮测试数据、临时卷和实例，保留共享资源与宿主原件。
 
-个人开发继续只保持一个主要功能专题；上述是已有缺口与推进队列，不授权同时实施多个专题。仅绑定本机 `127.0.0.1` 的隔离联调服务按根入口 `AGENTS.md` 事前说明命令、端口与影响后启动并在任务结束清理；依赖安装、面向外部网络/真实账号/持久数据的长驻服务与容器、外部通信、平台操作和发布部署仍按当前任务具体范围取得当次授权。
+以上条件不自动授权实施。仅绑定本机 `127.0.0.1` 的隔离联调服务按根入口 `AGENTS.md` 事前说明命令、端口与影响，结束后清理。依赖安装、长驻服务、容器、外部通信、平台操作和发布部署按当次任务确认范围。
 
 ## 客户端交付目标
 
@@ -34,7 +37,8 @@ status: open
 
 | 产品 / 平台 | 已成立的结论 | 仍未关闭的边界 |
 | --- | --- | --- |
-| Web（PC / mobile） | 正式 Web 已发布；F4-B 至 F4-Q、F4-S 与 F4-R Web 页面族 / 主题门禁已关闭 | 后续维护、每批候选回归和独立发布 / 部署复核 |
+| Web（PC / mobile） | 正式 Web 已发布。F4-B 至 F4-Q、F4-S 与 F4-R Web 页面族和主题门禁已关闭 | 按反馈维护。后续改动逐批回归、发布与部署复核 |
+| Web 与 Console 登录 | [本机换码超时联验](../records/web-console-oidc-timeout-2027-01-01.md)通过，六组桌面和移动视口故障恢复均可回到原页面 | 修复仍在开发分支，长期实例与生产环境未验 |
 | Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛返回保护、回答回执、评论通知回流、窄屏布局与断站提示已通过自动回归 | 新改动仍按影响面复核；共享测试不替代平台验收 |
 | Android | P6 的 `Android UI AVD RC Go` 保留。专用包双 AVD 分批验证登录、切站、进程重建、故障恢复、窄屏提示及真实评论和点赞通知回流 | 原包与新版默认入口受信 HTTPS 复验、P6-C 真机、正式签名与外部分发 |
 | iOS | P7-C `Simulator Go`、P7-D1 minimal readiness 已关闭 | 无付费会员与测试真机，P7-D2 / D3 暂缓；External TestFlight / App Store 后置 |
@@ -61,7 +65,7 @@ status: open
 
 ## 功能优先与依赖维护边界
 
-2026-11-04 项目所有者调整此前依赖专题优先的顺位：先完成已经确认的产品 / 平台功能，再以长期运营和维护为主逐项完善来源、构建复现及发行材料。当前仍属于功能完成阶段，不提前宣称进入稳定运营，也不因该调整重启主动生产使用数据采集。
+2026-11-04 确认的功能优先阶段已结束。按实际风险、变更和发行计划复核来源、构建复现及分发材料，不自动展开后置清单。
 
 依赖治理已完成的图片 / 映射替代、NoDrive 采用、重点 notices、SQLite 统一及本次平台验收保持原结论，详见[依赖切片](../features/dependency-license-governance.md#delivery-slices)。Hangfire 原包 PDB / 来源补证、Windows Razor 重现、源码材料生成及正式入口、NoDrive / SystemCommon 询证、SNI 发行核对和 Valkey 是否迁移，均保留到所属专题的后续维护 / 发行队列；不继续主动询证、轮询上游或推进专用验证，不自动恢复。
 
@@ -78,7 +82,7 @@ status: open
 - 公开 head、动态 sitemap、生产域名、镜像漏洞门禁和多实例附件基础设施按真实触达范围维护。
 - WebOS 只处理阻断级兼容；Flutter 承接高价值原生路径，不机械追平 Web。
 - 时间语义继续由 baseline 约束；`SystemConfigStorageCoordinator.cs` 的既有 `DateTime.Now` 已清零，不再列为待修复项。
-- 主动生产使用数据采集继续冻结到计划内功能完成、没有明确维护任务且项目所有者确认的最终收尾阶段。
+- 主动生产使用数据采集按[原条件](post-release-maintenance-feature-completion.md#usage-evidence-freeze)继续冻结。进入维护、获得服务器或部署实例均不自动重启。
 
 ## 当前不做
 
@@ -93,6 +97,7 @@ status: open
 
 ## 最近结论
 
+- 2027-01-01 [Web 与 Console 换码超时恢复](../records/web-console-oidc-timeout-2027-01-01.md)已通过 Chromium 桌面与移动视口联验。Web 同源会话 F4-B 仍默认关闭。
 - 2027-01-01 [Flutter 换码](../frontend/client-server-connection-plan.md#authorization-code-timeout)限时 15 秒，超时关闭连接，不重发授权码。已验证原站重登、切站登录及迟到响应隔离。静态分析和 633 项测试通过，未新增设备验收。
 - 2027-01-01 [Android 双站复验](../records/f4-flutter-android-recovery-2027-01-01.md)完成。新版默认包连接不受信的站点时，发现页可提示失败并重试。专用包 A → B → A 已读隔离通过，B 停服重启应用后重试恢复会话，未再次换码。
 - 2027-01-01 [Auth 开发证书](../guide/authentication.md#local-auth-certificate)已轮换。桌面和移动 Web 使用默认 Auth 证书配置与本地 Authority，经隔离 Gateway 登录并刷新成功。
@@ -100,16 +105,10 @@ status: open
 - 2026-12-23 [Web 公开主页](../features/user-block-relationship-isolation-design.md#profile-interaction-denied)收到互动拒绝后立即停用旧操作并重读权限。重读失败只重试读取，普通网络失败可重试原操作。桌面和移动 Web 各通过 16 个模拟场景。
 - 2026-12-23 [Web 社区关系链](../features/circle.md#circle-live-relationships)在 `00d453e6` 上经本机 Gateway、OIDC 和隔离 SQLite 联验。桌面与移动 Web 的互关、取消、屏蔽、解除、分发过滤和圈子返回通过。两端各通过 13 个公开主页模拟场景，另用真实写入确认迟到的关注响应不能覆盖屏蔽结果。
 - 2026-12-23 [Flutter 实例发现](../frontend/client-server-connection-plan.md#discovery-failures)仅在明确的证书异常时提示证书问题，其他 TLS 异常提示安全连接失败。静态分析和 626 项测试通过。本机对照中，握手中断和不受信的自签证书均触发握手异常，自签证书仍被拒绝。
-- 2026-12-23 [Web 发现页](../features/discover-public-app.md#discover-feed-pagination)切换语言后，旧续页不能再跳过内容、覆盖新游标和统计或显示过期错误。桌面与移动端均用模拟接口复现原问题并验证了修复及重试。
-- 2026-12-23 [Web 圈子](../features/circle.md#circle-page-recovery)在列表缩页后保留分区、修正 URL 并重读有效页，旧响应不再覆盖当前结果。关注和粉丝列表区分总数为零与本页无可见用户。桌面和移动端的多页缩页、中英文空态与失败重试使用模拟接口验证。
-- 2026-12-23 按[登录态分发复核](../records/feed-visibility-review-2026-12-23.md)分两步修复。四类列表均在计数和分页前排除禁用帖，热门与推荐在截取候选前排除双向屏蔽作者。[SQLite 与 PostgreSQL 隔离复验](../features/forum-features.md#feed-visibility)覆盖禁用、恢复、分页和候选占满场景。
-- 2026-12-23 [发现页参与区](../features/discover-public-app.md#discover-pending-questions)可直达待解决优先问答，保留最新问答、热门讨论和匿名流顺序。中英文 PC 与移动 Web 已验证列表翻页、刷新详情后返回原页和失败重试。
-- 2026-12-23 [通知面板](../features/notification-center-deepening.md#flutter-notification-layout)改用本地短时间与分组换行。静态分析、619 项测试及四种主题的离屏样本通过。另完成[发现、牧场与受信插件复评](backlog.md#discovery-review)，未新增产品规则或接口。
-- 2026-12-22 [Flutter 最近通知](../features/notification-center-deepening.md#flutter-forum-target)改用 `GetInbox` 与单组已读，补齐会话保护和双站同编号自动回归。静态分析、全套 614 项测试和专用包手机、平板 A → B → A 实测通过。
-- 2026-12-22 [文档整理](../records/document-governance-review-2026-12-22.md)涉及[固定文档同步](../guide/document-system.md)、[文档检查](../guide/validation-baseline.md)和[专题归属](topics.md)。仅调整文档及配套检查、元数据呈现，产品顺位、发布记录和生产开关保持原状。
+- 2026-12-23 [发现页](../features/discover-public-app.md#discover-feed-pagination)、[圈子](../features/circle.md#circle-page-recovery)已验分页和迟到响应隔离。[登录态分发](../features/forum-features.md#feed-visibility)在 SQLite 与 PostgreSQL 验证了禁用、恢复和双向屏蔽。
 - 12 月的[双站与 Gateway 验收](../records/day-end-doc-review-2026-12-17.md)、[macOS 会话与回调](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)、[六项提案的分项证据](community-platform-next-proposals.md)按原候选读取。[原生实例发现](../frontend/client-server-connection-plan.md#discovery)和[普通 Web 同源会话](../features/auth-session-overnight-recovery-plan.md#web-session-repair)默认关闭。Web 访客可直接浏览 `/discover`。
 - [日志出口](../records/unified-logging-exit-review-2026-11-21.md)仅覆盖 OrbStack 隔离候选登记来源。保留首次同步前崩溃窗口，满卷未观测尾段数量未知。
-- **源码候选版本**为 `26.8.2`。[12 月 22–23 日复核](../records/day-end-doc-review-2026-12-23.md)截至 `dev@d71f5f5b`，本地 `v26.8.2-test` 仍指向 8 月 23 日的 `3d87eb37`。该标签只对应当时的代码。下次测试发布先核对拟发布提交和已有标签，保留旧标签，按[版本规则](../guide/version-governance.md#tag-规则)选未占用的标识。当前候选的测试发布、镜像和部署均需另验。
+- **源码候选版本**为 `26.8.2`。本地 `v26.8.2-test` 仍指向旧提交 `3d87eb37`。保留旧标签，新候选按[版本规则](../guide/version-governance.md#tag-规则)选择未占用标识，测试发布、镜像和部署分别复核。
 - **最近正式发布**：`v26.8.1-release`（2026-08-15，正式 tag 与五镜像已发布）。生产部署与长期运维由项目所有者独立负责，不作为当前开发顺位或功能验收前置。
 
 ## 规划阅读链
