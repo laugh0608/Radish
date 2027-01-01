@@ -141,6 +141,14 @@ curl -i -X OPTIONS https://localhost:5000/api/v1/Category/GetTopCategories \
 - Android 和 macOS 在打开浏览器前访问 `/connect/radish-instance`。返回 404 时先核对 [Auth 的实例 UUID](./configuration.md#native-discovery)。检查当前站点的地址、UUID 与 issuer。已启用站点复验失败会停在恢复页。
 - [Android 本机联调](./gateway.md#android-模拟器访问-gateway)还要核对实际监听、设备转发及 Flutter 与浏览器各自的证书信任。浏览器能打开站点时，仍需核对客户端发现结果。
 
+<a id="local-oidc-certificate"></a>
+
+### 本机 Auth 健康检查通过，但 OIDC 发现或授权返回 500
+
+若 OpenIddict 提示没有有效的 X.509 签名或加密证书，先检查 Auth 实际加载的 PFX。提交 `962a29dc` 自带的 `certs/dev-auth-cert.pfx` 已于 2026-12-10 到期。Gateway 的 HTTPS 证书另行核对，信任它无法延长 Auth 证书的有效期。
+
+本机隔离联验可按 [OIDC 证书管理](./authentication.md#114-oidc-证书管理)生成临时证书，用进程环境变量覆盖 Auth 的签名与加密证书路径、密码。设置了 `RADISH_PUBLIC_URL` 的 API 同步使用该签名证书验签。重启后经 Gateway 核对发现文档、登录回调、令牌兑换和受保护接口。不要把临时私钥或密码写入仓库。
+
 ### 登录成功后跳转异常
 
 优先排查：

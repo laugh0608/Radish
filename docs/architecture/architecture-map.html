@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2026-12-23">2026-12-23</time> · dev 基线 <code>d71f5f5b</code> · 12 月 22–23 日复核</small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2027-01-01">2027-01-01</time> · dev 基线 <code>962a29dc</code> · Web 社区关系链复核</small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -134,7 +134,7 @@ noscript {display:block;padding:20px}
 
 <script type="application/json" id="map-data">
 [
-  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。Web 发现页新增待解决优先问答入口。圈子已完成双账号联验，公开主页互动拒绝修复待真实登录复验。macOS 本机和 Android 双 AVD 专用包已验证切站，Android 原包受本机证书信任阻塞。官方服务待开放。", "source": "planning/current.md", "upstream": [], "highlights": ["block", "follow", "discover", "instances", "gateway", "native", "farm", "community-badges", "api-key", "soft-delete", "session", "logging", "candidate"]},
+  {"id": "radish", "parent": "", "title": "Radish", "status": "分期交付", "stage": "Phase 4 · F4", "note": "供兴趣与创作社区独立部署。Web 发现页新增待解决优先问答入口。圈子与公开主页互动拒绝已通过本机双账号联验。macOS 本机和 Android 双 AVD 专用包已验证切站，Android 原包受本机证书信任阻塞。官方服务待开放。", "source": "planning/current.md", "upstream": [], "highlights": ["block", "follow", "discover", "instances", "gateway", "native", "farm", "community-badges", "api-key", "soft-delete", "session", "logging", "candidate"]},
   {"id": "community", "parent": "radish", "title": "社区与治理", "status": "分期交付", "stage": "内容、关系与信任", "note": "从发现一个帖子，到参与讨论、收到提醒，再到举报处置和知识协作。", "source": "planning/topics.md", "upstream": []},
   {"id": "product", "parent": "radish", "title": "产品与体验", "status": "分期交付", "stage": "激励与多端", "note": "社区资产、成长与商城由服务端记账。用户通过 Web 或按平台验收的 Flutter 安装包使用社区。", "source": "development-plan.md", "upstream": []},
   {"id": "engineering", "parent": "radish", "title": "工程基础", "status": "分期交付", "stage": "平台与交付", "note": "后端宿主、数据、任务和验证体系共同支撑业务。运行候选与发行产物分别验收。", "source": "architecture/overview.md", "upstream": []},
@@ -182,7 +182,7 @@ noscript {display:block;padding:20px}
   {"id": "permission", "parent": "governance", "title": "用户、角色与 Console 权限", "status": "已实现", "stage": "资源 / 菜单 / 按钮", "note": "服务端裁决资源权限，管理端消费相同资源映射。用户停用与读取具有独立权限。", "source": "guide/console-permission-governance.md", "upstream": ["user", "tenant"], "code": "src/Radish.Service/ConsoleAuthorizationService.cs"},
   {"id": "cases", "parent": "governance", "title": "举报案件、证据与处置", "status": "阶段已验", "stage": "F4-I", "note": "将举报聚合为案件，追加证据并记录目标处置结果。", "source": "features/content-moderation-case-evidence-action-design.md", "upstream": ["permission", "outbox"], "code": "src/Radish.Service/ContentModerationService.Cases.cs"},
   {"id": "appeal", "parent": "governance", "title": "申诉与纠正", "status": "阶段已验", "stage": "F4-J", "note": "已处置案件可进入受控申诉与纠正，保留决定和动作链。", "source": "features/content-moderation-appeal-relief-design.md", "upstream": ["cases"], "code": "src/Radish.Service/ContentModerationService.Appeals.cs"},
-  {"id": "block", "parent": "governance", "title": "用户屏蔽与互动隔离", "status": "阶段已验", "stage": "F4-K", "note": "双账号联验确认屏蔽后迟到的关注响应不能覆盖新状态，解除后不恢复关注。d71f5f5b 修复公开主页收到互动拒绝后仍可操作的问题。立即停用和权限重读已通过桌面与移动 Web 模拟回归，待真实登录复验。", "source": "features/user-block-relationship-isolation-design.md#profile-interaction-denied", "upstream": ["user"], "code": "src/Radish.Service/UserBlockService.cs"},
+  {"id": "block", "parent": "governance", "title": "用户屏蔽与互动隔离", "status": "阶段已验", "stage": "F4-K", "note": "桌面与移动 Web 双账号实测通过。关系通知到达前，关注或私聊被拒即停用互动并重读权限。迟到的成功响应未覆盖计数或触发跳转，解除屏蔽后未恢复关注。", "source": "features/user-block-relationship-isolation-design.md#profile-denial-live", "upstream": ["user"], "code": "src/Radish.Service/UserBlockService.cs"},
   {"id": "legal", "parent": "governance", "title": "用户承诺与可见范围", "status": "已实现", "stage": "公开 Web · /legal", "note": "公开规则解释用户可见、本人私域及 Console 治理范围，和 /me 复用隐私面板。", "source": "guide/user-commitments.md", "upstream": ["user"], "code": "frontend/radish.client/src/public/legal"},
   {"id": "wiki", "parent": "knowledge", "title": "公开文档与版本", "status": "已实现", "stage": "Web · /docs", "note": "固定页按路径同步，标题、摘要、正文和首版修订统一取自解析后的正文。在线文档另行维护。", "source": "guide/document-system.md", "upstream": ["main-db"], "code": "src/Radish.Service/WikiDocumentService.cs"},
   {"id": "built-in", "parent": "wiki", "title": "内置 Markdown 同步", "status": "已实现", "stage": "API 启动期", "note": "从 Docs 同步 Markdown，跳过各级 README.md。仅分离含仓库元数据键且闭合的文件头，保留未闭合分隔和正文分隔线。架构图为独立 HTML。", "source": "guide/document-system.md#built-in-sync", "upstream": ["api"], "code": "src/Radish.Service/WikiDocumentService.BuiltIn.cs"},

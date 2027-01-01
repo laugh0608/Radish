@@ -138,9 +138,17 @@ Radish.Api/Controllers/UserFollowController.cs
 
 **联验时复现的旧页面问题。** 两端分别保持对方主页打开，由另一账号正常屏蔽。通知到达前，旧页面点击“关注”或“发消息”，`UserFollow/Follow` 和 `DirectConversation/GetOrCreate` 均返回 HTTP 409 与 `UserBlock.InteractionUnavailable`。页面提示无法互动，仍可再次点击，私信还提示重试。没有新增有效关注或私信会话。新开同一主页立即禁用互动，旧页面收到通知后才自动重读。该现象无需延迟响应即可复现。
 
-5 次屏蔽和 5 次解除对应的 10 个 Outbox 任务均成功。首次屏蔽约 34 秒后完成派发，两个会话随后自动请求 `GetFollowStatus`。后台按分钟派发，单次观测不代表延迟上限。后续[互动拒绝处理](user-block-relationship-isolation-design.md#profile-interaction-denied)已通过前端回归，真实登录复验待做。
+5 次屏蔽和 5 次解除对应的 10 个 Outbox 任务均成功。首次屏蔽约 34 秒后完成派发，两个会话随后自动请求 `GetFollowStatus`。后台按分钟派发，单次观测不代表延迟上限。
 
 本轮仅在本机临时站点验证，浏览器限制外部资源请求。未覆盖生产账号、PostgreSQL 浏览器链路、移动真机和多页缩页。临时服务已停止，隔离数据与证书已清理。分页与失败注入的模拟验证单列如下。
+
+### 互动拒绝修复后的复验
+
+2027-01-01 在 `962a29dc` 上用两个独立 OIDC 登录会话复验。桌面和移动 Web 各通过两组通知前拒绝、两组成功响应迟到的场景。收到拒绝后页面立即停用互动并重读权限，无需等后台派发。参见[双账号实测](user-block-relationship-isolation-design.md#profile-denial-live)和[模拟异常回归](user-block-relationship-isolation-design.md#profile-interaction-denied)。
+
+同一隔离站点另测正常操作。互关后，两端都能从关注、粉丝列表打开对方主页并返回原分区。任一方取消关注，另一方的关注仍有效。重新互关后，移动端屏蔽对方，两条关注均软删除。桌面端保持主页打开，未点互动按钮，收到 `UserInteractionChanged` 后自动重读一次并停用互动。解除后两端关注、粉丝列表仍为空。
+
+连续导航时两个会话共用回环地址，曾触发 HTTP 429。保留默认限流，分时重跑上述正常操作通过。本次没有重测帖子分发，相关结论仍对应 `00d453e6`。
 
 ## 验证要点
 
