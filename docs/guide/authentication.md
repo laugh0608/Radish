@@ -449,9 +449,15 @@ var hasPermission = PermissionItems
 - `OpenIddict:Server:AllowInsecureHttp=true` 仅允许在 `Development` 环境显式使用；`Production` / `Staging` 配置为 `true` 时 Auth 将拒绝启动。
 - 正式代理链中 TLS 由 Gateway 或外层反代终止，Gateway 必须向 Auth 写入 `X-Forwarded-Proto=https`；Auth 只处理最近一跳 Forwarded Headers，并必须保持不对宿主机直接暴露。
 
+<a id="local-auth-certificate"></a>
+
 ### 11.4 OIDC 证书管理
 
-[Auth 配置](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/appsettings.json)中的开发证书仅限本地使用。[Auth 启动时](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/Program.cs)按内容根目录解析相对路径，Linux 需注意文件名大小写。部署时配置正式的签名和加密证书，限制私钥与密码的访问范围。原生发现所用 HTTPS 证书与签发令牌用的 OIDC 证书分别核对。
+[Auth 默认配置](../../src/Radish.Auth/appsettings.json)用同一份 `certs/dev-auth-cert.pfx` 签名和加密。[Auth](../../src/Radish.Auth/Program.cs) 从内容根目录 `src/Radish.Auth` 解析相对路径。[本地 Compose](../../deploy/docker-compose.local.yaml) 的 API 也使用这份证书验签。仓库内置私钥和口令视为公开，仅限隔离开发环境。测试与生产部署使用各自的证书，Gateway 的 HTTPS 证书独立管理。
+
+2027-01-01 已轮换到期的开发密钥和证书。新证书为 RSA 4096，有效期至 2036-12-29 03:25:36 UTC，用途为数字签名和密钥加密。更新后重启 Auth 和 API，旧令牌或授权码可能失效，请重新登录。参见[登录复验与覆盖配置排查](./operations-runbook.md#local-oidc-certificate)。
+
+`npm run validate:identity` 中的 [AuthDevelopmentCertificateTests](../../tests/Radish.Api.Tests/Security/AuthDevelopmentCertificateTests.cs) 直接读取仓库默认配置，分别检查签名和加密路径、PFX 加载、有效期、RSA 私钥及证书声明的密钥用途。本机配置覆盖不会影响这两项测试。
 
 #### 证书生成示例
 
@@ -483,7 +489,7 @@ Auth 启动时会在 `Program.cs` 中调用 `LoadOpenIddictCertificate`，相对
 #### 部署与覆盖配置
 
 - Auth 通过 `OpenIddict__Encryption__UseDevelopmentKeys=false` 启用配置的证书。签名使用 `OpenIddict__Encryption__SigningCertificatePath` 和 `OpenIddict__Encryption__SigningCertificatePassword`，加密使用同前缀的 `EncryptionCertificatePath` 和 `EncryptionCertificatePassword`。
-- 启用 `RADISH_AUTH_CERT_AUTO_GENERATE=true` 时，[容器入口](https://github.com/laugh0608/Radish/blob/dev/Scripts/docker/auth-entrypoint.sh)为缺失的证书生成 PFX，已存在的文件继续复用。证书目录应持久化，同一实例的 Auth 副本共享同一组证书。
+- 启用 `RADISH_AUTH_CERT_AUTO_GENERATE=true` 时，[容器入口](../../scripts/docker/auth-entrypoint.sh)为缺失的证书生成 PFX，已存在的文件继续复用。证书目录应持久化，同一实例的 Auth 副本共享同一组证书。
 - 部署态 API 使用同一份签名证书的只读挂载和对应密码，见[资源服务器配置](#api-jwt-validation)。
 
 #### 签名证书轮换核对
@@ -504,7 +510,7 @@ Auth 启动时会在 `Program.cs` 中调用 `LoadOpenIddictCertificate`，相对
 2. 核对返回的 `jwks_uri` 是同一 HTTPS 公开源下的 `/.well-known/jwks`，再按响应中的完整地址匿名 GET。预期 200、JSON、非空 `keys`，其中包含当前 Auth 签名公钥的 `kid`。只记录公钥标识和核对结果。
 3. 遇到 HTML 首页、重定向、502 或来源不符，检查[路由与代理头](./gateway.md#oidc-discovery)、Auth 可达性和[公开地址](./configuration.md#oidc-public-origin)。Android 或 macOS 登录前的实例复验失败时，另查 `/connect/radish-instance`、实例 UUID 及客户端对 HTTPS 的信任。标准发现可用时，原生发现仍可能未启用。
 
-本机按 [Auth 开发配置](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/Properties/launchSettings.json)直接检查宿主元数据时，可在已启动的环境中匿名读取以下地址。
+本机按 [Auth 开发配置](../../src/Radish.Auth/Properties/launchSettings.json)直接检查宿主元数据时，可在已启动的环境中匿名读取以下地址。
 
 ```bash
 curl -fsS http://localhost:5200/.well-known/openid-configuration | jq '{issuer, authorization_endpoint, token_endpoint, jwks_uri}'

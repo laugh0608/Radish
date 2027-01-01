@@ -94,7 +94,8 @@ status: open
 
 ## 最近结论
 
-- 2027-01-01 [Web 公开主页双账号实测](../features/user-block-relationship-isolation-design.md#profile-denial-live)在 `962a29dc` 上通过。桌面和移动 Web 在通知到达前收到关注或私聊拒绝，各场景立即停用互动并重读一次，迟到的成功响应未恢复旧计数或触发跳转。仓库自带的 [Auth 开发证书已过期](../guide/operations-runbook.md#local-oidc-certificate)，本轮仅在隔离进程中替换。
+- 2027-01-01 [Auth 开发证书](../guide/authentication.md#local-auth-certificate)已轮换。桌面和移动 Web 使用默认 Auth 证书配置与本地 Authority，经隔离 Gateway 登录并刷新成功。
+- 2027-01-01 [Web 公开主页双账号实测](../features/user-block-relationship-isolation-design.md#profile-denial-live)在 `962a29dc` 使用临时证书通过。通知前拒绝即停用互动并重读一次，迟到响应未覆盖计数或触发跳转。
 - 2026-12-23 [Web 公开主页](../features/user-block-relationship-isolation-design.md#profile-interaction-denied)收到互动拒绝后立即停用旧操作并重读权限。重读失败只重试读取，普通网络失败可重试原操作。桌面和移动 Web 各通过 16 个模拟场景。
 - 2026-12-23 [Web 社区关系链](../features/circle.md#circle-live-relationships)在 `00d453e6` 上经本机 Gateway、OIDC 和隔离 SQLite 联验。桌面与移动 Web 的互关、取消、屏蔽、解除、分发过滤和圈子返回通过。两端各通过 13 个公开主页模拟场景，另用真实写入确认迟到的关注响应不能覆盖屏蔽结果。
 - 2026-12-23 [Flutter 实例发现](../frontend/client-server-connection-plan.md#discovery-failures)仅在明确的证书异常时提示证书问题，其他 TLS 异常提示安全连接失败。静态分析和 626 项测试通过。本机对照中，握手中断和不受信的自签证书均触发握手异常，自签证书仍被拒绝。

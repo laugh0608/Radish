@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2027-01-01">2027-01-01</time> · dev 基线 <code>962a29dc</code> · Web 社区关系链复核</small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2027-01-01">2027-01-01</time> · dev 基线 <code>60d3140e</code> · 社区关系链与 Auth 开发证书轮换复核</small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -235,7 +235,7 @@ noscript {display:block;padding:20px}
   {"id": "hosts", "parent": "backend", "title": "入口与初始化宿主", "status": "已实现", "stage": "运行拓扑", "note": "对外代理、身份、业务和结构迁移各有进程边界。宿主装配依赖见各工程节点。", "source": "architecture/overview.md", "upstream": []},
   {"id": "gateway", "parent": "hosts", "title": "Radish.Gateway", "status": "已实现", "stage": "YARP · 统一入口", "note": "YARP 转发 /api、/console 与前端资源。/connect 下的原生实例发现和登录由 Auth 处理。标准发现和 JWKS 使用精确 GET 路由。2026-12-17 本机 HTTPS 双实例验收通过，签名公钥与本站证书相符，单站 Auth 故障不影响另一站。", "source": "guide/gateway.md#oidc-discovery", "upstream": ["api", "auth-host", "frontend-host"], "code": "src/Radish.Gateway/Radish.Gateway.csproj", "references": ["common", "ext-log"]},
   {"id": "api", "parent": "hosts", "title": "Radish.Api", "status": "已实现", "stage": "业务 API", "note": "薄 Controller、SignalR Hub、认证授权和 Scalar 共用宿主。业务用例交给注入的 Service。", "source": "architecture/overview.md", "upstream": [], "code": "src/Radish.Api/Radish.Api.csproj", "references": ["pg-migrations", "sqlite-migrations", "ext-log", "extension", "service", "persistence"]},
-  {"id": "auth-host", "parent": "hosts", "title": "Radish.Auth", "status": "已实现", "stage": "OIDC 身份宿主", "note": "OpenIddict 提供标准发现文档与签名公钥，处理授权、令牌和用户会话。认证数据由专用 EF Core 上下文管理。原生实例发现由部署单独启用，默认关闭。", "source": "guide/authentication-service.md", "upstream": [], "code": "src/Radish.Auth/Radish.Auth.csproj", "references": ["model", "pg-migrations", "sqlite-migrations", "persistence", "common", "ext-log", "extension", "service"]},
+  {"id": "auth-host", "parent": "hosts", "title": "Radish.Auth", "status": "已实现", "stage": "OIDC 身份宿主", "note": "OpenIddict 处理授权、令牌和用户会话，认证数据由专用 EF Core 上下文管理。开发证书轮换后，本机 Gateway 发现、JWKS、桌面和移动 Web 登录及刷新均通过。原生实例发现默认关闭。", "source": "guide/authentication.md#local-auth-certificate", "upstream": [], "code": "src/Radish.Auth/Radish.Auth.csproj", "references": ["model", "pg-migrations", "sqlite-migrations", "persistence", "common", "ext-log", "extension", "service"]},
   {"id": "migrate", "parent": "hosts", "title": "Radish.DbMigrate", "status": "已实现", "stage": "doctor → apply → verify", "note": "管理业务 schema ledger、初始化及按 provider 选择的 OpenIddict 迁移，为宿主提供结构就绪前提。", "source": "guide/database-schema-change-governance.md", "upstream": [], "code": "src/Radish.DbMigrate/Radish.DbMigrate.csproj", "references": ["pg-migrations", "sqlite-migrations", "persistence", "common", "extension", "ext-log"]},
   {"id": "layers", "parent": "backend", "title": "应用与基础库", "status": "已实现", "stage": "解决方案工程", "note": "从 API 组装点追踪服务契约、实现、仓储与模型。技术项目之间的直接引用取自 csproj。", "source": "architecture/overview.md", "upstream": [], "code": "Radish.slnx"},
   {"id": "common", "parent": "layers", "title": "Radish.Common", "status": "已实现", "stage": "无内部业务依赖", "note": "提供通用工具和跨宿主基础能力，独立于业务层。", "source": "architecture/overview.md", "upstream": [], "code": "src/Radish.Common/Radish.Common.csproj", "references": []},

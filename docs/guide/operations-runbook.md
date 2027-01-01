@@ -145,9 +145,15 @@ curl -i -X OPTIONS https://localhost:5000/api/v1/Category/GetTopCategories \
 
 ### 本机 Auth 健康检查通过，但 OIDC 发现或授权返回 500
 
-若 OpenIddict 提示没有有效的 X.509 签名或加密证书，先检查 Auth 实际加载的 PFX。提交 `962a29dc` 自带的 `certs/dev-auth-cert.pfx` 已于 2026-12-10 到期。Gateway 的 HTTPS 证书另行核对，信任它无法延长 Auth 证书的有效期。
+若 OpenIddict 提示没有有效的 X.509 签名或加密证书，先检查 Auth 实际加载的 PFX。`/health` 只检查存活，`/healthz` 的证书项只检查能否加载。提交 `962a29dc` 使用的开发证书已于 2026-12-10 到期，2027-01-01 已[轮换开发证书](./authentication.md#local-auth-certificate)。Gateway 的 HTTPS 证书另行核对。
 
-本机隔离联验可按 [OIDC 证书管理](./authentication.md#114-oidc-证书管理)生成临时证书，用进程环境变量覆盖 Auth 的签名与加密证书路径、密码。设置了 `RADISH_PUBLIC_URL` 的 API 同步使用该签名证书验签。重启后经 Gateway 核对发现文档、登录回调、令牌兑换和受保护接口。不要把临时私钥或密码写入仓库。
+1. 执行 `npm run validate:identity` 检查仓库默认开发证书。如果测试通过但本机仍报错，检查 Auth 的 `appsettings.Local.json`、进程环境变量及容器挂载，确认签名和加密实际使用的文件及有效期。
+2. 使用本机自备证书时，通过 `OpenIddict__Encryption__*` 配置签名和加密文件及密码。设置了 `RADISH_PUBLIC_URL` 的 API 同步使用该签名证书验签。不要把自备私钥或密码写入仓库。
+3. 重启 Auth 和 API，用新会话经 Gateway 核对发现文档、JWKS、登录回调、令牌兑换和受保护接口。
+
+**2027-01-01 登录复验。** 在隔离 SQLite 站点保留默认 Auth 证书配置，API 通过本地 Authority `http://localhost:5200` 获取元数据。5000 端口被占用，联验入口改为 `https://localhost:15443`，同步调整公开地址与签发方。浏览器仅对该隔离站点使用 Gateway 开发证书的公钥指纹，未修改系统信任。Gateway 发现文档中的授权、令牌及 JWKS 地址均指向该入口，JWKS 签名公钥与新证书一致。
+
+无头 Chromium 桌面 `1920×1080`、移动 `390×844 @ DPR 3` 分用两个种子账号，从 `/circle?tab=following` 登录。两端均经 `/oidc/callback` 完成一次令牌兑换并回到原分区。首次进入和刷新后，关注列表、关系摘要均返回成功，通知 Hub 完成握手。未使用部署密钥或生产账号，未启动 Compose。
 
 ### 登录成功后跳转异常
 

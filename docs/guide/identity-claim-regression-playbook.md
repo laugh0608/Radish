@@ -52,7 +52,7 @@ npm run validate:identity
 - `validate:identity`
   - 只聚焦身份语义专题
   - 分别执行运行时散点 Claim 读取扫描与协议输出回退扫描
-  - 执行身份语义后端定向测试：`ClaimsPrincipalNormalizerTests`、`HttpContextUserTests`、`AccountControllerTest`、`AuthorizationControllerTest`、`UserInfoControllerTest`
+  - 按[定向测试清单](../../scripts/validate-identity-regression.mjs)验证 Claim、登录与授权、用户信息、JWT 验签、代理传输和 OIDC 元数据。轮换[本地 Auth 开发证书](./authentication.md#local-auth-certificate)时，同一命令还会按默认配置加载签名和加密证书。
 
 ### 3.2 触达协议输出或协议消费者时
 
