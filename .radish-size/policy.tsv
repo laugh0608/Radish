@@ -1,4 +1,4 @@
-version	1.0.0
+version	1.1.0
 baseline	8234f5d0fa072f842f2c0dd2720d25041eadcf8e
 # 仅登记因目录规范整改而改名迁移的存量超标文件（--no-renames 下视为新路径），均按迁入体量精确锁死，未放宽预算；后续拆小达标后逐项清理。
 allow	clients/radish.flutter/README.md	372	42384	2150	存量超标文件因目录规范整改迁移路径，按现状精确锁死上限（零放宽），待后续拆小后移除
@@ -73,5 +73,5 @@ allow	src/Radish.Service/CoinService.cs	1343	57344	360	存量超标文件因目�
 allow	src/Radish.Service/CommentService.cs	1412	57344	360	存量超标文件因目录规范整改迁移路径，按现状精确锁死上限（零放宽），待后续拆小后移除
 allow	src/Radish.Service/ContentModerationService.Navigation.cs	1314	57344	360	存量超标文件因目录规范整改迁移路径，按现状精确锁死上限（零放宽），待后续拆小后移除
 allow	src/Radish.Service/WikiDocumentService.Authoring.cs	1346	60459	360	存量超标文件因目录规范整改迁移路径，按现状精确锁死上限（零放宽），待后续拆小后移除
-allow	tests/Radish.Api.Tests/ErrorHandling/TransportFrameworkEvents.cs	1800	81920	400	存量超标文件因目录规范整改迁移路径，按现状精确锁死上限（零放宽），待后续拆小后移除
+allow	tests/Radish.Api.Tests/ErrorHandling/TransportFrameworkEvents.cs	1800	81920	400	248	存量超标文件因目录规范整改迁移路径，按现状精确锁死上限（零放宽），待后续拆小后移除
 allow	tools/hangfire-razor-renderer/Program.cs	1200	57344	424	存量超标文件因目录规范整改迁移路径，按现状精确锁死上限（零放宽），待后续拆小后移除

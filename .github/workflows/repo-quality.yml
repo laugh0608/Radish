@@ -42,7 +42,14 @@ jobs:
         run: bash .radish-size/check.sh --range "$RADISH_SIZE_BASE" "$RADISH_SIZE_HEAD"
       - name: Check repository layout policy
         shell: bash
-        run: bash .radish-layout/check.sh --audit
+        env:
+          RADISH_LAYOUT_BASE: ${{ github.event.pull_request.base.sha }}
+          RADISH_LAYOUT_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ -n "$RADISH_LAYOUT_BASE" && -n "$RADISH_LAYOUT_HEAD" ]]; then
+            bash .radish-layout/check.sh --range "$RADISH_LAYOUT_BASE" "$RADISH_LAYOUT_HEAD"
+          fi
+          bash .radish-layout/check.sh --audit
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
