@@ -5,12 +5,11 @@ status: open
 
 # 当前进行中
 
-**Phase 4 · F4 既有功能持续完成**。[Web 公开主页互动拒绝](../features/user-block-relationship-isolation-design.md#profile-denial-live)已通过本机双账号联验。[Flutter 评论通知回流](../features/notification-center-deepening.md#flutter-forum-target)已通过共享层自动回归与[Android 双 AVD 专用包实测](../records/f4-flutter-android-notification-return-2026-12-22.md)。原包和新版默认入口均受本机 CA 信任阻塞。[通知面板窄屏布局](../features/notification-center-deepening.md#flutter-notification-layout)已通过共享层回归与离屏复核，设备复验待做。Web F4-B 继续关闭。
+**Phase 4 · F4 既有功能持续完成**。[Web 公开主页互动拒绝](../features/user-block-relationship-isolation-design.md#profile-denial-live)已通过本机双账号联验。[Android 第七批](../records/f4-flutter-android-recovery-2027-01-01.md)在手机和平板 AVD 用专用包通过双站通知回流、窄屏提示、断站与会话恢复验证。已修复 Flutter 发现流在 TLS 握手失败后持续加载的问题。第五批原包及新版默认入口仍受本机 CA 信任阻塞。Web F4-B 继续关闭。
 
 ## 接下来的事项
 
-1. **有共同受信的 HTTPS 环境后，复验 [Android 默认入口](../frontend/client-server-connection-plan.md#android-notification-return)。** 单独确认启动和清理范围，按 APK 摘要分别验证第五批原包的发现、登录与切站，以及新版默认入口从真实评论通知打开本站帖子、已读隔离和来源返回。同批在手机核对操作提示可见，在平板对照布局。保留严格证书校验。
-2. **[Flutter 断站提示](../frontend/client-server-connection-plan.md#discovery-failures)待 Android 设备复验。** 下次获准复验时，使用包含修复的构建，按[已有对照](../records/f4-flutter-android-notification-return-2026-12-22.md#对照结果与剩余问题)核对停服后保留和撤下反向转发时的提示。与旧包结果分开记录。
+**有两套 Flutter 与 Chrome 共同受信的 HTTPS 站点后，复验 [Android 默认入口](../frontend/client-server-connection-plan.md#android-seventh)。** 单独确认启动和清理范围，按 APK 摘要分别核对第五批原包的发现、登录与切站，以及新版默认入口的真实通知回流、已读隔离、来源返回和故障恢复。保留严格校验，专用包结论限于该包。
 
 ## 条件满足后再启动
 
@@ -27,7 +26,7 @@ status: open
 
 ## 客户端交付目标
 
-2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 的游客选择、认证隔离、本地私域隔离和[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已通过[本地双实例主流程联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。[Android 第五批](../frontend/client-server-connection-plan.md#android-dual-instance)在手机和平板 AVD 上用同一专用包完成 A → B → A。[当时的专用包](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)无法从真实评论进入详情。[第六批](../records/f4-flutter-android-notification-return-2026-12-22.md)已用新版专用包验证真实评论回流，默认入口仍待共同受信的 HTTPS 站点。官方服务暂未开放。
+2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 的游客选择、认证隔离、本地私域隔离和[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已通过[本地双实例主流程联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。[Android 第五批](../frontend/client-server-connection-plan.md#android-dual-instance)在手机和平板 AVD 上用同一专用包完成 A → B → A。[当时的专用包](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)无法从真实评论进入详情。[第六批](../records/f4-flutter-android-notification-return-2026-12-22.md)专用包已验证真实评论回流，[第七批](../frontend/client-server-connection-plan.md#android-seventh)补验帖子通知、断站和窄屏操作提示。官方服务暂未开放。
 
 ## 产品线成熟度
 
@@ -37,7 +36,7 @@ status: open
 | --- | --- | --- |
 | Web（PC / mobile） | 正式 Web 已发布；F4-B 至 F4-Q、F4-S 与 F4-R Web 页面族 / 主题门禁已关闭 | 后续维护、每批候选回归和独立发布 / 部署复核 |
 | Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛返回保护、回答回执、评论通知回流、窄屏布局与断站提示已通过自动回归 | 新改动仍按影响面复核；共享测试不替代平台验收 |
-| Android | P6 的 `Android UI AVD RC Go` 保留。专用包双 AVD 分批验证登录、切站、进程重建、故障恢复及真实评论通知回流 | 原包与新版默认入口受信 HTTPS 复验、P6-C 真机、正式签名与外部分发 |
+| Android | P6 的 `Android UI AVD RC Go` 保留。专用包双 AVD 分批验证登录、切站、进程重建、故障恢复、窄屏提示及真实评论和点赞通知回流 | 原包与新版默认入口受信 HTTPS 复验、P6-C 真机、正式签名与外部分发 |
 | iOS | P7-C `Simulator Go`、P7-D1 minimal readiness 已关闭 | 无付费会员与测试真机，P7-D2 / D3 暂缓；External TestFlight / App Store 后置 |
 | macOS | P8-B1 工程与 P8-B2 单实例本地运行态 `Go`。应用下限 13.0，双架构 Release 已在 Apple Silicon 复验本地双实例、论坛详情、会话恢复与登录回调 | 最低系统实机兼容性、正式签名与跨版本登录延续、公证、安装包与分发 |
 | Windows / Linux | 共享 expanded UI 可继承；runtime 仍为显式 `unsupported` 内存 shell | Windows P8-C、Linux P8-D 平台建设及 P8-E 成组门禁 |
@@ -94,6 +93,7 @@ status: open
 
 ## 最近结论
 
+- 2027-01-01 [Android 双站复验](../records/f4-flutter-android-recovery-2027-01-01.md)完成。新版默认包连接不受信的站点时，发现页可提示失败并重试。专用包 A → B → A 已读隔离通过，B 停服重启应用后重试恢复会话，未再次换码。
 - 2027-01-01 [Auth 开发证书](../guide/authentication.md#local-auth-certificate)已轮换。桌面和移动 Web 使用默认 Auth 证书配置与本地 Authority，经隔离 Gateway 登录并刷新成功。
 - 2027-01-01 [Web 公开主页双账号实测](../features/user-block-relationship-isolation-design.md#profile-denial-live)在 `962a29dc` 使用临时证书通过。通知前拒绝即停用互动并重读一次，迟到响应未覆盖计数或触发跳转。
 - 2026-12-23 [Web 公开主页](../features/user-block-relationship-isolation-design.md#profile-interaction-denied)收到互动拒绝后立即停用旧操作并重读权限。重读失败只重试读取，普通网络失败可重试原操作。桌面和移动 Web 各通过 16 个模拟场景。

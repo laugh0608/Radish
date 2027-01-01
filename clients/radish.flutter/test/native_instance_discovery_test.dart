@@ -16,6 +16,7 @@ import 'package:radish_flutter/core/auth/session_store.dart';
 import 'package:radish_flutter/core/config/app_environment.dart';
 import 'package:radish_flutter/core/network/native_instance_discovery.dart';
 import 'package:radish_flutter/core/network/radish_api_client.dart';
+import 'package:radish_flutter/core/network/radish_api_endpoints.dart';
 import 'package:radish_flutter/core/storage/secure_value_store.dart';
 import 'package:radish_flutter/core/storage/string_preference_store.dart';
 import 'package:radish_flutter/core/theme/radish_theme.dart';
@@ -23,6 +24,8 @@ import 'package:radish_flutter/core/theme/radish_theme_preference_store.dart';
 import 'package:radish_flutter/features/connection/active_server_store.dart';
 import 'package:radish_flutter/features/connection/server_selection_controller.dart';
 import 'package:radish_flutter/features/connection/server_selector.dart';
+import 'package:radish_flutter/features/discover/data/discover_repository.dart';
+import 'package:radish_flutter/features/discover/presentation/discover_feed_controller.dart';
 import 'package:radish_flutter/features/notifications/data/notification_repository.dart';
 import 'package:radish_flutter/shared/widgets/public_link_copy_panel.dart';
 
@@ -48,6 +51,63 @@ void main() {
   registerInstanceRefreshCases(document);
   registerRuntimeServerCases(document);
   registerAndroidServerSelectionCases(document);
+
+  test('TLS failure ends feed loading and allows a clean retry', () async {
+    const environment = AppEnvironment.development();
+    final feed = DiscoverFeedController(
+      repository: const HttpDiscoverRepository(
+        apiClient: HttpRadishApiClient(environment: environment),
+        endpoints: RadishApiEndpoints(environment),
+      ),
+    );
+    addTearDown(feed.dispose);
+
+    Future<void> send(_Client client, Future<void> Function() action) async {
+      await HttpOverrides.runZoned(action, createHttpClient: (_) => client);
+      expect(client.requests.single.path, '/api/v1/PublicDiscover/GetFeed');
+      expect(client.forceClosed, isTrue);
+      expect(feed.state.isBusy, isFalse);
+    }
+
+    final interrupted = _Client(_Response.text(''),
+        error: const HandshakeException('private TLS diagnostics'));
+    await send(interrupted, feed.loadInitial);
+    expect(feed.state.isError, isTrue);
+    expect(feed.state.error!.isUnavailable, isTrue);
+    expect(feed.state.error!.message, contains('安全连接'));
+    expect(
+        feed.state.error!.message, isNot(contains('private TLS diagnostics')));
+
+    await send(
+      _Client(_Response.json({
+        'isSuccess': true,
+        'responseData': {
+          'voItems': [],
+          'voHasMore': true,
+          'voNextCursor': 'next',
+          'voGeneratedAtUtc': '2026-12-23T12:00:00Z',
+          'voPulse': {
+            'voWindowStartedAtUtc': '2026-12-22T12:00:00Z',
+            'voWindowEndedAtUtc': '2026-12-23T12:00:00Z',
+            'voDiscoverableChannelCount': 0,
+            'voEligibleItemCount': 0,
+            'voKnowledgeContributionCount': 0,
+          },
+        },
+      })),
+      feed.refresh,
+    );
+    expect(feed.state.isReady, isTrue);
+    expect(feed.state.error, isNull);
+    final snapshot = feed.state.snapshot;
+    await send(
+      _Client(_Response.text(''), error: const CertificateException('bad')),
+      feed.loadMore,
+    );
+    expect(feed.state.snapshot, same(snapshot));
+    expect(feed.state.loadMoreIssue!.isUnavailable, isTrue);
+    expect(feed.state.snapshot!.nextCursor, 'next');
+  });
 
   test(
       'bound code exchange and refresh reject redirects and local TLS exceptions',

@@ -6,7 +6,7 @@ statusNote: macOS 已完成本地双实例主流程，Android 专用包已通过
 
 # 官方客户端、官方端点与自部署实例连接规划
 
-2026-12-23，Flutter [实例发现失败提示](#discovery-failures)已通过共享层回归和本机网络对照。Android 反向转发场景待设备复验。
+2027-01-01，[Android 第七批](#android-seventh)在手机、平板 AVD 复验断站提示和通知回流。修复发现流在 TLS 握手失败后持续加载的问题。默认入口的双站登录仍需共同受信的 HTTPS。
 
 2026-12-22，[第六批 Android 双站复验](../records/f4-flutter-android-notification-return-2026-12-22.md)用同一份 Release 专用包在手机、平板完成真实评论通知回流。第五批原包与新版默认入口均受本机 CA 信任阻塞。
 
@@ -77,7 +77,7 @@ statusNote: macOS 已完成本地双实例主流程，Android 专用包已通过
 
 2026-12-23 在 macOS 用 Dart 3.12.0 对照本机回环连接，每种情形重复三次。服务端接收连接后不发证书即断开，以及出示不受信的自签证书，两者均抛出 `HandshakeException`，修复后均归为安全连接失败。自签证书未通过校验。端口无人监听时归为网络错误。
 
-[发现测试](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/test/native_instance_discovery_test.dart)覆盖异常分类、单次请求和客户端关闭。[Android 组件测试](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/test/android_server_selection_cases.dart)用内存替身核对三个入口的提示、重试及目标地址，验证失败后没有切站、改写记录、清除认证信息或打开浏览器。后续设备复验需对照[同一站点停服时保留和撤下反向转发](../records/f4-flutter-android-notification-return-2026-12-22.md#对照结果与剩余问题)两种情形。
+[发现测试](../../clients/radish.flutter/test/native_instance_discovery_test.dart)覆盖异常分类、单次请求、客户端关闭和发现流重试。[Android 组件测试](../../clients/radish.flutter/test/android_server_selection_cases.dart)核对三个入口的提示、重试及目标地址，验证失败后没有切站、改写记录、清除认证信息或打开浏览器。停服时保留和撤下转发的设备结果见[第七批](#android-seventh)。
 
 ### 200 响应
 
@@ -264,6 +264,16 @@ Android 与 macOS 共用[切换流程](#runtime-switch)和[实例与账户分区
 
 两台 Chrome 均能验证本站证书。第五批原包和新版默认入口 Release 均未通过本机 CA 信任检查。后续使用共同受信的两套 HTTPS 入口按 APK 摘要分别复验，重新启动环境前单独确认。
 
+<a id="android-seventh"></a>
+
+## Android 第七批 · 断站与恢复
+
+[2027-01-01 实测](../records/f4-flutter-android-recovery-2027-01-01.md)在两台 API 35 AVD 上确认，临时 CA 专用包在验证已保存的 B 和冷启动恢复 B 时，停服但保留反向转发提示安全连接失败，撤下转发提示无法连接。恢复原入口后两端均能继续 B 的会话，无须重新换码。双站通知回流、已读隔离及返回来源通过。
+
+实例发现与公开内容读取使用不同的请求路径。[共享 API 客户端](../../clients/radish.flutter/lib/core/network/radish_api_client.dart)在 TLS 失败时先检查实例和会话归属，再向页面报告安全连接失败。发现页首次失败显示重试，刷新失败保留原快照。实例发现仍按[异常类别](#discovery-failures)处理。
+
+第五批原包和第七批默认入口仍未通过本机 CA 的信任检查。浏览器能够登录所需的 HTTPS 入口，不能据此推断默认包也信任该入口。后续用两套共同受信的站点按包分别验收，保持严格证书校验。
+
 ## 实施顺序
 
 | 批次 | 范围与出口 |
@@ -272,7 +282,7 @@ Android 与 macOS 共用[切换流程](#runtime-switch)和[实例与账户分区
 | 2. 选择（离线测试通过） | [macOS 游客选择服务器](#selection)、确认保存、启动复验和失败恢复。[Android](#android-server-selection)启动时不主动访问未启用的候选 |
 | 3. 认证（离线测试通过） | [macOS 实例认证隔离](#auth-binding)与 [Android 实例认证](#android-auth-binding)，覆盖登录、冷回调、换码、刷新、退出和旧版本升级。macOS 真实 A → B → A 见第五批 |
 | 4. 私域与切换（离线测试通过） | [本地私域隔离](#local-privacy)、[macOS](#runtime-switch) 与 [Android](#android-runtime-switch) 运行时切换，覆盖未保存编辑、请求、通知、公开链接和冷启动恢复 |
-| 5. 双实例验收 | [macOS 同一份 Release](#dual-instance) 完成本机主流程。[Android 专用包](#android-dual-instance)完成双 AVD 切站与[真实评论回流](#android-notification-return)，默认入口信任待复验。官方服务与正式分发独立核对 |
+| 5. 双实例验收 | [macOS 同一份 Release](#dual-instance) 完成本机主流程。[Android 专用包](#android-dual-instance)完成双 AVD 切站与[通知回流及断站恢复](#android-seventh)，默认入口信任待复验。官方服务与正式分发独立核对 |
 
 <a id="ios-scope"></a>
 

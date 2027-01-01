@@ -395,6 +395,12 @@ class HttpRadishApiClient implements RadishApiClient {
           'Data',
         ]),
       );
+    } on TlsException {
+      _checkOwner(owner);
+      // 握手可能在收到证书前中断。交给页面现有的失败状态，不回显底层诊断。
+      throw const RadishApiClientException(
+        '无法建立安全连接，请检查网络、服务器地址和证书。',
+      );
     } on SocketException catch (error) {
       _checkOwner(owner);
       throw RadishApiClientException(
