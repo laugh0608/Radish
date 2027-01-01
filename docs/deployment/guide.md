@@ -7,11 +7,21 @@ maintenance: living
 ## 目标
 本指南面向需要在本地或服务器上快速部署 Radish 的维护者，说明如何使用 DbMigrate、API、Auth、Gateway 与 Frontend 五个镜像入口，并通过 `deploy/docker-compose.local.yaml` 或 `deploy/docker-compose.yaml` 组织应用服务及 PostgreSQL / Redis。当前部署口径已经收束为“开发环境直接 IDE / 宿主机运行，本地容器验证保留容器内 HTTPS，测试与生产环境统一采用外部反代 HTTPS、容器内 HTTP，并默认启用 PostgreSQL / Redis”。
 
-当前若要按仓库现实执行发版、部署、发布后最小复核与回滚，请优先参考：
+**部署组织首版时须显式指定镜像来源。** [v27.1.1-release 的五个镜像](../records/m15-release-record-v27.1.1-2027-01-01.md#image-digests)已通过双架构匿名拉取与摘要校验。仓库的 `deploy/.env.example` 默认使用旧个人镜像源和测试轨道。本版尚未部署长期实例。
+
+在目标环境的 `deploy/.env` 中设置以下三项，再按下文核对其他生产配置。
+
+```dotenv
+RADISH_IMAGE_REGISTRY=ghcr.io/radishintelligence
+RADISH_IMAGE_TRACK=release
+RADISH_IMAGE_TAG=v27.1.1-release
+```
+
+发布、部署、复核与回滚可查阅以下资料。
 
 - [M15 最小交付与部署基线](/guide/m15-delivery-baseline)
 - [生产数据库迁移与发布编排](/guide/production-database-migration-deployment)
-- [M15 v26.7.1.1204-release 生产部署记录](../records/m15-release-record-v26.7.1.1204-2026-07-12.md)
+- [历史生产部署记录（v26.7.1.1204-release，2026-07-12）](../records/m15-release-record-v26.7.1.1204-2026-07-12.md)
 - [M15 发布记录（v26.3.2-release，2026-04-06）](/records/m15-release-record-2026-04-06)
 - [M14 宿主运行与最小可观测性基线（重定义）](/guide/m14-host-runtime-observability-baseline)
 - [M14 宿主运行首轮执行清单](/records/m14-host-runtime-checklist)
@@ -138,7 +148,7 @@ maintenance: living
 - `push -> v*-release`：构建五个镜像入口，并把 `radish-dbmigrate`、`radish-api`、`radish-auth`、`radish-gateway`、`radish-frontend` 以 `<tag>` + `release-latest` + `latest` 推送到 `GHCR`
 - `workflow_dispatch`：可手动补跑；仅当当前 ref 为 `v*-dev`、`v*-test` 或 `v*-release` tag，且显式启用 `push_backend`、`push_frontend` 对应开关时，才会推送对应镜像
 
-工作流按仓库所有者的小写名称生成 `ghcr.io/<owner>`。迁入组织后，新构建使用 `ghcr.io/radishintelligence`。既有版本仍从 `ghcr.io/laugh0608` 获取，部署机按实际发行来源设置 `RADISH_IMAGE_REGISTRY`。切换条件见[组织迁移与交付清单](../planning/organization-transfer.md#镜像切换与长期实例)。
+工作流按仓库所有者的小写名称生成 `ghcr.io/<owner>`。组织首版及后续组织构建使用 `ghcr.io/radishintelligence`，迁移前的版本仍从 `ghcr.io/laugh0608` 获取。部署机按实际发行来源设置 `RADISH_IMAGE_REGISTRY`。切换条件见[组织迁移与交付清单](../planning/organization-transfer.md#镜像切换与长期实例)。
 
 - `ghcr.io/<owner>/radish-dbmigrate`
 - `ghcr.io/<owner>/radish-api`
@@ -146,7 +156,7 @@ maintenance: living
 - `ghcr.io/<owner>/radish-gateway`
 - `ghcr.io/<owner>/radish-frontend`
 
-截至 `2026-07-12`，`v26.7.1.1204-release` 已完成五个正式镜像的构建、扫描、推送、固定 tag 拉取和生产部署；`radish-dbmigrate` 已在生产完成 PostgreSQL / OpenIddict 前滚，应用服务随后正常启动。
+2026-07-12 的生产部署与 PostgreSQL / OpenIddict 前滚记录仅适用于 `v26.7.1.1204-release`。新版本须在目标实例单独验证。
 
 当前 tag 规则如下：
 
@@ -271,7 +281,7 @@ chmod 600 deploy/.env
 
 在 `deploy/.env` 中填入真实的外部 HTTPS 地址、PostgreSQL 与 Redis 凭据、持久化目录和 Auth 证书口令。生产首次部署与升级均须满足以下条件。
 
-- `RADISH_IMAGE_REGISTRY` 按实际发布来源填写。历史发行沿用 `ghcr.io/laugh0608`，未指定时也沿用此值。仅在组织相应轨道的五镜像核验后改为 `ghcr.io/radishintelligence`。自建镜像源保留其实际前缀。
+- `RADISH_IMAGE_REGISTRY` 按实际发布来源填写。组织首版使用 `ghcr.io/radishintelligence`。迁移前的发行及未指定前缀的配置沿用 `ghcr.io/laugh0608`。自建镜像源保留其实际前缀。
 - 同时设置 `RADISH_IMAGE_TRACK=release` 与 `RADISH_IMAGE_TAG`。五个镜像固定为同一个不可变 `v*-release` tag，须与[发布记录](/guide/version-governance)匹配。模板中按轨道推导的浮动别名不能用于生产。
 - 设置 `RADISH_DEPLOYMENT_STAGE=production` 与 `RADISH_SEED_DEVELOPER_DEFAULTS_ENABLED=false`，指定专用 `RADISH_BACKUP_PATH`。逐项核对[生产变量清单](/guide/production-database-migration-deployment)。
 

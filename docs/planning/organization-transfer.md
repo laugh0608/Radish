@@ -1,14 +1,15 @@
 ---
 maintenance: living
-status: partial
-statusNote: 仓库转移和完整性复核已完成，首版验收结果由 PR 和发布工作流记录
+status: done
 ---
 
 # 组织迁移与交付清单
 
-**2027-01-01 已将 `laugh0608/Radish` [原仓转移](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)至 [RadishIntelligence/Radish](https://github.com/RadishIntelligence/Radish)。** 项目保持[长期维护与观察](current.md)。转移时的快照与后续发行分开记录。
+**2027-01-01 完成组织迁移与首版交付。** `laugh0608/Radish` 已[转移](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)至 [RadishIntelligence/Radish](https://github.com/RadishIntelligence/Radish)。[v27.1.1-release](https://github.com/RadishIntelligence/Radish/releases/tag/v27.1.1-release) 正式发布后转入[长期维护与观察](current.md)。长期实例的部署与验收另行安排。
 
 ## 接管复核
+
+下表记录转移前后、组织首次发版前的快照。
 
 | 项目 | 迁移前后比对结果 |
 | --- | --- |
@@ -32,18 +33,21 @@ git ls-remote --symref origin HEAD 'refs/heads/*' 'refs/tags/*'
 
 - `Protect master via PR` 仍生效，禁止删除和非快进更新，要求 PR、解决评审对话及严格的 `Candidate Quality`。允许 merge 和 rebase，禁用 squash。`dev` 仍未设置保护。
 - **管理员 PR 绕过列表已清空。** 迁移前允许管理员仅经 PR 绕过，迁移后实际规则更严格。仓内 `.github/rulesets/master-protection.json` 保留原模板，提交信息正则也仅见于模板。按 Conventional Commits 提交，勿直接用模板覆盖线上规则。
-- **Actions 默认令牌权限由写入变为读取。** `Docker Images` 已显式声明 `packages: write`，发布页任务声明 `contents: write`。首发前组织包列表未见五个目标同名包。交付时分别复核包写入、可见性、匿名拉取和发布页创建。
+- **Actions 默认令牌权限由写入变为读取。** `Docker Images` 已显式声明 `packages: write`，发布页任务声明 `contents: write`。本轮已验证五镜像推送及两条轨道的发布页创建。
+- **组织包可见性**。迁移前的镜像仍归个人命名空间。首发前组织内未见五个同名包。新建的五个 GHCR 包初始均为私有。逐一确认来源仓库和复验标签后，临时启用组织的 `Package creation → Public`，仅公开这五个包，随即恢复关闭。权限继承和其他包保持原状。恢复后五包均可匿名拉取。
 
 ## 组织内验证
 
-[PR #80](https://github.com/RadishIntelligence/Radish/pull/80) 通过[组织内检查](https://github.com/RadishIntelligence/Radish/actions/runs/53102415109)，合并后已快进回灌。`v27.1.1-test` 的前端镜像未通过扫描。首版范围、修复和复验标签见 [27.1.1 发布记录](../records/m15-release-record-v27.1.1-2027-01-01.md)。以下步骤按当次授权执行。普通 `dev` 推送不触发整套 PR 检查。
+[PR #80](https://github.com/RadishIntelligence/Radish/pull/80) 完成首次集成。`v27.1.1-test` 的前端镜像被扫描拦截，[PR #81](https://github.com/RadishIntelligence/Radish/pull/81) 修复后合并并快进回灌。`v27.1.1.0101-test` 与 `v27.1.1-release` 均从 `d0a90dc7` 发布，分别验收 Pre-release 和 Latest。首试标签和四个后端镜像保留。工作流、回归范围和摘要见 [27.1.1 发布记录](../records/m15-release-record-v27.1.1-2027-01-01.md)。
+
+后续交付按当次授权复用下表。普通 `dev` 推送不触发整套 PR 检查。
 
 | 顺序 | 操作与通过条件 | 未通过时 |
 | --- | --- | --- |
 | 1. PR 与 CI | 按[分支治理](../adr/0001-branch-and-pr-governance.md)比较完整候选，执行[验证基线](../guide/validation-baseline.md)及命中专题。通过 `dev → master` PR 核对 `Repo Quality` 六项检查及汇总结果 `Candidate Quality`。 | 检查 Actions 策略、运行器和检查名称，保留门禁。 |
 | 2. 集成 | 获准合并后先将最新 `origin/master` 回灌 `dev` 并核对提交。 | 分支未对齐时暂停交付，保留共享历史。 |
 | 3. 测试发布 | 按[版本规则](../guide/version-governance.md)使用与目标提交一致的未占用 `v*-test`，验证扫描策略、组织 GHCR 写入与拉取、五镜像摘要和 GitHub Pre-release。预发布不得占用 Latest。 | 保留原标签，检查工作流权限、包关联和可见性。缺镜像或发布页时继续标记为待验。 |
-| 4. 组织首个正式版 | 有明确发行需求时完成 Release Go。正式记录须先随候选进入目标提交，必要时另走 PR 与回灌。正式标签重新验证五镜像、固定版本和 Latest。 | 保留测试预发布与历史版本，禁止挪用标签或改写预发布。 |
+| 4. 正式发布 | 有明确发行需求时完成 Release Go。正式记录须先随候选进入目标提交，必要时另走 PR 与回灌。正式标签重新验证五镜像、固定版本和 Latest。 | 保留测试预发布与历史版本，禁止挪用标签或改写预发布。 |
 
 六项检查为 Repo Hygiene、Frontend Lint、Baseline Quick、Backend Guard、Identity Guard 和 Native Images。迁移时的完整差异涉及目录调整与认证修复，命中后端与身份专题。通用检查不覆盖 Flutter 全平台，相关提交仍需对应验收证据。迁移时源码版本 `26.8.2` 与旧测试标签同号，组织首版使用独立版本。
 

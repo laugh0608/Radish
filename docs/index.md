@@ -38,6 +38,7 @@ Radish 是面向真实互动与持续复访的兴趣社区。帖子、评论和�
 
 ## 快速入口
 
+- **正式发布**　[Web v27.1.1-release](https://github.com/RadishIntelligence/Radish/releases/tag/v27.1.1-release) · [验收、镜像摘要与升级说明](records/m15-release-record-v27.1.1-2027-01-01.md)
 - **开发第一天**　[快速开始](guide/getting-started.md) → [架构总览](architecture/overview.md) → [开发规范](architecture/specifications.md) → [指南索引](guide/index.md)
 - **接手任务**　[当前进行中](planning/current.md) → [能力专题地图](planning/topics.md) → 对应子专题 → [验证基线](guide/validation-baseline.md)与[验收记录](records/index.md)
 - **了解产品**　[整体路线图](development-plan.md) · [前端设计](frontend/design.md) · [客户端连接](frontend/client-server-connection-plan.md) · [用户承诺](guide/user-commitments.md)

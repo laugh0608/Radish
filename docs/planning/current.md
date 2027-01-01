@@ -5,13 +5,13 @@ status: open
 
 # 当前进行中
 
-**MAINTENANCE · 长期维护与观察**。2027-01-01 经项目所有者确认，Phase 4 结束 F4 主动功能开发。长期实例待部署，官方服务尚未开放，各平台原有验收条件继续保留。
+**MAINTENANCE · 长期维护与观察**。2027-01-01，Phase 4 结束 F4 主动功能开发，组织首版 Web [v27.1.1-release](https://github.com/RadishIntelligence/Radish/releases/tag/v27.1.1-release) 已正式发布。长期实例待部署，官方服务尚未开放，原生平台保留各自的验收条件。
 
 ## 接下来的事项
 
 **没有默认开发任务。** 按根入口默认只读。收到故障、安全报告或可复现反馈，先判断影响与优先级。项目所有者明确任务后仅处理对应范围，结束后回到观察。持续开发需单独确认目标、验收和停止线。见[反馈与重开流程](post-release-maintenance-feature-completion.md)。
 
-2027-01-01 已将原仓转移至 [RadishIntelligence/Radish](https://github.com/RadishIntelligence/Radish)，迁移时核对两分支与 17 个标签。[组织迁移与交付清单](organization-transfer.md)记录权限变化。[PR #80](https://github.com/RadishIntelligence/Radish/pull/80) 已合并回灌。首次试发被前端镜像扫描拦截，修复后用新测试标签复验，通过后从同一提交发正式版。长期实例待服务器就绪后独立验收。
+服务器就绪后，按[部署指南](../deployment/guide.md)独立验收长期实例。部署后依据可复现的运行故障和用户反馈决定维护顺序。主动生产使用数据采集继续冻结。
 
 ## 条件满足后再启动
 
@@ -38,7 +38,7 @@ status: open
 | 产品 / 平台 | 已成立的结论 | 仍未关闭的边界 |
 | --- | --- | --- |
 | Web（PC / mobile） | 正式 Web 已发布。F4-B 至 F4-Q、F4-S 与 F4-R Web 页面族和主题门禁已关闭 | 按反馈维护。后续改动逐批回归、发布与部署复核 |
-| Web 与 Console 登录 | [本机换码超时联验](../records/web-console-oidc-timeout-2027-01-01.md)通过，六组桌面和移动视口故障恢复均可回到原页面 | 修复仍在开发分支，长期实例与生产环境未验 |
+| Web 与 Console 登录 | [本机换码超时联验](../records/web-console-oidc-timeout-2027-01-01.md)通过，六组桌面和移动视口故障恢复均可回到原页面。修复已随 `v27.1.1-release` 发布 | 长期实例与生产环境未验 |
 | Flutter 共享层 | P1–P5 首轮主题、页面族与成组静态门禁已关闭，论坛返回保护、回答回执、评论通知回流、窄屏布局与断站提示已通过自动回归 | 新改动仍按影响面复核；共享测试不替代平台验收 |
 | Android | P6 的 `Android UI AVD RC Go` 保留。专用包双 AVD 分批验证登录、切站、进程重建、故障恢复、窄屏提示及真实评论和点赞通知回流 | 原包与新版默认入口受信 HTTPS 复验、P6-C 真机、正式签名与外部分发 |
 | iOS | P7-C `Simulator Go`、P7-D1 minimal readiness 已关闭 | 无付费会员与测试真机，P7-D2 / D3 暂缓；External TestFlight / App Store 后置 |
@@ -97,6 +97,7 @@ status: open
 
 ## 最近结论
 
+- 2027-01-01 [组织迁移与首版交付](organization-transfer.md)完成。PR #80、#81 均通过组织 CI、合并并回灌。源码版本为 `27.1.1`，复验版和正式版都来自 `d0a90dc7`。五个公开镜像均通过匿名拉取和双架构核验。详见[发布验收、镜像摘要与回滚说明](../records/m15-release-record-v27.1.1-2027-01-01.md)。本次未分发原生客户端。
 - 2027-01-01 [Web 与 Console 换码超时恢复](../records/web-console-oidc-timeout-2027-01-01.md)已通过 Chromium 桌面与移动视口联验。Web 同源会话 F4-B 仍默认关闭。
 - 2027-01-01 [Flutter 换码](../frontend/client-server-connection-plan.md#authorization-code-timeout)限时 15 秒，超时关闭连接，不重发授权码。已验证原站重登、切站登录及迟到响应隔离。静态分析和 633 项测试通过，未新增设备验收。
 - 2027-01-01 [Android 双站复验](../records/f4-flutter-android-recovery-2027-01-01.md)完成。新版默认包连接不受信的站点时，发现页可提示失败并重试。专用包 A → B → A 已读隔离通过，B 停服重启应用后重试恢复会话，未再次换码。
@@ -108,7 +109,6 @@ status: open
 - 2026-12-23 [发现页](../features/discover-public-app.md#discover-feed-pagination)、[圈子](../features/circle.md#circle-page-recovery)已验分页和迟到响应隔离。[登录态分发](../features/forum-features.md#feed-visibility)在 SQLite 与 PostgreSQL 验证了禁用、恢复和双向屏蔽。
 - 12 月的[双站与 Gateway 验收](../records/day-end-doc-review-2026-12-17.md)、[macOS 会话与回调](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)、[六项提案的分项证据](community-platform-next-proposals.md)按原候选读取。[原生实例发现](../frontend/client-server-connection-plan.md#discovery)和[普通 Web 同源会话](../features/auth-session-overnight-recovery-plan.md#web-session-repair)默认关闭。Web 访客可直接浏览 `/discover`。
 - [日志出口](../records/unified-logging-exit-review-2026-11-21.md)仅覆盖 OrbStack 隔离候选登记来源。保留首次同步前崩溃窗口，满卷未观测尾段数量未知。
-- **源码版本**为 `27.1.1`。[组织首版发布记录](../records/m15-release-record-v27.1.1-2027-01-01.md)包含五镜像、升级与回滚说明。实际发行状态以 [GitHub Releases](https://github.com/RadishIntelligence/Radish/releases) 和镜像摘要为准。此次不部署生产实例，不分发原生客户端。
 - **迁移前正式版**为 `v26.8.1-release`（2026-08-15，正式 tag 与五镜像已发布）。旧预发布 `v26.8.2-test` 指向 `3d87eb37`，保留原标签。
 
 ## 规划阅读链

@@ -27,7 +27,7 @@ maintenance: living
 
 ## 发布与回滚
 
-- [组织首版 Web 发布与升级说明（v27.1.1-release）](./m15-release-record-v27.1.1-2027-01-01.md)
+- [组织首版 Web 发布验收、镜像摘要与升级说明（v27.1.1-release，2027-01-01）](./m15-release-record-v27.1.1-2027-01-01.md)
 - [M15 Web 阶段收口发布记录（v26.8.1-release，2026-08-15）](./m15-release-record-v26.8.1-2026-08-15.md)
 - [M15 PostgreSQL DateTime 修复补发记录（v26.7.1.1204-release，2026-07-12）](./m15-release-record-v26.7.1.1204-2026-07-12.md)
 - [M15 OpenIddict 修复补发记录（v26.7.1.1203-release，2026-07-12）](./m15-release-record-v26.7.1.1203-2026-07-12.md)
