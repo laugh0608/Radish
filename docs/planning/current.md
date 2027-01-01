@@ -11,7 +11,7 @@ status: open
 
 **没有默认开发任务。** 按根入口默认只读。收到故障、安全报告或可复现反馈，先判断影响与优先级。项目所有者明确任务后仅处理对应范围，结束后回到观察。持续开发需单独确认目标、验收和停止线。见[反馈与重开流程](post-release-maintenance-feature-completion.md)。
 
-2027-01-01 已将原仓转移至 [RadishIntelligence/Radish](https://github.com/RadishIntelligence/Radish)，两分支与 17 个标签均已核对。[组织迁移与交付清单](organization-transfer.md)记录权限变化。[PR #80](https://github.com/RadishIntelligence/Radish/pull/80) 用于首批组织 CI 和版本集成，同一合并提交先验测试版，再发正式版。长期实例待服务器就绪后独立验收。
+2027-01-01 已将原仓转移至 [RadishIntelligence/Radish](https://github.com/RadishIntelligence/Radish)，迁移时核对两分支与 17 个标签。[组织迁移与交付清单](organization-transfer.md)记录权限变化。[PR #80](https://github.com/RadishIntelligence/Radish/pull/80) 已合并回灌。首次试发被前端镜像扫描拦截，修复后用新测试标签复验，通过后从同一提交发正式版。长期实例待服务器就绪后独立验收。
 
 ## 条件满足后再启动
 

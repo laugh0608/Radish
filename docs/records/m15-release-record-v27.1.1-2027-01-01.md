@@ -19,7 +19,9 @@ imageTag: v27.1.1-release
 
 1. 以 `version.json` 同步 .NET、npm、Rust 和 Flutter。验证 Rust 自身包版本随 `Cargo.lock` 同步，第三方 Rust 锁定版本不变。旧预发布 `v26.8.2-test` 不移动。
 2. 完成[批次回归](#regression)，确认 PR 最终提交的 `Candidate Quality` 通过。采用 merge commit，先将 `master` 快进回灌至 `dev`，再核对目标提交和标签占用。
-3. 同一提交先发布 `v27.1.1-test`。验证五镜像、扫描结果、匿名读取和 Pre-release 轨道。正式标签 `v27.1.1-release` 单独执行[版本校验](../guide/version-governance.md)和完整发布工作流，核验正式 Latest 及五个固定标签的索引摘要与双架构清单。
+3. [首次试发](https://github.com/RadishIntelligence/Radish/actions/runs/53104101253/job/164451207965)在 `736c02f3` 通过候选检查，前端运行镜像因 `CVE-2026-124747` 未通过 Trivy 策略。保留 `v27.1.1-test` 和已有产物，禁止将该批次用于交付。
+4. 前端运行层限定 Alpine 3.25，要求 `busybox`、`busybox-binsh`、`ssl_client` 至少为 `1.38.0-r12`。本地使用首试基础镜像在 Linux amd64 和 arm64 复现 `1.38.0-r9`，定向更新到 `1.38.0-r13`，其他包未变。保留原扫描门槛。
+5. 修复经 PR 合并回灌后，先用 `v27.1.1.0101-test` 验证五镜像、扫描、匿名读取和 Pre-release 轨道。同一修复提交的 `v27.1.1-release` 单独执行[版本校验](../guide/version-governance.md)和完整发布工作流，核验正式 Latest 及五个固定标签的索引摘要与双架构清单。
 
 | 服务 | 组织镜像 |
 | --- | --- |
@@ -33,6 +35,7 @@ imageTag: v27.1.1-release
 
 ## 候选回归
 
+- 修复后在隔离的 Linux arm64 前端镜像启动静态服务，Web、Console、两端入口脚本和运行时配置均返回 200，`/console` 返回 308 至 `/console/`。13 项部署契约和 4 项静态服务器测试复验通过。
 - 本地通过版本契约和 TestFlight 预检自测 10 项、身份专题 64 项、全量前端 Lint、快速基线、Web 与 Console 生产构建。四个前端工作区 896 项测试、13 项部署契约通过。Vite 的大块提示保留。
 - 生产依赖升级到 [react-router 8.5.1](https://github.com/advisories/GHSA-qhgm-jj2j-75wj)、[es-toolkit 1.53.1](https://github.com/advisories/GHSA-mc5p-3gj7-h877)、[ws 7.5.16](https://github.com/advisories/GHSA-25qv-j4h4-x525)。`npm run check:dependency-security` 复查 npm 生产依赖和 NuGet 直接及传递依赖，High / Critical 均为 0。[i18next 中危公告](https://github.com/advisories/GHSA-6jcc-5g8w-32mx)涉及跨主版本更新，保留独立评估。
 - 本地 `validate:candidate` 通过，后端 5,313 项通过、160 项跳过、0 失败。测试进程设置 `DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE=false`。依赖调整后再次执行前端 Lint、快速基线、生产构建和浏览器联验。最终提交的组织验证结果见 [PR 检查](https://github.com/RadishIntelligence/Radish/pull/80/checks)。

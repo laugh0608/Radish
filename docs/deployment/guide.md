@@ -175,7 +175,8 @@ maintenance: living
 - `src/Radish.Api/Dockerfile`：发布 API，并把仓库 `docs/` 一并带入镜像，确保固定文档能力在容器内可用。
 - `src/Radish.Auth/Dockerfile`：发布 OIDC 服务，并把仓库 `certs/` 带入镜像，便于本地 / 内部开发版使用默认开发证书。
 - `src/Radish.Gateway/Dockerfile`：发布网关服务，作为默认对外入口。
-- `frontend/Dockerfile`：使用 `node:24-bookworm-slim` 构建 client / console，以 `node:24-alpine` 作为最终运行层，只保留静态产物、内置静态服务器及统一日志运行适配 / 策略，并移除运行时不需要的 npm / npx / Corepack / Yarn 入口，统一托管 `/` 与 `/console/`。
+- `frontend/Dockerfile` 使用 `node:24-bookworm-slim` 构建 client / console，最终运行层为 `node:24-alpine3.25`。构建时需访问 Alpine 官方软件源，将 `busybox`、`busybox-binsh` 和 `ssl_client` 的版本下限设为 `1.38.0-r12`。切换 Alpine 分支时重新核对修复版本。
+  运行层保留静态产物、内置静态服务器及统一日志适配与策略，移除 npm / npx / Corepack / Yarn 入口，统一托管 `/` 与 `/console/`。
 
 常用单镜像构建命令如下：
 
