@@ -36,7 +36,7 @@ git ls-remote --symref origin HEAD 'refs/heads/*' 'refs/tags/*'
 
 ## 组织内验证
 
-[PR #80](https://github.com/RadishIntelligence/Radish/pull/80) 已触发组织内检查。首版范围、回归和升级路径归入 [27.1.1 发布记录](../records/m15-release-record-v27.1.1-2027-01-01.md)。以下步骤按当次授权执行。普通 `dev` 推送不触发整套 PR 检查。
+[PR #80](https://github.com/RadishIntelligence/Radish/pull/80) 通过[组织内检查](https://github.com/RadishIntelligence/Radish/actions/runs/53102415109)，合并后已快进回灌。`v27.1.1-test` 的前端镜像未通过扫描。首版范围、修复和复验标签见 [27.1.1 发布记录](../records/m15-release-record-v27.1.1-2027-01-01.md)。以下步骤按当次授权执行。普通 `dev` 推送不触发整套 PR 检查。
 
 | 顺序 | 操作与通过条件 | 未通过时 |
 | --- | --- | --- |

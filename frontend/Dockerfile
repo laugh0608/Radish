@@ -14,9 +14,15 @@ COPY frontend ./frontend
 RUN npm run build --workspace=radish.client
 RUN npm run build --workspace=radish.console
 
-FROM node:24-alpine AS final
+FROM node:24-alpine3.25 AS final
 WORKDIR /app
 ENV NODE_ENV=production
+
+# CVE-2026-124747 的修复下限适用于 Alpine 3.25，切换分支时需复核。
+RUN apk add --no-cache \
+    'busybox>=1.38.0-r12' \
+    'busybox-binsh>=1.38.0-r12' \
+    'ssl_client>=1.38.0-r12'
 
 RUN rm -rf \
     /opt/yarn* \
