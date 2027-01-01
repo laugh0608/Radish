@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # Hangfire Windows Razor 托管验证方案
 
 2026-11-04 项目所有者调整顺位：本专项转为后续维护 / 发行事项，当前恢复功能开发，不主动轮询上游、派发 inventory / verify 或扩大诊断。以下保留原结果、未关闭的身份门禁与未来执行边界；上游回复到来不自动恢复本专项，重新进入时另行确认范围。
@@ -206,7 +210,7 @@ PDB 逐文件核对生成 C# 的实际 checksum、嵌入字节、SourceLink 路�
 下列为手动执行命令形态；已授权的诊断 inventory 已完成，**任何再次 dispatch 或 verify 仍需独立授权**：
 
 ```bash
-gh workflow run native-images.yml --repo laugh0608/Radish --ref dev \
+gh workflow run native-images.yml --repo RadishIntelligence/Radish --ref dev \
   -f validation_scope=hangfire-razor -f razor_mode=inventory \
   -f expected_head_sha="$hfApprovedSha"
 # hfApprovedSha 须为另行获批的完整 40 位提交；执行前后核对 dev HEAD，不在运行期间移动 ref。

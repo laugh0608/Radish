@@ -8,7 +8,7 @@ maintenance: living
 
 ## 7. 技术栈
 
-依赖与版本以 [client](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/package.json)、[Console](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.console/package.json)、[UI](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.ui/package.json) 和 [HTTP](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.http/package.json) 的 workspace 清单为准。
+依赖与版本以 [client](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/package.json)、[Console](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.console/package.json)、[UI](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.ui/package.json) 和 [HTTP](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.http/package.json) 的 workspace 清单为准。
 
 | 层级 | 现行实现 |
 | --- | --- |

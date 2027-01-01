@@ -208,7 +208,7 @@ npm run validate:candidate
   - 身份语义专题聚合入口，不替代默认 baseline
   - 分别执行运行时散点 Claim 读取、协议输出回退风险与外部 LongId 字符串安全扫描；外部 LongId 字符串安全扫描已作为固定子项接入，覆盖 Console / Web / Flutter 高信号外部 ID、ID 集合类型与数值化转换口径，并按 Windows 与 macOS / Linux 分流脚本入口
   - 运行身份语义后端定向测试，覆盖 `ClaimsPrincipalNormalizer`、`HttpContextUser`、`AccountController`、`AuthorizationController`、`UserInfoController`，以及 API JWT audience、Auth transport security、Gateway Forwarded Proto 和 compose 暴露面契约
-  - [Gateway 标准发现与 JWKS 测试](https://github.com/laugh0608/Radish/blob/dev/Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)在内存中使用实际 YARP 路由配置、OpenIddict 与临时密钥，按 `jwks_uri` 核对签名公钥，同时验证公开源、方法、路径和上游故障。真实 HTTPS 入口的[运行验收](./authentication.md#oidc-gateway-check)单独执行
+  - [Gateway 标准发现与 JWKS 测试](https://github.com/RadishIntelligence/Radish/blob/dev/tests/Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)在内存中使用实际 YARP 路由配置、OpenIddict 与临时密钥，按 `jwks_uri` 核对签名公钥，同时验证公开源、方法、路径和上游故障。真实 HTTPS 入口的[运行验收](./authentication.md#oidc-gateway-check)单独执行
 - `validate:backend`
   - 后端 / API 专题聚合入口，不替代默认 baseline
   - 运行 `dotnet build Radish.slnx -c Debug --warnaserror` 与 `dotnet test Radish.Api.Tests`；远程 `Backend Guard` 固定提供 PostgreSQL 17，不会把环境集成测试静默跳过；所有带 `Database=PostgreSQL` trait 的测试类由约束测试强制进入独占 collection，避免 SqlSugar CodeFirst 进程级状态并发串扰不同 schema
@@ -554,6 +554,6 @@ Tauri 历史目录和专属桥接默认不再修改。若因安全或仓库卫�
 
 ## 二进制资产门禁
 
-本仓采用 [Radish 系列资产规则 v1](https://github.com/RadishIntelligence/.github/tree/main/asset-policy/v1)。单个二进制超过 5 MiB 时须登记例外，新增二进制合计超过 10 MiB 时提示复核。本仓的输出路径和例外以 [policy.tsv](https://github.com/laugh0608/Radish/blob/dev/.radish-assets/policy.tsv) 为准。
+本仓采用 [Radish 系列资产规则 v1](https://github.com/RadishIntelligence/.github/tree/main/asset-policy/v1)。单个二进制超过 5 MiB 时须登记例外，新增二进制合计超过 10 MiB 时提示复核。本仓的输出路径和例外以 [policy.tsv](https://github.com/RadishIntelligence/Radish/blob/dev/.radish-assets/policy.tsv) 为准。
 
 新克隆在仓库根目录运行 `git config --local core.hooksPath .githooks` 启用本地钩子。PR 检查会核对新增提交中的资产。可用 `bash .radish-assets/check.sh --staged` 检查暂存区。

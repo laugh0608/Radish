@@ -88,17 +88,17 @@ Gateway 使用 YARP 进行路由转发，配置在 `appsettings.json` 的 `Rever
 
 #### 原生实例发现与 OIDC 发现文档
 
-[默认配置](https://github.com/laugh0608/Radish/blob/dev/Radish.Gateway/appsettings.json)中，`GET /connect/radish-instance` 与授权、换码、退出共用 `auth-connect-route`。Auth 未配置[实例 UUID](./configuration.md#native-discovery)时，原生发现返回 404。
+[默认配置](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Gateway/appsettings.json)中，`GET /connect/radish-instance` 与授权、换码、退出共用 `auth-connect-route`。Auth 未配置[实例 UUID](./configuration.md#native-discovery)时，原生发现返回 404。
 
 标准发现供需要自动读取协议端点或签名公钥的客户端使用。`auth-oidc-discovery` 和 `auth-oidc-jwks` 以原路径转发到 `authCluster`，由 OpenIddict 生成响应。Gateway 不拼装或缓存文档。其他 `/.well-known/` 路径（包括 `oauth-authorization-server`）保留原有路由。
 
-[入口校验](https://github.com/laugh0608/Radish/blob/dev/Radish.Gateway/OidcMetadataPolicy.cs)在处理转发头和现有 HTTPS 重定向后执行，仅限制上述两条路径。
+[入口校验](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Gateway/OidcMetadataPolicy.cs)在处理转发头和现有 HTTPS 重定向后执行，仅限制上述两条路径。
 
 - 非 GET 返回 405 和 `Allow: GET`。路径大小写或尾斜杠不符时返回 404。
 - [公开地址配置](./configuration.md#oidc-public-origin)无效时返回 503。还原后的协议、主机、端口或根路径与配置不符时返回 400。
 - 通过校验后，YARP 按公开地址重建转发头，不复制传入的 Cookie、Authorization 或转发头链。外层代理仍须覆盖客户端传入的主机和协议转发头。
 
-[内存回归](https://github.com/laugh0608/Radish/blob/dev/Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)覆盖 YARP 和 OpenIddict。[本机 HTTPS 双实例验收](../records/gateway-oidc-https-2026-12-17.md)已核对本站签发方、签名公钥和单站故障隔离。部署时按[发现与公钥验收步骤](./authentication.md#oidc-gateway-check)核对实际公开入口。
+[内存回归](https://github.com/RadishIntelligence/Radish/blob/dev/tests/Radish.Api.Tests/Security/OidcMetadataGatewayTests.cs)覆盖 YARP 和 OpenIddict。[本机 HTTPS 双实例验收](../records/gateway-oidc-https-2026-12-17.md)已核对本站签发方、签名公钥和单站故障隔离。部署时按[发现与公钥验收步骤](./authentication.md#oidc-gateway-check)核对实际公开入口。
 
 #### 附件路由
 

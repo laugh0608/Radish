@@ -1,3 +1,7 @@
+---
+maintenance: frozen
+---
+
 # 图片替代后的依赖评估与映射迁移方案
 
 > 2026-10-21，基于 `4a8589b6` 的源码与本机已有 resolved graph；外部依据同日核对。本页保留迁移前盘点与方案；项目所有者随后批准安装 `Mapperly 4.3.1` 并完整替代 AutoMapper，实施结果见[映射迁移记录](../records/mapperly-migration-2026-10-21.md)。
@@ -6,7 +10,7 @@
 
 ## 1. 交接与本轮边界
 
-[PR #75](https://github.com/laugh0608/Radish/pull/75) 已完成检查、合并和 `master → dev` 快进回灌。前会话记录的三分支一致于 `4a8589b6`，本轮本地 `dev / origin/dev / origin/master` 跟踪引用核对一致、初始工作区干净；本轮没有重新 fetch，不将跟踪引用视为新的联网验证。
+[PR #75](https://github.com/RadishIntelligence/Radish/pull/75) 已完成检查、合并和 `master → dev` 快进回灌。前会话记录的三分支一致于 `4a8589b6`，本轮本地 `dev / origin/dev / origin/master` 跟踪引用核对一致、初始工作区干净；本轮没有重新 fetch，不将跟踪引用视为新的联网验证。
 
 图片替代的验收事实保留在[实施记录](../records/rust-image-replacement-2026-10-20.md)。未发布，未创建新 tag；下一批不包括后端语言迁移、文件存储重构、历史附件重写、Flutter 内嵌 Rust 或新增图片格式。
 

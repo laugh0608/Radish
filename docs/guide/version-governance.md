@@ -14,7 +14,7 @@ maintenance: normative
 - Git tag 的环境后缀只表示发布轨道，不改变产品版本。
 - `v*-test` 在五镜像成功后自动创建 GitHub Pre-release，`v*-release` 自动创建正式 Latest Release；`v*-dev` 不创建 Release 页面。
 - `Version Contract` 会阻止源码、lockfile、tag、镜像和正式发布记录不一致。
-- 源码版本、既有标签与实际发行分别核对，见[当前进行中](../planning/current.md#最近结论)。转移仓库不改变旧标签或镜像归属，见[组织迁移与交付清单](../planning/organization-transfer.md)。
+- 源码版本、既有标签与实际发行分别核对，见[当前进行中](../planning/current.md#最近结论)。历史正式标签和镜像可能早于 GitHub Release 页面自动化，迁移时的实测结果见[组织迁移与交付清单](../planning/organization-transfer.md)。
 
 ## 单一真值
 

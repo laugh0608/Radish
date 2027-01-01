@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # SQLite 剩余原生平台的 GitHub 托管执行方案
 
 > 2026-11-04（Asia/Shanghai），**候选 `ab37d19eaf83189ec5c556d14608c1c132dce022` 已按独立批准完成单次完整七 job，全部通过，证据与清理完整**。三原生平台双配置共 492 项测试、48 份 publish、144 个原生冷进程及四 AMD64 final 的 12 个 mode 通过，Windows 实际模块身份已核对，本批平台缺口关闭，见[最新记录](../records/sqlite-hosted-native-module-run-2026-11-04.md)。未重试、发布或部署；历史失败保留原记录，本次不关闭其他依赖发行边界。
@@ -161,11 +165,11 @@ scanner 的 DB 准备与断网 archive 扫描沿用[Linux 方案第 5.4 节](./s
 
 ```bash
 git push origin "$candidate:refs/heads/dev"
-gh workflow run native-images.yml --repo laugh0608/Radish --ref dev \
+gh workflow run native-images.yml --repo RadishIntelligence/Radish --ref dev \
   -f validation_scope=sqlite-platforms -f expected_head_sha="$candidate"
-gh run list --repo laugh0608/Radish --workflow native-images.yml --branch dev --event workflow_dispatch
-gh run watch <本批run-id> --repo laugh0608/Radish --exit-status
-gh run download <本批run-id> --repo laugh0608/Radish --dir <本批本地证据目录>
+gh run list --repo RadishIntelligence/Radish --workflow native-images.yml --branch dev --event workflow_dispatch
+gh run watch <本批run-id> --repo RadishIntelligence/Radish --exit-status
+gh run download <本批run-id> --repo RadishIntelligence/Radish --dir <本批本地证据目录>
 ```
 
 push 前读取最新远端 dev 并检查快进关系，禁止 force / rebase；执行前冻结完整 head SHA，push 后重新核对远端 dev、工作流 blob 和输入，run 的 headSha 必须相同。七个 job 在安装工具之前校验 expected_head_sha 与 GITHUB_SHA，并按 github.sha checkout；编排器创建任务目录前再次检查批准值，执行前再核对实际 checkout。输入缺失或不匹配立即失败，不自动换 SHA 或重试。只跟踪 / 取消本批明确 run ID，不取消其他任务；无 tag、master 合并、镜像推送、Release、部署或上游通信授权。原生平台通过也不替代 PG 回归、Hangfire 完整对应源码材料与合并前候选门禁。

@@ -103,7 +103,7 @@ noscript {display:block;padding:20px}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2027-01-01">2027-01-01</time> · dev 基线 <code>a1ed8b6f</code> · 长期维护与观察 · 组织迁移准备</small></header>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>Radish</div><small class="snapshot">复核于 <time datetime="2027-01-01">2027-01-01</time> · dev 基线 <code>67ad64ea</code> · 长期维护与观察 · 已迁入 RadishIntelligence</small></header>
 <main>
 <div class="intro">
   <div><h1>项目架构与进度图</h1><p>沿树查看模块归属与阶段，点选节点追踪上下游和验收依据。</p></div>
@@ -134,7 +134,7 @@ noscript {display:block;padding:20px}
 
 <script type="application/json" id="map-data">
 [
-  {"id": "radish", "parent": "", "title": "Radish", "status": "长期维护", "stage": "Phase 4 · MAINTENANCE", "note": "已发布 Web 按风险和反馈维护。Flutter 保留分平台验收边界，Android 默认入口等待共同受信的 HTTPS 双站。组织迁移与长期实例尚待实施。", "source": "planning/current.md", "upstream": [], "highlights": ["block", "follow", "discover", "instances", "gateway", "native", "farm", "community-badges", "api-key", "soft-delete", "session", "logging", "candidate"]},
+  {"id": "radish", "parent": "", "title": "Radish", "status": "长期维护", "stage": "Phase 4 · MAINTENANCE", "note": "已发布 Web 按风险和反馈维护。Flutter 保留分平台验收边界，Android 默认入口等待共同受信的 HTTPS 双站。组织迁移已完成，长期实例待部署。", "source": "planning/current.md", "upstream": [], "highlights": ["block", "follow", "discover", "instances", "gateway", "native", "farm", "community-badges", "api-key", "soft-delete", "session", "logging", "candidate"]},
   {"id": "community", "parent": "radish", "title": "社区与治理", "status": "分期交付", "stage": "内容、关系与信任", "note": "从发现一个帖子，到参与讨论、收到提醒，再到举报处置和知识协作。", "source": "planning/topics.md", "upstream": []},
   {"id": "product", "parent": "radish", "title": "产品与体验", "status": "分期交付", "stage": "激励与多端", "note": "社区资产、成长与商城由服务端记账。用户通过 Web 或按平台验收的 Flutter 安装包使用社区。", "source": "development-plan.md", "upstream": []},
   {"id": "engineering", "parent": "radish", "title": "工程基础", "status": "分期交付", "stage": "平台与交付", "note": "后端宿主、数据、任务和验证体系共同支撑业务。运行候选与发行产物分别验收。", "source": "architecture/overview.md", "upstream": []},
@@ -287,12 +287,12 @@ noscript {display:block;padding:20px}
   {"id": "notices", "parent": "deps", "title": "重点 NuGet notices", "status": "分期交付", "stage": "重点材料已接线", "note": "四宿主已接入重点分发材料。NoDrive / SystemCommon 来源及 SNI 分发仍按产物复核。", "source": "features/nuget-notices-distribution-plan.md", "upstream": ["orm"], "code": "third_party/nuget/manifest.json"},
   {"id": "hangfire-src", "parent": "deps", "title": "Hangfire 来源与重建", "status": "已后置", "stage": "后续维护 / 发行", "note": "重建和材料已有阶段结果，原包 PDB、Windows Razor 重现、源码材料与正式入口仍待补证。", "source": "features/hangfire-rebuild-delivery-plan.md", "upstream": ["jobs"]},
   {"id": "valkey", "parent": "deps", "title": "Valkey 迁移评估", "status": "已后置", "stage": "隔离对照完成", "note": "已有与 Redis 的隔离对照，上传配额问题另已修复。正式迁移与部署配置调整待决定。", "source": "features/orm-redis-dependency-assessment.md", "upstream": ["cache", "quota"]},
-  {"id": "delivery", "parent": "platform", "title": "验证、发行与运维", "status": "分期交付", "stage": "组织迁移准备", "note": "先保全本地与远端引用，转移后用 PR 验证组织 CI，另行验证五镜像测试发布。正式版与部署分别决策。", "source": "planning/organization-transfer.md", "upstream": []},
+  {"id": "delivery", "parent": "platform", "title": "验证、发行与运维", "status": "分期交付", "stage": "组织迁移完成 · 交付待验", "note": "已复核仓库 ID、两分支、17 个标签与历史发布。master 仍要求 Candidate Quality。组织内 PR 和五镜像测试发布待实测，正式版与部署分别决策。", "source": "planning/organization-transfer.md", "upstream": []},
   {"id": "tests", "parent": "delivery", "title": "Radish.Api.Tests", "status": "已实现", "stage": "xUnit 与 HttpTest", "note": "覆盖宿主、应用服务、仓储及专题回归。环境依赖用例须以对应环境的实际结果为准。", "source": "guide/regression-index.md", "upstream": [], "code": "tests/Radish.Api.Tests/Radish.Api.Tests.csproj", "references": ["api", "auth-host", "migrate", "gateway", "service", "repo", "model"]},
   {"id": "ci", "parent": "delivery", "title": "验证基线与 CI", "status": "已实现", "stage": "本地 / 候选", "note": "合并由六个质量组件聚合把关，覆盖仓库卫生、前端 lint、快速基线、后端、身份与原生产物。文档检查覆盖全仓 Markdown 相对链接、本机路径、固定页路径键及页面与生成目录的 slug 冲突。npm / NuGet 独立审计按需手动执行。", "source": "guide/validation-baseline.md", "upstream": ["tests"], "code": ".github/workflows"},
-  {"id": "images", "parent": "delivery", "title": "镜像与部署编排", "status": "已实现", "stage": "五个业务镜像 / Compose", "note": "五个镜像按仓库所有者生成 GHCR 前缀。部署端按发行记录选定镜像来源与版本。迁移前保留旧配置，实际拉取、部署与回滚需另验。", "source": "deployment/guide.md", "upstream": ["migrate", "gateway", "web-client", "console"], "code": "deploy/docker-compose.yaml"},
-  {"id": "release", "parent": "delivery", "title": "最近正式发布", "status": "已发布", "stage": "v26.8.1-release · 2026-08-15", "note": "正式 tag 与五镜像已发布，生产部署和长期运维由所有者独立负责。", "source": "planning/current.md", "upstream": ["images", "ci", "release-policy"]},
-  {"id": "candidate", "parent": "delivery", "title": "当前源码候选", "status": "待发布", "stage": "26.8.2", "note": "dev 上的双站恢复、社区关系链与登录修复尚未发布。旧测试标签指向较早提交，保留原标签。新候选按目标提交复核版本与发布记录。", "source": "planning/current.md", "upstream": ["ci", "release-policy"], "code": "version.json"},
+  {"id": "images", "parent": "delivery", "title": "镜像与部署编排", "status": "已实现", "stage": "五个业务镜像 / Compose", "note": "旧版五镜像仍在 ghcr.io/laugh0608，迁移前后清单摘要一致。工作流将使用 ghcr.io/radishintelligence，组织发布及实际拉取验证通过后再切换。", "source": "deployment/guide.md", "upstream": ["migrate", "gateway", "web-client", "console"], "code": "deploy/docker-compose.yaml"},
+  {"id": "release", "parent": "delivery", "title": "最近正式发布", "status": "已发布", "stage": "v26.8.1-release · 2026-08-15", "note": "正式 tag 与五镜像已发布。迁移前后均无 GitHub Latest Release，生产部署与长期运维由所有者独立负责。", "source": "planning/current.md", "upstream": ["images", "ci", "release-policy"]},
+  {"id": "candidate", "parent": "delivery", "title": "当前源码候选", "status": "待发布", "stage": "26.8.2", "note": "dev 上的双站恢复、社区关系链与登录修复尚未发布。现有 GitHub 预发布 v26.8.2-test 指向 3d87eb37，保留原标签。新候选按目标提交复核版本与发布记录。", "source": "planning/current.md", "upstream": ["ci", "release-policy"], "code": "version.json"},
   {"id": "proposals", "parent": "platform", "title": "平台扩展与改进候选", "status": "待评审", "stage": "建议与后置范围", "note": "平台插件与工程改进各有评审入口。软删除查询按数据分支记录已交付范围及验收进度。", "source": "planning/engineering-improvement-candidates.md", "upstream": []},
   {"id": "plugins", "parent": "proposals", "title": "插件系统", "status": "待评审", "stage": "六项提案", "note": "Console 已有报表摘要。尚缺内建能力无法满足的站点导出需求，待明确使用方后评审受信扩展点与停用回退。", "source": "planning/community-platform-next-proposals.md#plugins", "upstream": []},
   {"id": "quality", "parent": "proposals", "title": "工程改进候选", "status": "待评审", "stage": "六项工程建议", "note": "涵盖类型检查、Outbox 租约、Console 安全边界、Web 加载、Flutter CI 与维护热点，按批选择。", "source": "planning/engineering-improvement-candidates.md", "upstream": ["ci", "outbox"]},

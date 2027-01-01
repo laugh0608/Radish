@@ -1,3 +1,7 @@
+---
+maintenance: living
+---
+
 # 第三方依赖许可治理与替代方案
 
 > 状态：Rust 图片替代已通过 PR #75 合并与回灌；Mapperly 4.3.1 替代已完成。2026-10-26 已获批完成 NoDrive 正式部分收缩、双数据库回归及重点 NuGet notices 四宿主分发接线；剩余来源与全生态发行审核未关闭，Valkey 与部署配置保持不变。
@@ -160,7 +164,7 @@ Radish 正式数据库边界为 PostgreSQL / 本地 SQLite。原通用 `SqlSugar
 | 分发收口 | Hangfire、数据库驱动、Microsoft EULA、署名与字体 | 保留 / 收缩 / 替代的逐项裁决与发行材料 |
 | 服务候选 | Redis 固定候选或 Valkey 方案 | 数据、运维、协议和回滚方案，独立服务授权 |
 
-图片替代已通过严格构建、平台与成组验收，并随 [PR #75](https://github.com/laugh0608/Radish/pull/75) 合并及回灌；原许可 key 阻断已解除。映射替代已按批准方案实施并单独验证，见[映射迁移记录](../records/mapperly-migration-2026-10-21.md)；既有图片验收不替代新依赖的验证；本轮不发布。
+图片替代已通过严格构建、平台与成组验收，并随 [PR #75](https://github.com/RadishIntelligence/Radish/pull/75) 合并及回灌；原许可 key 阻断已解除。映射替代已按批准方案实施并单独验证，见[映射迁移记录](../records/mapperly-migration-2026-10-21.md)；既有图片验收不替代新依赖的验证；本轮不发布。
 
 候选完成至少满足：
 

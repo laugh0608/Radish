@@ -33,7 +33,7 @@ Radish 采用 **OIDC（OpenID Connect）** 架构实现统一身份认证，基�
 
 ## 2. OIDC 端点
 
-[Auth 配置](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/Program.cs)决定协议端点。Gateway 将标准发现和公钥请求通过[两条精确路由](./gateway.md#oidc-discovery)交给 OpenIddict。客户端从预期签发方读取发现文档，核对 `issuer` 后按实际 `jwks_uri` 取公钥。
+[Auth 配置](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Auth/Program.cs)决定协议端点。Gateway 将标准发现和公钥请求通过[两条精确路由](./gateway.md#oidc-discovery)交给 OpenIddict。客户端从预期签发方读取发现文档，核对 `issuer` 后按实际 `jwks_uri` 取公钥。
 
 [原生实例发现](../frontend/client-server-connection-plan.md#discovery)使用独立的 `GET /connect/radish-instance`。它只声明产品、实例 UUID、签发方、兼容版本和能力，默认关闭。Flutter 从已验证的 Gateway 派生授权和令牌地址。
 
@@ -109,7 +109,7 @@ grant_type=refresh_token
 
 ## 4. 客户端注册
 
-[Auth 启动登记](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs)使用 [OidcPublicEndpoints](https://github.com/laugh0608/Radish/blob/dev/Radish.Common/HttpContextTool/OidcPublicEndpoints.cs) 解析 `OpenIddict:Server:Issuer`。公开 Gateway 默认为 `https://localhost:5000`。部署时使其与 `RADISH_PUBLIC_URL` 一致。登记依据是部署配置，不能从原生客户端输入的服务器地址新增回调。
+[Auth 启动登记](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs)使用 [OidcPublicEndpoints](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Common/HttpContextTool/OidcPublicEndpoints.cs) 解析 `OpenIddict:Server:Issuer`。公开 Gateway 默认为 `https://localhost:5000`。部署时使其与 `RADISH_PUBLIC_URL` 一致。登记依据是部署配置，不能从原生客户端输入的服务器地址新增回调。
 
 ### 4.1 Scalar API 文档
 
@@ -122,7 +122,7 @@ grant_type=refresh_token
 | `radish-client` | 旧 Web 与 WebOS | 公开入口的 `/oidc/callback`，另保留本地 3000 开发入口 |
 | `radish-client` | Android、iOS、macOS 共用授权码和刷新流程 | `radish://oidc/callback`，实例切换不新增 client ID |
 | `radish-console` | 管理控制台 | 公开入口的 `/console/callback`，另保留本地 3100 开发入口 |
-| [`radish-web`](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/OpenIddict/WebAuthClient.cs) | 显式启用普通 Web 同源会话时登记的机密客户端 | `/web/session/callback` 由 Auth 换码 |
+| [`radish-web`](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Auth/OpenIddict/WebAuthClient.cs) | 显式启用普通 Web 同源会话时登记的机密客户端 | `/web/session/callback` 由 Auth 换码 |
 
 ### 4.3 后台服务（Client Credentials）
 
@@ -257,11 +257,11 @@ Authorization: Bearer {admin_token}
 
 ## 5. 资源服务器配置
 
-[API 启动逻辑](https://github.com/laugh0608/Radish/blob/dev/Radish.Api/Program.cs)根据 [ApiJwtRuntimeProfile](https://github.com/laugh0608/Radish/blob/dev/Radish.Api/HealthChecks/ApiJwtRuntimeProfile.cs) 选择验签方式。
+[API 启动逻辑](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Api/Program.cs)根据 [ApiJwtRuntimeProfile](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Api/HealthChecks/ApiJwtRuntimeProfile.cs) 选择验签方式。
 
 - 未配置 `RADISH_PUBLIC_URL` 时，开发模式通过 `Authority=http://localhost:5200` 从 Auth 读取元数据。发现文档本身可读后，仍须核对其中的 `jwks_uri` 对 API 是否可达。
 - 配置非空的 `RADISH_PUBLIC_URL` 后，API 从只读挂载加载 Auth 的签名证书并本地验签。需要有效的签发方和签名证书，配置见[部署说明](./configuration.md)。部署态验签成功不能证明 Gateway 已提供发现文档或公钥。
-- [验签策略](https://github.com/laugh0608/Radish/blob/dev/Radish.Api/Security/ApiJwtValidationPolicy.cs)同时核对签名、有效期、签发方和 `aud=radish-api`，时钟容差为零。API 允许配置的签发方带或不带末尾斜线。Android 与 macOS 的登录回调要求 `iss` 逐字匹配原生发现响应中的 `voIssuer`。
+- [验签策略](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Api/Security/ApiJwtValidationPolicy.cs)同时核对签名、有效期、签发方和 `aud=radish-api`，时钟容差为零。API 允许配置的签发方带或不带末尾斜线。Android 与 macOS 的登录回调要求 `iss` 逐字匹配原生发现响应中的 `voIssuer`。
 - `Client` 策略另需 `scope` 包含 `radish-api`。角色与动态权限由各接口的策略继续裁决。
 
 ## 6. 前端集成
@@ -280,14 +280,14 @@ Android、iOS 和 macOS 通过系统浏览器发起授权码流程。Flutter 保
 - iOS 继续使用构建站点，支持运行中与冷启动回调。仅在明确启用且目标为回环地址时允许应用内开发证书例外，系统浏览器独立验证 HTTPS。
 - [Android](../frontend/client-server-connection-plan.md#android-auth-binding) 与 [macOS](../frontend/client-server-connection-plan.md#auth-binding) 将授权尝试与会话绑定到当前 Gateway 的 origin、实例 UUID 和签发方。构建站点与用户启用的站点都要先通过原生发现。登录成功和错误回调须匹配唯一的 `state` 与 `iss`，复验原站后才消费授权尝试。退出回调须匹配本次退出的 `state`。
 - 两端升级后均需重新登录，旧版无绑定的登录记录原地保留。登录回跳只随对应授权尝试生效，最近访问按[实例和账户](../frontend/client-server-connection-plan.md#local-privacy)隔离。切站须先退出。Android 重启时只自动复验已启用站点，未启用的候选须主动验证。
-- Android 由 [MainActivity](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/android/app/src/main/kotlin/com/radish/client/MainActivity.kt) 接收回调，关闭 Flutter 默认深链分发。冷启动、恢复前台和收到 `callbackAvailable` 通知时经同一通道取回，待取回调只存内存。旧的外部 `forum_post_id` 缺少实例归属，暂停自动跳转。
+- Android 由 [MainActivity](https://github.com/RadishIntelligence/Radish/blob/dev/clients/radish.flutter/android/app/src/main/kotlin/com/radish/client/MainActivity.kt) 接收回调，关闭 Flutter 默认深链分发。冷启动、恢复前台和收到 `callbackAvailable` 通知时经同一通道取回，待取回调只存内存。旧的外部 `forum_post_id` 缺少实例归属，暂停自动跳转。
 - macOS [本机复验候选](../records/f4-flutter-native-macos-session-recovery-2026-12-12.md)新增前台回调通知。通知不携带授权内容，Flutter 仍通过原通道取回一次。冷启动、钥匙串等待和刷新失败的处理见[会话恢复](../features/flutter-native-product-ui-design.md#macos-session-recovery)。
 
 <a id="scalar-oauth"></a>
 
 ## 7. Scalar OAuth 配置
 
-Scalar 的授权、兑换、回调及默认 API 服务器均取自 Auth 登记使用的公开 Gateway。[Scalar 配置](https://github.com/laugh0608/Radish/blob/dev/Radish.Extension/OpenApiExtension/ScalarSetup.cs)
+Scalar 的授权、兑换、回调及默认 API 服务器均取自 Auth 登记使用的公开 Gateway。[Scalar 配置](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Extension/OpenApiExtension/ScalarSetup.cs)
 
 ### 7.1 OpenAPI Security Scheme
 
@@ -590,7 +590,7 @@ OpenIddict 本地默认使用 SQLite，测试 / 生产使用 PostgreSQL；`AuthO
 
 ### 15.3 客户端配置
 
-回调、授权类型和作用域以 [Auth 的 Scalar 登记](https://github.com/laugh0608/Radish/blob/dev/Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs)为准。公开回调由 [OidcPublicEndpoints](https://github.com/laugh0608/Radish/blob/dev/Radish.Common/HttpContextTool/OidcPublicEndpoints.cs) 生成。
+回调、授权类型和作用域以 [Auth 的 Scalar 登记](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Auth/OpenIddict/OpenIddictSeedHostedService.cs)为准。公开回调由 [OidcPublicEndpoints](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Common/HttpContextTool/OidcPublicEndpoints.cs) 生成。
 
 ## 16. 扩展规划
 

@@ -8,7 +8,7 @@ maintenance: living
 
 ## Flutter 构建前字体准备
 
-在干净签出中，先进入 `Clients/radish.flutter` 并运行 `node tool/prepare-serif-font.mjs`，再执行 Flutter 测试或构建。已有字体缓存可用 `--verify` 离线复查。[固定版本与离线导入](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/assets/fonts/noto/README.md)
+在干净签出中，先进入 `Clients/radish.flutter` 并运行 `node tool/prepare-serif-font.mjs`，再执行 Flutter 测试或构建。已有字体缓存可用 `--verify` 离线复查。[固定版本与离线导入](https://github.com/RadishIntelligence/Radish/blob/dev/clients/radish.flutter/assets/fonts/noto/README.md)
 
 ## Flutter Android 平台测试 JDK 说明
 
@@ -69,7 +69,7 @@ xcodebuild build-for-testing -quiet \
 
 [单组已读](../features/notification-center-deepening.md#flutter-forum-target)成功后按摘要核对两项计数，失败保留原状态并提示。目标不可用时不跳转，未读组仍可手动标记已读。自动已读失败时，仅在会话、事件、目标和来源仍有效时继续打开详情。系统推送、完整通知中心、批量已读、删除通知和通知设置仍在 Android MVP 范围外。
 
-**帖子详情登录回流。** 游客从轻回应区、评论区或发帖入口登录后，应分别回到对应区域或输入表单。轻回应发布只刷新回应墙和成功提示，发布根评论或回复只局部更新评论区。具体步骤见 [Flutter README](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/README.md)。
+**帖子详情登录回流。** 游客从轻回应区、评论区或发帖入口登录后，应分别回到对应区域或输入表单。轻回应发布只刷新回应墙和成功提示，发布根评论或回复只局部更新评论区。具体步骤见 [Flutter README](https://github.com/RadishIntelligence/Radish/blob/dev/clients/radish.flutter/README.md)。
 
 Android MVP 本地 release APK 发布候选当前已完成首轮收口。涉及 Android 包身份、release signing、main manifest 权限、Gateway 基址或 RC 构建脚本时，除 Dart / Android 平台自动化外，还应确认：
 
@@ -81,7 +81,7 @@ Android MVP 本地 release APK 发布候选当前已完成首轮收口。涉及 
 - 真实 `android/key.properties`、`.jks` 与 `.keystore` 不进入版本库
 - 真机使用 `localhost` 访问本机 Gateway 时，按实际端口设置 ADB 反向转发，检查基础读取与关键样式。登录另需启用[原生发现](./configuration.md#native-discovery)，确认 Flutter 与系统浏览器均信任站点
 
-**双实例验收。** 用[候选核验脚本](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/tool/check-android-candidate.mjs)核对指定 APK 的签名、构建站点标记和 SHA-256，按[实测记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)回读两台设备的安装摘要。分别验证登录与退出、A → B → A、同编号内容、草稿处理、进程重建和单站故障恢复。单独加载临时 CA 的专用包须单列摘要和结果，原包仍需独立通过证书校验与业务流程。
+**双实例验收。** 用[候选核验脚本](https://github.com/RadishIntelligence/Radish/blob/dev/clients/radish.flutter/tool/check-android-candidate.mjs)核对指定 APK 的签名、构建站点标记和 SHA-256，按[实测记录](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)回读两台设备的安装摘要。分别验证登录与退出、A → B → A、同编号内容、草稿处理、进程重建和单站故障恢复。单独加载临时 CA 的专用包须单列摘要和结果，原包仍需独立通过证书校验与业务流程。
 
 **第六批之后的两项设备复验。** 使用包含相应修复的构建，单列包摘要，不沿用第六批 APK 结果。
 

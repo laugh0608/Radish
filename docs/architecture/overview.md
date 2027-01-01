@@ -9,7 +9,7 @@ maintenance: living
 ## 1. 文档导航（先看什么）
 
 - **想快速理解系统怎么组成**：本页（架构总览）
-- [项目架构与进度图](https://github.com/laugh0608/Radish/blob/dev/docs/architecture/architecture-map.html)可在仓库内直接用浏览器打开。沿模块树查看交付阶段，或从节点跳到依赖工程、消费方及对应专题。
+- [项目架构与进度图](https://github.com/RadishIntelligence/Radish/blob/dev/docs/architecture/architecture-map.html)可在仓库内直接用浏览器打开。沿模块树查看交付阶段，或从节点跳到依赖工程、消费方及对应专题。
 - **想知道代码分层/约束/规范**：[开发规范](/architecture/specifications)
 - **想查 BaseService / BaseRepository 完整能力与使用场景**：[BaseService 与 BaseRepository 专题指南](/architecture/base-service-repository-guide)
 - **想看更细的后端/网关实现要点**：[开发框架说明](/architecture/framework)

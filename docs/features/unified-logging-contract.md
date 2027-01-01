@@ -8,20 +8,20 @@ maintenance: living
 
 ## 按问题查阅
 
-- 策略、字段和输送从[第 1 节](#policy-entry)开始，SQL、后台任务和业务事件从[第 7 节](#producers)开始。
+- 策略、字段和输送见[第 1 节](#policy-entry)，SQL、后台任务和业务事件见[第 7 节](#producers)。
 - API 与领域失败见[第 28 节起](#domain-events)，框架、代理及宿主事件见[第 50 节起](#framework-events)。
-- 内网接收与后续最终输出见[第 75 节起](#ingestion)，本地诊断字段见[第 89 节](#local-diagnostics)。
-- 以上编号保持原有契约位置，验收范围以[隔离候选出口](../records/unified-logging-exit-review-2026-11-21.md)为准。
+- 内网接收与最终输出见[第 75 节起](#ingestion)，本地诊断字段见[第 89 节](#local-diagnostics)。
+- 验收范围以[隔离候选出口](../records/unified-logging-exit-review-2026-11-21.md)为准。
 
 <a id="policy-entry"></a>
 
 ## 1. 策略唯一来源
 
-[`runtime-log-policy.v1.json`](https://github.com/laugh0608/Radish/blob/dev/Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json) 维护版本、服务 / 分类注册表、原始级别映射、事件说明和属性类型约束。
+[`runtime-log-policy.v1.json`](https://github.com/RadishIntelligence/Radish/blob/dev/src/Radish.Common/LogTool/Contracts/runtime-log-policy.v1.json) 维护版本、服务 / 分类注册表、原始级别映射、事件说明和属性类型约束。
 
 - .NET：作为 `Radish.Common` 嵌入资源，由 `RuntimeLogPolicy` 读取；不依赖业务层。
 - Node：`frontend/scripts/logging/runtime-event.mjs` 读取同一文件；静态服务器已接入候选输出，Dockerfile 随运行脚本复制此策略。
-- 两端运行同一组 [`runtime-events.json`](https://github.com/laugh0608/Radish/blob/dev/Scripts/logging/fixtures/runtime-events.json) 样本，不各写一份脱敏规则。
+- 两端运行同一组 [`runtime-events.json`](https://github.com/RadishIntelligence/Radish/blob/dev/scripts/logging/fixtures/runtime-events.json) 样本，不各写一份脱敏规则。
 - Serilog 已提供与旧 sinks 互斥的候选路径，默认尚未启用。浏览器本地 logger 见第 74 节，Flutter 应用本地报告见第 89 节。数据库接收已完成 L3-A 本地切片，运行接入与迁移验收见第 75 节。旧默认行为见[日志系统](../guide/logging.md)。
 
 ## 2. 生成契约 v1 首批字段
@@ -611,7 +611,7 @@ Node 读取相同名称的 `RadishLogging__Enabled / Mode / MinimumLevel / Diagn
 
 ## 63. L2 路由框架
 
-- MVC 登录跳转按执行来源记录 `mvc.redirect_result`、`mvc.local_redirect_result` 或 `mvc.redirect_to_action_result`。控制台、应用文件、配置审计和候选输出共用重建后的事件，只保留类型化关联标识和安全摘要。登录拒绝诊断记录受控原因，有追踪标识时可与同一请求的重定向关联。目标 URL、嵌套 ReturnUrl、邮箱及原 scope 均在分发前丢弃。[重定向与拒绝回归](https://github.com/laugh0608/Radish/blob/dev/Radish.Api.Tests/Auth/MvcRedirectLoggingTests.cs)
+- MVC 登录跳转按执行来源记录 `mvc.redirect_result`、`mvc.local_redirect_result` 或 `mvc.redirect_to_action_result`。控制台、应用文件、配置审计和候选输出共用重建后的事件，只保留类型化关联标识和安全摘要。登录拒绝诊断记录受控原因，有追踪标识时可与同一请求的重定向关联。目标 URL、嵌套 ReturnUrl、邮箱及原 scope 均在分发前丢弃。[重定向与拒绝回归](https://github.com/RadishIntelligence/Radish/blob/dev/tests/Radish.Api.Tests/Auth/MvcRedirectLoggingTests.cs)
 - `RoutingLogSink` 精确覆盖 `Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware`、`Microsoft.AspNetCore.Routing.EndpointMiddleware`、`Microsoft.AspNetCore.Routing.Matching.DfaMatcher`、`Microsoft.AspNetCore.Routing.DefaultLinkGenerator`。28 个已知事件和 4 个来源未知摘要，共 32 个编码；完整身份映射见[本批记录](../records/unified-logging-l2-routing-2026-10-11.md)。
 - 完整来源 + EventId + EventName 决定身份；仅 EndpointMiddleware 的 `0 / ExecutingEndpoint` 兼容桥接省略 Id 字段，显式 null / 错误类型 / 重复字段仍拒绝。未知身份仅进入来源摘要，不按模板猜测，不接管 DefaultLinkParser 或相邻类别。
 - 在上下文合并后重建旧链代码 / 配置 WriteTo / AuditTo 和候选输出。保留原等级、时间、类型化 trace/span、固定身份、Diagnostic 和受控 failureKind；舍弃路径、route values、生成 URI、端点 / constraint 对象、原异常及任意 scope。诊断门禁与未知严重事件可见性保持。

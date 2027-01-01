@@ -13,7 +13,7 @@ Radish 是面向小规模兴趣与创作者群体的现代社区产品。它以�
 **长期维护与观察（`MAINTENANCE`）**。正式 Web 已发布。项目保留问题反馈和安全维护，暂停主动扩充功能。Flutter Native 已验证的范围按平台保留，真机、签名和分发仍需各自验收。
 
 - [当前进行中](docs/planning/current.md)：即时顺位、各平台成熟度、候选版本、最近发布与停止线的唯一详细入口。
-- [组织迁移与交付清单](docs/planning/organization-transfer.md)记录迁移准备、组织 CI 验证、镜像发布和回滚条件。
+- 仓库已迁至 [RadishIntelligence/Radish](https://github.com/RadishIntelligence/Radish)。旧克隆的远端更新方法、组织 CI 与镜像验证进度见[组织迁移与交付清单](docs/planning/organization-transfer.md)。
 - [开发路线图](docs/development-plan.md)：产品定位、阶段目标与 Web / Native 分工。
 - [工程改进候选](docs/planning/engineering-improvement-candidates.md)：全面审阅后待确认的改进范围与完成标准。
 - [验证基线](docs/guide/validation-baseline.md)：快速、完整和宿主检查入口，以及当前已知覆盖限制。

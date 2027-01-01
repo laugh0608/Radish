@@ -100,7 +100,7 @@ maintenance: living
 
 ## 2. 系统架构
 
-> 说明：下图只描述 `/desktop` 兼容路径，正式 Web 入口分派见 [entryRoute.ts](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/bootstrap/entryRoute.ts)。Web 优先、Flutter Native 次级、Tauri 正式弃用的职责分工，请优先参考 [前端多壳层策略](/frontend/shell-strategy)。
+> 说明：下图只描述 `/desktop` 兼容路径，正式 Web 入口分派见 [entryRoute.ts](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/bootstrap/entryRoute.ts)。Web 优先、Flutter Native 次级、Tauri 正式弃用的职责分工，请优先参考 [前端多壳层策略](/frontend/shell-strategy)。
 
 ### 2.1 整体结构
 
@@ -169,7 +169,7 @@ Console、共享 UI 和 HTTP 客户端各有独立 workspace，见[前端技术�
 
 ### 5.1 论坛应用示例
 
-`/forum` 的公开浏览入口为 [PublicForumApp.tsx](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/public/forum/PublicForumApp.tsx)，列表、详情、搜索与发帖由公开页面族承接。旧桌面窗口由 [ForumApp.tsx](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/apps/forum/ForumApp.tsx) 承接。新增浏览器任务按[公开论坛专题](../features/forum-public-app.md)核对 URL、互动权限和来源返回。
+`/forum` 的公开浏览入口为 [PublicForumApp.tsx](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/public/forum/PublicForumApp.tsx)，列表、详情、搜索与发帖由公开页面族承接。旧桌面窗口由 [ForumApp.tsx](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/apps/forum/ForumApp.tsx) 承接。新增浏览器任务按[公开论坛专题](../features/forum-public-app.md)核对 URL、互动权限和来源返回。
 
 ### 5.2 后台管理应用
 
@@ -191,7 +191,7 @@ Console、共享 UI 和 HTTP 客户端各有独立 workspace，见[前端技术�
 
 ### 6.4 移动端布局
 
-[WebShellHeader](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/components/web-shell/WebShellHeader.tsx) 承担 PC 头部与移动底栏。移动端使用 `发现 / 论坛 / 聊天 / 更多 / 我的`，通知由独立动作进入。页面加载、空态、错误和登录恢复参考 [WebStateSlot](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/components/web-shell/WebStateSlot.tsx)。
+[WebShellHeader](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/components/web-shell/WebShellHeader.tsx) 承担 PC 头部与移动底栏。移动端使用 `发现 / 论坛 / 聊天 / 更多 / 我的`，通知由独立动作进入。页面加载、空态、错误和登录恢复参考 [WebStateSlot](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/components/web-shell/WebStateSlot.tsx)。
 
 ## 7. 技术栈
 
@@ -208,7 +208,7 @@ Console、共享 UI 和 HTTP 客户端各有独立 workspace，见[前端技术�
 
 ### 8.1 Design Tokens
 
-Client 的产品主题变量见 [theme-tokens.css](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/theme/theme-tokens.css)。组件按品牌、操作、状态与背景选择语义 token，项目差异和兼容映射见 [UI 差异附录](ui-addendum.md)。
+Client 的产品主题变量见 [theme-tokens.css](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/theme/theme-tokens.css)。组件按品牌、操作、状态与背景选择语义 token，项目差异和兼容映射见 [UI 差异附录](ui-addendum.md)。
 
 ### 8.1.1 当前主题与 i18n 落地
 
@@ -235,7 +235,7 @@ Client 的产品主题变量见 [theme-tokens.css](https://github.com/laugh0608/
 
 ### 8.2 基础组件
 
-[共享组件出口](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.ui/src/components/index.ts)包括 `Button`、`Input`、`Select`、`Modal`、`BottomSheet` 与 `DataTable` 等。表格接入见 [Console 表格布局说明](console-table-layout-guide.md)。
+[共享组件出口](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.ui/src/components/index.ts)包括 `Button`、`Input`、`Select`、`Modal`、`BottomSheet` 与 `DataTable` 等。表格接入见 [Console 表格布局说明](console-table-layout-guide.md)。
 
 ### 8.3 图标系统
 
@@ -262,15 +262,15 @@ import { Icon } from '@radish/ui/icon';
 
 ### 9.1 应用懒加载
 
-旧桌面的 [AppRegistry.tsx](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/desktop/AppRegistry.tsx) 使用 `createLazyWindowApp` 和动态导入加载窗口应用。Console 走外部链接，无需在 Client 导入治理模块。
+旧桌面的 [AppRegistry.tsx](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/desktop/AppRegistry.tsx) 使用 `createLazyWindowApp` 和动态导入加载窗口应用。Console 走外部链接，无需在 Client 导入治理模块。
 
 ### 9.2 窗口渲染
 
-[WindowManager.tsx](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/desktop/WindowManager.tsx) 遍历已打开窗口，跳过最小化项。窗口几何与业务参数见[旧桌面窗口系统](webos-shell-architecture.md)。
+[WindowManager.tsx](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/desktop/WindowManager.tsx) 遍历已打开窗口，跳过最小化项。窗口几何与业务参数见[旧桌面窗口系统](webos-shell-architecture.md)。
 
 ### 9.3 列表请求与状态
 
-[公开论坛列表](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/public/forum/PublicForumList.tsx) 根据分类、页码和排序请求帖子。页面使用 React 状态保留列表、分页和神评摘要，按请求序号丢弃迟到响应。其他模块的缓存或刷新行为以各自实现为准。
+[公开论坛列表](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/public/forum/PublicForumList.tsx) 根据分类、页码和排序请求帖子。页面使用 React 状态保留列表、分页和神评摘要，按请求序号丢弃迟到响应。其他模块的缓存或刷新行为以各自实现为准。
 
 ## 10. 开发规范
 
@@ -280,7 +280,7 @@ import { Icon } from '@radish/ui/icon';
 
 ### 10.2 应用间通信
 
-同一 Client 内按模块复用已有状态与路由机制，如 [通知状态](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/stores/notificationStore.ts)与[聊天定位](https://github.com/laugh0608/Radish/blob/dev/frontend/radish.client/src/messages/messagesRouteState.ts)。Client 与 Console 之间使用受控 URL，独立恢复会话。
+同一 Client 内按模块复用已有状态与路由机制，如 [通知状态](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/stores/notificationStore.ts)与[聊天定位](https://github.com/RadishIntelligence/Radish/blob/dev/frontend/radish.client/src/messages/messagesRouteState.ts)。Client 与 Console 之间使用受控 URL，独立恢复会话。
 
 ### 10.3 路由规范
 

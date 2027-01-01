@@ -108,7 +108,7 @@ maintenance: normative
 
 ### 6.1 架构与进度图同步
 
-[项目架构与进度图](https://github.com/laugh0608/Radish/blob/dev/Docs/architecture/architecture-map.html)汇总模块归属、上下游和交付阶段。能力归属以[能力专题地图](../planning/topics.md)为准，当前顺位以[当前进行中](../planning/current.md)为准，节点的实现和验收范围以对应工程、专题与记录为准。
+[项目架构与进度图](https://github.com/RadishIntelligence/Radish/blob/dev/docs/architecture/architecture-map.html)汇总模块归属、上下游和交付阶段。能力归属以[能力专题地图](../planning/topics.md)为准，当前顺位以[当前进行中](../planning/current.md)为准，节点的实现和验收范围以对应工程、专题与记录为准。
 
 - **同批更新。** 新增、拆分、合并或移除模块，以及调整职责、上下游或直接工程引用时，在同一批次更新受影响的节点和关系。阶段、状态或验收结论变化时，同步节点摘要与依据链接，注明适用的平台、环境或版本。
 - **每周收工复核。** 有开发活动的周，在该周最后一次收工时，对照本周变更、当前规划、相关专题和工程清单检查导图。重点核对模块增减、跨分支依赖和已推进或暂停的事项，补齐遗漏后将实际复核日期与所核对的代码提交记在图的页首。
@@ -148,4 +148,4 @@ maintenance: normative
 
 只有任务明确要求提交时才精确暂存并提交；用户可一次授权整条“精确提交 → 推 `dev` → PR → 合入 `master` → 快进回流 `dev`”原子流，否则推送、合并和回流中的远端写入按授权范围分别核对。交接时说明实际验证与缺口，区分工作树、本地提交和远端结果。未刷新时，`origin/*` 仅代表本地缓存。
 
-子代理调度条件、并发上限与回报口径统一以根入口 [AGENTS.md](https://github.com/laugh0608/Radish/blob/dev/AGENTS.md#子代理调度) 的 `## 子代理调度` 为准。并行写入先分清路径，由一位整合者同步共享状态和证据。收尾重查 HEAD、暂存区、工作树和未跟踪文件，保留他人改动。维护根入口只编辑 `AGENTS.md`，`CLAUDE.md` 保持三行指针模板。
+子代理调度条件、并发上限与回报口径统一以根入口 [AGENTS.md](https://github.com/RadishIntelligence/Radish/blob/dev/AGENTS.md#子代理调度) 的 `## 子代理调度` 为准。并行写入先分清路径，由一位整合者同步共享状态和证据。收尾重查 HEAD、暂存区、工作树和未跟踪文件，保留他人改动。维护根入口只编辑 `AGENTS.md`，`CLAUDE.md` 保持三行指针模板。

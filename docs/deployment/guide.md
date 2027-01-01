@@ -138,7 +138,7 @@ maintenance: living
 - `push -> v*-release`：构建五个镜像入口，并把 `radish-dbmigrate`、`radish-api`、`radish-auth`、`radish-gateway`、`radish-frontend` 以 `<tag>` + `release-latest` + `latest` 推送到 `GHCR`
 - `workflow_dispatch`：可手动补跑；仅当当前 ref 为 `v*-dev`、`v*-test` 或 `v*-release` tag，且显式启用 `push_backend`、`push_frontend` 对应开关时，才会推送对应镜像
 
-工作流按仓库所有者的小写名称生成 `ghcr.io/<owner>`。部署机从 `RADISH_IMAGE_REGISTRY` 读取前缀，仓库转移不会替部署机改写配置。见[组织迁移与交付清单](../planning/organization-transfer.md)。
+工作流按仓库所有者的小写名称生成 `ghcr.io/<owner>`。迁入组织后，新构建使用 `ghcr.io/radishintelligence`。既有版本仍从 `ghcr.io/laugh0608` 获取，部署机按实际发行来源设置 `RADISH_IMAGE_REGISTRY`。切换条件见[组织迁移与交付清单](../planning/organization-transfer.md#镜像切换与长期实例)。
 
 - `ghcr.io/<owner>/radish-dbmigrate`
 - `ghcr.io/<owner>/radish-api`
