@@ -5,7 +5,7 @@ status: open
 
 # 当前进行中
 
-**Phase 4 · F4 既有功能持续完成**。[Web 公开主页互动拒绝](../features/user-block-relationship-isolation-design.md#profile-denial-live)已通过本机双账号联验。[Android 第七批](../records/f4-flutter-android-recovery-2027-01-01.md)在手机和平板 AVD 用专用包通过双站通知回流、窄屏提示、断站与会话恢复验证。已修复 Flutter 发现流在 TLS 握手失败后持续加载的问题。第五批原包及新版默认入口仍受本机 CA 信任阻塞。Web F4-B 继续关闭。
+**Phase 4 · F4 既有功能持续完成**。Flutter [换码超时恢复](../frontend/client-server-connection-plan.md#authorization-code-timeout)已通过本机 HTTPS 和组件测试。Android 专用包已验双站通知和断站恢复，默认入口仍受本机 CA 信任阻塞。Web 公开主页互动拒绝已通过双账号联验。Web F4-B 继续关闭。
 
 ## 接下来的事项
 
@@ -26,7 +26,7 @@ status: open
 
 ## 客户端交付目标
 
-2026-10-12 已确认[客户端连接规划](../frontend/client-server-connection-plan.md)。同一个官方安装包应支持运行时选择官方端点或用户自部署后端，无需重新编译。macOS 的游客选择、认证隔离、本地私域隔离和[运行时切换](../frontend/client-server-connection-plan.md#runtime-switch)已通过[本地双实例主流程联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。[Android 第五批](../frontend/client-server-connection-plan.md#android-dual-instance)在手机和平板 AVD 上用同一专用包完成 A → B → A。[当时的专用包](../records/f4-flutter-native-android-dual-instance-2026-12-17.md)无法从真实评论进入详情。[第六批](../records/f4-flutter-android-notification-return-2026-12-22.md)专用包已验证真实评论回流，[第七批](../frontend/client-server-connection-plan.md#android-seventh)补验帖子通知、断站和窄屏操作提示。官方服务暂未开放。
+按 2026-10-12 确认的[连接规划](../frontend/client-server-connection-plan.md)，同一安装包应支持运行时选择官方或自部署服务。官方服务尚未开放。macOS 已通过[本机双站联验](../records/f4-flutter-native-macos-dual-instance-runtime-2026-12-12.md)。Android 手机和平板专用包分批验证了[切站](../frontend/client-server-connection-plan.md#android-dual-instance)、[评论回流](../frontend/client-server-connection-plan.md#android-notification-return)和[断站恢复](../frontend/client-server-connection-plan.md#android-seventh)。
 
 ## 产品线成熟度
 
@@ -93,6 +93,7 @@ status: open
 
 ## 最近结论
 
+- 2027-01-01 Flutter 单次换码限时 15 秒，超时关闭连接，不重发授权码。已验证原站重登、切站登录及迟到响应隔离。静态分析和 633 项测试通过，未新增设备验收。
 - 2027-01-01 [Android 双站复验](../records/f4-flutter-android-recovery-2027-01-01.md)完成。新版默认包连接不受信的站点时，发现页可提示失败并重试。专用包 A → B → A 已读隔离通过，B 停服重启应用后重试恢复会话，未再次换码。
 - 2027-01-01 [Auth 开发证书](../guide/authentication.md#local-auth-certificate)已轮换。桌面和移动 Web 使用默认 Auth 证书配置与本地 Authority，经隔离 Gateway 登录并刷新成功。
 - 2027-01-01 [Web 公开主页双账号实测](../features/user-block-relationship-isolation-design.md#profile-denial-live)在 `962a29dc` 使用临时证书通过。通知前拒绝即停用互动并重读一次，迟到响应未覆盖计数或触发跳转。

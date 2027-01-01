@@ -285,6 +285,63 @@ void registerAndroidServerSelectionCases(Map<String, dynamic> document) {
               expect(lifecycle, ['moveTaskToBack']);
             }));
 
+    for (final switchSite in [false, true]) {
+      testWidgets(
+          'phone recovers after token timeout (switch=$switchSite)',
+          (tester) => traffic.run(() async {
+                prepare(tester, const Size(390, 844));
+                await preferences.write(
+                    savedKey, jsonEncode(_serverB.toJson()));
+                await launch(tester);
+                final initial = await login(tester);
+                final body = StreamController<List<int>>();
+                traffic.tokenResponse = _Response(body.stream);
+                traffic.callback = jsonEncode({
+                  'type': 'login',
+                  'state': initial.queryParameters['state'],
+                  'iss': _serverA.issuer,
+                  'code': 'stalled-code',
+                });
+                await traffic.signalCallback(tester);
+                await tester.pump();
+                await tester.pump();
+                expect(body.hasListener, isTrue);
+                expect(find.text('正在完成登录'), findsOneWidget);
+                await tester.pump(const Duration(seconds: 15));
+                await tester.pumpAndSettle();
+                expect(find.textContaining('登录请求超时'), findsOneWidget);
+                expect(find.text('重试登录'), findsOneWidget);
+                expect(await secure.read(attemptKey), isNull);
+                expect(await secure.read(sessionKey), isNull);
+                expect(exchanges(), hasLength(1));
+                traffic.tokenResponse = null;
+                if (switchSite) {
+                  await chooseSaved(tester);
+                  await tap(tester, find.text('确认切换'));
+                  await signIn(tester, _serverB);
+                } else {
+                  await tap(tester, find.text('重试登录'));
+                  await tap(tester, find.text('在当前服务器登录'));
+                  final state = traffic.browser.last.queryParameters['state']!;
+                  expect(state, isNot(initial.queryParameters['state']));
+                  traffic.accessToken = accessToken();
+                  traffic.callback = callback(state);
+                  await traffic.signalCallback(tester);
+                  await tester.pumpAndSettle();
+                }
+                body.addError(const HttpException('late disconnect'));
+                await body.close();
+                await tester.pumpAndSettle();
+                final site = switchSite ? _serverB : _serverA;
+                expect(app(tester).sessionController.state.session?.instance,
+                    site);
+                expect(exchanges().map((e) => e.$1.origin),
+                    [_serverA.origin, site.origin]);
+                expect(find.textContaining('登录请求超时'), findsNothing);
+                expect(tester.takeException(), isNull);
+              }));
+    }
+
     testWidgets(
         'phone switches A to B to A with isolated notifications, recent visits and credentials',
         (tester) => traffic.run(() async {

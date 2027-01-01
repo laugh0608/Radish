@@ -1,18 +1,16 @@
 ---
 maintenance: living
 status: partial
-statusNote: macOS 已完成本地双实例主流程，Android 专用包已通过评论回流，默认入口信任仍待复验，官方服务未开放。
+statusNote: Flutter 换码超时恢复已通过本机验证。macOS 和 Android 专用包已验双站主流程，Android 默认入口信任仍待复验，官方服务未开放。
 ---
 
 # 官方客户端、官方端点与自部署实例连接规划
 
-2027-01-01，[Android 第七批](#android-seventh)在手机、平板 AVD 复验断站提示和通知回流。修复发现流在 TLS 握手失败后持续加载的问题。默认入口的双站登录仍需共同受信的 HTTPS。
+2027-01-01，Flutter [登录换码超时恢复](#authorization-code-timeout)已通过本机 HTTPS 和组件测试。Android 默认入口的双站登录仍需共同受信的 HTTPS。
 
-2026-12-22，[第六批 Android 双站复验](../records/f4-flutter-android-notification-return-2026-12-22.md)用同一份 Release 专用包在手机、平板完成真实评论通知回流。第五批原包与新版默认入口均受本机 CA 信任阻塞。
+Android 的[候选管理](#android-server-selection)、[实例认证](#android-auth-binding)与[运行时切换](#android-runtime-switch)已通过离线验证。手机和平板 AVD 上的专用包分批验证了[双站切换](#android-dual-instance)、[评论回流](#android-notification-return)和[断站恢复](#android-seventh)。
 
-2026-12-17，Android 的[候选管理](#android-server-selection)、[实例认证](#android-auth-binding)与[第四批运行时切换](#android-runtime-switch)已通过离线验证。升级后须重新登录，游客可明确启用已验证的站点。[第五批双实例验收](#android-dual-instance)中，原包受本机证书信任阻塞。专用包在手机和平板 AVD 上均完成 A → B → A。
-
-2026-12-12，macOS 已通过[匿名实例发现](#discovery)、[游客选择](#selection)、[认证隔离](#auth-binding)、[本地私域隔离](#local-privacy)和[运行时切换](#runtime-switch)的离线验证。已保存的候选地址须由游客明确启用。[第五批](#dual-instance)已用同一份 Release 跑通两个本地自部署实例的 A → B → A。官方服务暂未开放。
+macOS 已通过[游客选择](#selection)、[认证隔离](#auth-binding)、[本地私域隔离](#local-privacy)和[运行时切换](#runtime-switch)的离线验证。[第五批](#dual-instance)用同一份 Release 跑通本机 A → B → A。
 
 确认日期：2026-10-12（Asia/Shanghai）。
 
@@ -144,6 +142,16 @@ statusNote: macOS 已完成本地双实例主流程，Android 专用包已通过
 | 退出 | 退出或重新登录使旧请求失效。按顺序完成本机写入，旧刷新不得恢复身份或重发业务请求。仍有任一代刷新未结束时不能切站。本地清理后复验原实例，匹配才打开浏览器退出。浏览器退出失败时保留本地退出结果并提示。只有匹配当前退出 state 的 `radish://oidc/logout-complete` 才结束该次浏览器流程 |
 
 [认证隔离测试](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/test/instance_auth_test.dart)、[匿名发现与请求测试](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/test/native_instance_discovery_test.dart)、[游客组件测试](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/test/smoke_server_selection_cases.dart)与 [Swift 回调测试](https://github.com/laugh0608/Radish/blob/dev/Clients/radish.flutter/macos/RunnerTests/RunnerTests.swift)使用模拟实例、本机内存存储和离线回调。系统浏览器、Keychain 和两站的运行证据见[第五批](#dual-instance)。
+
+<a id="authorization-code-timeout"></a>
+
+## Flutter 登录换码超时与恢复
+
+浏览器授权尝试有效期为 15 分钟。回调校验通过后，[共享换码服务](../../clients/radish.flutter/lib/core/auth/authorization_code_exchange_service.dart)向 `/connect/token` 发起请求，连接、发送和读取完整响应共用 **15 秒**。分段返回不延长时限。超时关闭连接，恢复游客操作，不重发授权码。重试须重新发起授权。Android 和 macOS 也可切站，iOS 仍使用构建指定的站点。
+
+2027-01-01，本机 HTTPS 测试服务只返回 4 字节后保持连接。修复前等待 17 秒仍无法切站。修复后约 15 秒提示超时，允许切站。手动重登成功后旧响应未覆盖新会话，服务端每个授权码只收到一次。
+
+[自动回归](../../clients/radish.flutter/test/authorization_code_exchange_cases.dart)覆盖迟到连接不写凭据、响应头停滞、正文断流和旧回调隔离。[Android 手机组件测试](../../clients/radish.flutter/test/android_server_selection_cases.dart)验证原站重登及切站登录。使用内存回调和测试凭据，未在设备或真实 Auth 上重跑。
 
 <a id="local-privacy"></a>
 
@@ -280,7 +288,7 @@ Android 与 macOS 共用[切换流程](#runtime-switch)和[实例与账户分区
 | --- | --- |
 | 1. 发现（定向测试通过） | Auth 只读契约与 Flutter 独立校验，详见[首批验收](#discovery) |
 | 2. 选择（离线测试通过） | [macOS 游客选择服务器](#selection)、确认保存、启动复验和失败恢复。[Android](#android-server-selection)启动时不主动访问未启用的候选 |
-| 3. 认证（离线测试通过） | [macOS 实例认证隔离](#auth-binding)与 [Android 实例认证](#android-auth-binding)，覆盖登录、冷回调、换码、刷新、退出和旧版本升级。macOS 真实 A → B → A 见第五批 |
+| 3. 认证（离线测试通过） | [macOS 实例认证隔离](#auth-binding)与 [Android 实例认证](#android-auth-binding)，覆盖登录、冷回调、[换码超时恢复](#authorization-code-timeout)、刷新、退出和旧版本升级。macOS 真实 A → B → A 见第五批 |
 | 4. 私域与切换（离线测试通过） | [本地私域隔离](#local-privacy)、[macOS](#runtime-switch) 与 [Android](#android-runtime-switch) 运行时切换，覆盖未保存编辑、请求、通知、公开链接和冷启动恢复 |
 | 5. 双实例验收 | [macOS 同一份 Release](#dual-instance) 完成本机主流程。[Android 专用包](#android-dual-instance)完成双 AVD 切站与[通知回流及断站恢复](#android-seventh)，默认入口信任待复验。官方服务与正式分发独立核对 |
 

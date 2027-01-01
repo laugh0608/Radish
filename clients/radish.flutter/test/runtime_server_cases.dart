@@ -50,6 +50,7 @@ class _ServerTraffic {
   String? callback;
   int callbackReads = 0;
   String? accessToken;
+  _Response? tokenResponse;
   bool showNotifications = false;
   final readInboxes = <String>{};
   Completer<void>? markRead;
@@ -239,12 +240,16 @@ class _RuntimeClient extends _Client {
 
   @override
   Future<HttpClientRequest> postUrl(Uri url) async {
-    final result = url.path == '/connect/token' && traffic.accessToken != null
-        ? _Request(_Response.json({
-            'access_token': traffic.accessToken,
-            'refresh_token': 'refresh-${url.host}',
-          }))
-        : request;
+    final result = switch (url.path) {
+      '/connect/token' when traffic.tokenResponse != null =>
+        _Request(traffic.tokenResponse!),
+      '/connect/token' when traffic.accessToken != null =>
+        _Request(_Response.json({
+          'access_token': traffic.accessToken,
+          'refresh_token': 'refresh-${url.host}',
+        })),
+      _ => request,
+    };
     traffic.requests.add((url, result));
     return result;
   }

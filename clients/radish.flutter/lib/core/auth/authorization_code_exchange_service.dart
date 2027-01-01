@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,16 +39,27 @@ class HttpAuthorizationCodeExchangeService
     required String redirectUri,
     required String codeVerifier,
   }) async {
-    final client = HttpClient();
+    const deadline = Duration(seconds: 15);
+    final client = HttpClient()..connectionTimeout = deadline;
     if (!instanceBound && environment.allowLocalDevelopmentCertificates) {
       client.badCertificateCallback = (certificate, host, port) {
         return environment.allowsBadCertificate(host, port);
       };
     }
 
+    // 连接、发送和读取共用一个时限。连接迟到时，不能继续写入授权码和 verifier。
+    final expired = Completer<Never>();
+    final timer = Timer(deadline, () {
+      expired.completeError(
+        const AuthorizationCodeExchangeException('登录请求超时，请检查网络后重新登录。'),
+      );
+    });
+    Future<T> withinDeadline<T>(Future<T> task) =>
+        Future.any<T>([task, expired.future]);
+
     try {
       final uri = Uri.parse('${environment.authBaseUrl}/connect/token');
-      final request = await client.postUrl(uri);
+      final request = await withinDeadline(client.postUrl(uri));
       if (instanceBound) request.followRedirects = false;
       request.headers.set(
         HttpHeaders.contentTypeHeader,
@@ -65,8 +77,9 @@ class HttpAuthorizationCodeExchangeService
       ).query;
       request.write(body);
 
-      final response = await request.close();
-      final responseBody = await response.transform(utf8.decoder).join();
+      final response = await withinDeadline(request.close());
+      final responseBody =
+          await withinDeadline(response.transform(utf8.decoder).join());
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw AuthorizationCodeExchangeException(
@@ -109,15 +122,20 @@ class HttpAuthorizationCodeExchangeService
         userId: decoded.userId,
         expiresAt: decoded.expiresAt,
       );
-    } on SocketException {
+    } on TlsException {
       throw const AuthorizationCodeExchangeException(
-        '网络连接失败，暂时无法完成登录。',
+        '无法建立安全连接，请检查服务器地址和网络后重新登录。',
+      );
+    } on IOException {
+      throw const AuthorizationCodeExchangeException(
+        '网络连接失败，请检查网络后重新登录。',
       );
     } on FormatException {
       throw const AuthorizationCodeExchangeException(
         '登录授权码响应内容无效。',
       );
     } finally {
+      timer.cancel();
       client.close(force: true);
     }
   }
