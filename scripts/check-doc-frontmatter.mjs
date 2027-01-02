@@ -7,6 +7,8 @@ const VALID_MAINTENANCE = new Set(['frozen', 'living', 'normative']);
 const VALID_STATUS = new Set(['open', 'partial', 'done', 'blocked', 'closed']);
 const STATUS_REQUIRING_NOTE = new Set(['partial', 'blocked']);
 const VALID_AUTHORITY = new Set(['reference']);
+const VALID_PROJECT_LIFECYCLE = new Set(['active', 'maintenance', 'paused', 'frozen']);
+const LIFECYCLE_REQUIRING_NOTE = new Set(['paused', 'frozen']);
 const IGNORED_DIRECTORIES = new Set(['node_modules', '.vitepress']);
 
 export function parseFrontmatter(content) {
@@ -102,6 +104,36 @@ export function validateFrontmatterFields(relativePath, fields) {
     if (!VALID_AUTHORITY.has(value)) {
       failures.push(
         `${relativePath}: frontmatter authority 取值无效 (${JSON.stringify(value)})，仅允许 "reference" 或省略。`
+      );
+    }
+  }
+
+  if (fields.has('projectLifecycle')) {
+    const value = fields.get('projectLifecycle');
+    if (!VALID_PROJECT_LIFECYCLE.has(value)) {
+      failures.push(
+        `${relativePath}: frontmatter projectLifecycle 取值无效 (${JSON.stringify(value)})，允许值：active | maintenance | paused | frozen。`
+      );
+    } else if (LIFECYCLE_REQUIRING_NOTE.has(value)) {
+      const note = fields.get('lifecycleNote') ?? '';
+      if (!fields.has('lifecycleNote') || note.length === 0) {
+        failures.push(
+          `${relativePath}: frontmatter projectLifecycle 为 "${value}" 时，lifecycleNote 必须存在且非空。`
+        );
+      }
+    }
+  }
+
+  if (fields.has('lifecycleNote')) {
+    const note = fields.get('lifecycleNote');
+    if (!fields.has('projectLifecycle')) {
+      failures.push(
+        `${relativePath}: frontmatter 存在 lifecycleNote 时，必须同时声明 projectLifecycle。`
+      );
+    }
+    if (note.length === 0) {
+      failures.push(
+        `${relativePath}: frontmatter lifecycleNote 不能为空字符串；无补充请省略整行。`
       );
     }
   }

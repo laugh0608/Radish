@@ -1,15 +1,17 @@
 ---
 maintenance: living
 status: open
+projectLifecycle: maintenance
+lifecycleNote: 组织首个 Web 正式版 v27.1.1-release 已发布，进入发布后观察维护期（非整仓只读，不代表停止迭代，仍正常修复 Bug 并按需迭代新功能）
 ---
 
 # 当前进行中
 
-**MAINTENANCE · 长期维护与观察**。2027-01-01，Phase 4 结束 F4 主动功能开发，组织首版 Web [v27.1.1-release](https://github.com/RadishIntelligence/Radish/releases/tag/v27.1.1-release) 已正式发布。长期实例待部署，官方服务尚未开放，原生平台保留各自的验收条件。
+**发布后观察与维护（`projectLifecycle: maintenance`，非整仓只读，不代表停止迭代）**。2027-01-01，Phase 4 完成 F4 收口并发布组织首版 Web [v27.1.1-release](https://github.com/RadishIntelligence/Radish/releases/tag/v27.1.1-release)。项目正常修复 Bug、响应安全与治理同步，并按反馈与需求继续迭代新功能。长期实例待部署，官方服务尚未开放，原生平台保留各自的验收条件。
 
 ## 接下来的事项
 
-**没有默认开发任务。** 按根入口默认只读。收到故障、安全报告或可复现反馈，先判断影响与优先级。项目所有者明确任务后仅处理对应范围，结束后回到观察。持续开发需单独确认目标、验收和停止线。见[反馈与重开流程](post-release-maintenance-feature-completion.md)。
+**当前以发布后观察、缺陷修复与按需新功能迭代为主（非只读）。** 仓库治理与家族契约同步、文档维护、缺陷/安全修复及项目所有者明确安排的新功能开发均照常推进；无明确指令时不自行凭空开启无关大重构。收到故障、安全报告或可复现反馈后先判断影响与优先级，持续迭代目标与验收范围按需确认。见[反馈与重开流程](post-release-maintenance-feature-completion.md)。
 
 服务器就绪后，按[部署指南](../deployment/guide.md)独立验收长期实例。部署后依据可复现的运行故障和用户反馈决定维护顺序。主动生产使用数据采集继续冻结。
 
